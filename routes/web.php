@@ -801,11 +801,12 @@ Route::middleware(['auth'])->group(function () {
 });
 
     Route::get('/companies', [CompanyController::class, 'index'])->middleware('can:companies.view')->name('companies.index');
-    Route::get('/companies/create', [CompanyController::class, 'create'])->middleware('can:companies.manage')->name('companies.create');
-    Route::post('/companies', [CompanyController::class, 'store'])->middleware('can:companies.manage')->name('companies.store');
+    Route::get('/companies/create', [CompanyController::class, 'create'])->middleware('can:companies.create')->name('companies.create');
+    Route::post('/companies', [CompanyController::class, 'store'])->middleware('can:companies.create')->name('companies.store');
     Route::get('/companies/{company}', [CompanyController::class, 'show'])->middleware('can:companies.view')->name('companies.show');
     Route::get('/companies/{company}/edit', [CompanyController::class, 'edit'])->middleware('can:companies.manage')->name('companies.edit');
     Route::put('/companies/{company}', [CompanyController::class, 'update'])->middleware('can:companies.manage')->name('companies.update');
+    Route::post('/companies/{company}/extend-trial', [CompanyController::class, 'extendTrial'])->middleware('can:companies.view')->name('companies.extend-trial');
     Route::delete('/companies/{company}', [CompanyController::class, 'destroy'])->middleware('can:companies.manage')->name('companies.destroy');
     Route::get('/hrms/dashboard', [App\Http\Controllers\HRMS\DashboardController::class, 'index'])->name('hrms.dashboard');
     Route::get('/hrms/calendar', [\App\Http\Controllers\HRMS\HrmsCalendarController::class, 'index'])->name('hrms.calendar.index');

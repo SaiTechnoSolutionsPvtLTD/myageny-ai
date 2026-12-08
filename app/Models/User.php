@@ -596,6 +596,18 @@ class User extends Authenticatable
         ])->isNotEmpty();
     }
 
+    public function isSalesExecutive(): bool
+    {
+        return collect($this->roleKeys()->all())->contains('sales_executive');
+    }
+
+    public function isSalesTl(): bool
+    {
+        return collect($this->roleKeys()->all())
+            ->intersect(['sales_tl', 'sales_team_leader', 'sales_team_lead'])
+            ->isNotEmpty();
+    }
+
     public function hasExecutiveLikeRole(): bool
     {
         return collect($this->roleKeys()->all())->intersect([

@@ -61,5 +61,25 @@ class AppServiceProvider extends ServiceProvider
         Gate::define('add-cst-update', function (User $user, Lead $lead) {
             return $user->allowsCstUpdates() && $user->isCustomerSuccessUser();
         });
+
+        Gate::define('companies.view', function (User $user) {
+            return $user->isSystemAdmin()
+                || $user->isCompanyAdmin()
+                || $user->isCompanyAdminRole()
+                || $user->isBranchAdmin()
+                || $user->isSalesTl()
+                || $user->isSalesExecutive()
+                || $user->hasCrmPermission('companies.view');
+        });
+
+        Gate::define('companies.create', function (User $user) {
+            return $user->isSystemAdmin()
+                || $user->isCompanyAdmin()
+                || $user->isCompanyAdminRole()
+                || $user->isBranchAdmin()
+                || $user->isSalesTl()
+                || $user->isSalesExecutive()
+                || $user->hasCrmPermission('companies.manage');
+        });
     }
 }

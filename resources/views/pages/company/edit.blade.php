@@ -83,6 +83,15 @@
                     </div>
 
                     <div class="cform-group">
+                        <label class="cform-label">Plan Type</label>
+                        <select name="plan_type" class="cform-select" required>
+                            <option value="trial" @selected(old('plan_type', $company->plan_type ?? 'production') === 'trial')>Trial Version (7 Days)</option>
+                            <option value="production" @selected(old('plan_type', $company->plan_type ?? 'production') === 'production')>Production</option>
+                        </select>
+                        @error('plan_type')<div class="cform-error">{{ $message }}</div>@enderror
+                    </div>
+
+                    <div class="cform-group">
                         <label class="cform-label">Expiry Date</label>
                         <input type="date" name="expiry_date" id="expiry_date_input" class="cform-input" value="{{ old('expiry_date', optional($company->expiry_date)->format('Y-m-d')) }}" required>
                         @error('expiry_date')<div class="cform-error">{{ $message }}</div>@enderror
