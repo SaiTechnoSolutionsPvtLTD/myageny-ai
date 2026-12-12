@@ -14,6 +14,7 @@ class SupportTicket extends Model
         'company_id',
         'account_support_category_id',
         'account_support_subcategory_id',
+        'production_initiation_id',
         'subject',
         'message',
         'attachment_path',
@@ -50,6 +51,14 @@ class SupportTicket extends Model
     public function subcategory()
     {
         return $this->belongsTo(AccountSupportSubcategory::class, 'account_support_subcategory_id');
+    }
+
+    /**
+     * Get the associated project (production initiation) if this is a project ticket.
+     */
+    public function project()
+    {
+        return $this->belongsTo(ProductionInitiation::class, 'production_initiation_id');
     }
 
     /**

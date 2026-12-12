@@ -752,20 +752,24 @@
                            required>
                 </div>
 
-                {{-- Submit To (Person / Assignee) --}}
-                <div class="form-group">
-                    <label for="to_user_id">
-                        Submit To / Assignee <span class="text-muted" style="font-weight: normal; font-size: 12px;">(Auto-assigned based on Subcategory, or choose specific team member)</span>
+                {{-- Project Selection (Shown when Project Ticket subcategory is selected) --}}
+                <div class="form-group" id="projectSelectGroup" style="display: none;">
+                    <label for="production_initiation_id">
+                        Select Project <span class="required">*</span>
+                        <span class="text-muted" style="font-weight: normal; font-size: 12px;">(Ticket will be auto-assigned to the project's allocated user)</span>
                     </label>
-                    <select name="to_user_id" id="to_user_id" class="form-control-custom select2" style="width: 100%;">
-                        <option value="">-- Auto Assign based on Subcategory Hierarchy --</option>
-                        @foreach($users as $u)
-                            <option value="{{ $u->id }}" {{ old('to_user_id') == $u->id ? 'selected' : '' }}>
-                                {{ $u->name }} ({{ $u->email }})
+                    <select name="production_initiation_id" id="production_initiation_id" class="form-control-custom select2" style="width: 100%;">
+                        <option value="">-- Select Project --</option>
+                        @foreach($projects as $proj)
+                            <option value="{{ $proj['id'] }}" {{ old('production_initiation_id') == $proj['id'] ? 'selected' : '' }}>
+                                {{ $proj['label'] }}
                             </option>
                         @endforeach
                     </select>
                 </div>
+
+                {{-- Hidden Submit To (Auto-assigned based on Subcategory / Project) --}}
+                <input type="hidden" name="to_user_id" id="to_user_id_hidden" value="{{ old('to_user_id') }}">
 
                 {{-- Message with TinyMCE --}}
                 <div class="form-group">
@@ -847,12 +851,14 @@
 <script src="https://cdn.jsdelivr.net/npm/tinymce@6.8.5/tinymce.min.js" referrerpolicy="origin"></script>
 
 <script>
-    // Categories and users passed from backend
+    // Categories, users, and projects passed from backend
     const categoriesData = @json($categories);
     const usersData = @json($users->keyBy('id'));
+    const projectsData = @json($projects->keyBy('id'));
 
     let selectedCategoryId = null;
     let selectedSubcategoryId = null;
+    let isProjectTicketSelected = false;
     let selectedFiles = [];
 
     // Initialize TinyMCE
@@ -871,10 +877,14 @@
 
         // Initialize Select2 if available
         if (window.$ && $.fn.select2) {
-            $('#to_user_id').select2({
-                placeholder: '-- Auto Assign based on Subcategory Hierarchy --',
+            $('#production_initiation_id').select2({
+                placeholder: '-- Select Project --',
                 allowClear: true
+            }).on('change', function() {
+                onProjectChange();
             });
+        } else {
+            document.getElementById('production_initiation_id')?.addEventListener('change', onProjectChange);
         }
 
         // Restore previously selected category/subcategory (e.g. from validation errors)
@@ -912,6 +922,12 @@
 
         container.innerHTML = '';
         notice.style.display = 'none';
+        isProjectTicketSelected = false;
+        const projectGroup = document.getElementById('projectSelectGroup');
+        if (projectGroup) {
+            projectGroup.style.display = 'none';
+        }
+        clearAssignedUser();
 
         if (!cat || !cat.active_subcategories || cat.active_subcategories.length === 0) {
             emptyMsg.style.display = 'block';
@@ -952,6 +968,85 @@
         }
     }
 
+    function isProjectTicketSubcategory(sub) {
+        if (!sub || !sub.name) return false;
+        const name = sub.name.trim().toLowerCase();
+        return name.includes('project') && name.includes('ticket');
+    }
+
+    function setAssignedUser(userObj, sourceLabel = 'Auto-assigned') {
+        const notice = document.getElementById('assignmentNotice');
+        const assignedNameSpan = document.getElementById('assignedUserName');
+        const toUserSelect = document.getElementById('to_user_id');
+        const toUserHidden = document.getElementById('to_user_id_hidden');
+
+        if (userObj) {
+            if (assignedNameSpan) {
+                assignedNameSpan.innerText = `${userObj.name} (${userObj.email}) — ${sourceLabel}`;
+            }
+            if (notice) {
+                notice.style.display = 'flex';
+            }
+            if (toUserHidden) {
+                toUserHidden.value = userObj.id;
+            }
+            if (toUserSelect) {
+                toUserSelect.value = userObj.id;
+                if (window.$ && $.fn.select2) {
+                    $('#to_user_id').val(userObj.id).trigger('change');
+                }
+            }
+        }
+    }
+
+    function clearAssignedUser() {
+        const notice = document.getElementById('assignmentNotice');
+        const toUserSelect = document.getElementById('to_user_id');
+        const toUserHidden = document.getElementById('to_user_id_hidden');
+
+        if (notice) {
+            notice.style.display = 'none';
+        }
+        if (toUserHidden) {
+            toUserHidden.value = '';
+        }
+        if (toUserSelect) {
+            toUserSelect.value = '';
+            if (window.$ && $.fn.select2) {
+                $('#to_user_id').val('').trigger('change');
+            }
+        }
+    }
+
+    function onProjectChange() {
+        if (!isProjectTicketSelected) return;
+
+        const projSelect = document.getElementById('production_initiation_id');
+        const projId = projSelect ? parseInt(projSelect.value) : null;
+
+        if (!projId || !projectsData[projId]) {
+            clearAssignedUser();
+            return;
+        }
+
+        const proj = projectsData[projId];
+        let assignedUser = null;
+        if (Array.isArray(proj.assigned_user_ids)) {
+            for (const uid of proj.assigned_user_ids) {
+                if (usersData[uid]) {
+                    assignedUser = usersData[uid];
+                    break;
+                }
+            }
+        }
+
+        if (assignedUser) {
+            setAssignedUser(assignedUser, 'Project Allocated User');
+        } else {
+            clearAssignedUser();
+        }
+    }
+
     // Step 2 Selection Event
     function selectSubcategory(sub, cat) {
         selectedSubcategoryId = sub.id;
@@ -965,6 +1060,28 @@
                 chip.classList.remove('selected');
             }
         });
+
+        const projectGroup = document.getElementById('projectSelectGroup');
+        isProjectTicketSelected = isProjectTicketSubcategory(sub);
+
+        if (isProjectTicketSelected) {
+            if (projectGroup) {
+                projectGroup.style.display = 'block';
+            }
+            onProjectChange();
+            return;
+        } else {
+            if (projectGroup) {
+                projectGroup.style.display = 'none';
+            }
+            const projSelect = document.getElementById('production_initiation_id');
+            if (projSelect) {
+                projSelect.value = '';
+                if (window.$ && $.fn.select2) {
+                    $('#production_initiation_id').val('').trigger('change.select2');
+                }
+            }
+        }
 
         // Auto-assign Level 1 user from hierarchy if available
         let level1User = null;
@@ -986,23 +1103,10 @@
             }
         }
 
-        const notice = document.getElementById('assignmentNotice');
-        const assignedNameSpan = document.getElementById('assignedUserName');
-        const toUserSelect = document.getElementById('to_user_id');
-
         if (level1User) {
-            assignedNameSpan.innerText = `${level1User.name} (${level1User.email})`;
-            notice.style.display = 'flex';
-
-            // Pre-select in select2 / dropdown
-            if (toUserSelect) {
-                toUserSelect.value = level1User.id;
-                if (window.$ && $.fn.select2) {
-                    $('#to_user_id').val(level1User.id).trigger('change');
-                }
-            }
+            setAssignedUser(level1User, 'Level 1 Auto-assigned');
         } else {
-            notice.style.display = 'none';
+            clearAssignedUser();
         }
     }
 
@@ -1169,6 +1273,13 @@
         if (!subcategoryId) {
             alert('Please select a Subcategory button.');
             document.getElementById('subcategorySection').scrollIntoView({ behavior: 'smooth' });
+            e.preventDefault();
+            return;
+        }
+
+        if (isProjectTicketSelected && !document.getElementById('production_initiation_id')?.value) {
+            alert('Please select a Project.');
+            document.getElementById('projectSelectGroup').scrollIntoView({ behavior: 'smooth' });
             e.preventDefault();
             return;
         }

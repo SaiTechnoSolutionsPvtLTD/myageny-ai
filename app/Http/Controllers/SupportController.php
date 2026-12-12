@@ -7,6 +7,7 @@ use App\Models\AccountExpenseCategory;
 use App\Models\AccountExpenseSubcategory;
 use App\Models\AccountSupportCategory;
 use App\Models\AccountSupportSubcategory;
+use App\Models\ProductionInitiation;
 use App\Models\SupportTicket;
 use App\Models\User;
 use Illuminate\Http\Request;
@@ -224,7 +225,75 @@ class SupportController extends Controller
 
         $users = $usersQuery->orderBy('name')->get(['id', 'name', 'email']);
 
-        return view('pages.support.create', compact('categories', 'users'));
+        // Fetch projects for "Project Ticket" subcategory selection
+        // CST & Super Admin see all branches' projects; other users see only projects of leads in their branch(es)
+        $canSeeAllBranchProjects = $user->isSuperAdmin()
+            || $user->belongsToCustomerSupportDepartment()
+            || $user->hasCustomerSupportLikeRole();
+
+        $projects = ProductionInitiation::query()
+            ->select([
+                'id',
+                'company_id',
+                'lead_id',
+                'lead_product_id',
+                'company_name',
+                'client_name',
+                'product_name',
+                'ovp_allocated_to',
+                'project_allocated_tl_user_ids',
+                'project_allocated_employee_user_ids',
+                'production_approval_status',
+            ])
+            ->with([
+                'lead' => fn($q) => $q->withoutGlobalScope('branch')->select('id', 'company_name', 'contact_name', 'branch_id'),
+                'leadProduct:id,product_name',
+            ])
+            ->where(function ($q) {
+                $q->whereIn('production_approval_status', ['approval', 'approved'])
+                  ->orWhereNull('production_approval_status')
+                  ->orWhere('production_approval_status', '');
+            })
+            ->when($companyId, fn($q) => $q->where('company_id', $companyId))
+            ->when(!$canSeeAllBranchProjects, function ($q) use ($user) {
+                $branchIds = $user->getMyBranchIds();
+                if (empty($branchIds)) {
+                    $q->whereRaw('1 = 0');
+                } else {
+                    $q->whereHas('lead', function ($lq) use ($branchIds) {
+                        $lq->withoutGlobalScope('branch')->whereIn('branch_id', $branchIds);
+                    });
+                }
+            })
+            ->whereRaw("LOWER(COALESCE(product_name, '')) NOT IN ('other tasks', 'other task')")
+            ->whereRaw("LOWER(COALESCE(company_name, '')) NOT IN ('other tasks', 'other task')")
+            ->latest('id')
+            ->get()
+            ->map(function ($proj) {
+                $compName = trim($proj->company_name ?: ($proj->lead?->company_name ?: ($proj->client_name ?: ($proj->lead?->contact_name ?: 'No Company'))));
+                $prodName = trim($proj->product_name ?: ($proj->leadProduct?->product_name ?: 'Product'));
+
+                $tlIds = is_array($proj->project_allocated_tl_user_ids)
+                    ? $proj->project_allocated_tl_user_ids
+                    : (json_decode($proj->project_allocated_tl_user_ids ?? '[]', true) ?? []);
+                $empIds = is_array($proj->project_allocated_employee_user_ids)
+                    ? $proj->project_allocated_employee_user_ids
+                    : (json_decode($proj->project_allocated_employee_user_ids ?? '[]', true) ?? []);
+
+                $candidateIds = array_values(array_unique(array_filter(array_map('intval', array_merge($tlIds, $empIds, [$proj->ovp_allocated_to])))));
+
+                return [
+                    'id'                => $proj->id,
+                    'label'             => $compName . ' — ' . $prodName,
+                    'company_name'      => $compName,
+                    'product_name'      => $prodName,
+                    'assigned_user_ids' => $candidateIds,
+                ];
+            })
+            ->sortBy('label', SORT_NATURAL | SORT_FLAG_CASE)
+            ->values();
+
+        return view('pages.support.create', compact('categories', 'users', 'projects'));
     }
 
     /**
@@ -237,6 +306,7 @@ class SupportController extends Controller
             'message'                        => ['required', 'string'],
             'account_support_category_id'    => ['nullable', 'integer'],
             'account_support_subcategory_id' => ['nullable', 'integer'],
+            'production_initiation_id'       => ['nullable', 'integer', 'exists:production_initiations,id'],
             'to_user_id'                     => ['nullable', 'exists:users,id'],
             'attachment'                     => ['nullable', 'file', 'mimes:jpg,jpeg,png,pdf,doc,docx,xls,xlsx,zip,txt', 'max:10240'],
             'attachments.*'                  => ['nullable', 'file', 'mimes:jpg,jpeg,png,pdf,doc,docx,xls,xlsx,zip,txt', 'max:10240'],
@@ -244,25 +314,60 @@ class SupportController extends Controller
 
         $user = Auth::user();
 
-        // Auto-resolve to_user_id if not explicitly provided
+        // Auto-resolve to_user_id
         $toUserId = $request->to_user_id;
+        $subcat = $request->filled('account_support_subcategory_id')
+            ? AccountSupportSubcategory::find($request->account_support_subcategory_id)
+            : null;
 
-        if (!$toUserId && $request->filled('account_support_subcategory_id')) {
-            $subcat = AccountSupportSubcategory::find($request->account_support_subcategory_id);
-            if ($subcat && is_array($subcat->hierarchy)) {
-                foreach ($subcat->hierarchy as $lvl) {
-                    if (!empty($lvl['user_ids']) && is_array($lvl['user_ids'])) {
-                        foreach ($lvl['user_ids'] as $uid) {
-                            if ($uid && User::where('id', $uid)->exists()) {
-                                $toUserId = (int) $uid;
-                                break 2;
-                            }
-                        }
-                    } elseif (!empty($lvl['user_id'])) {
-                        if (User::where('id', $lvl['user_id'])->exists()) {
-                            $toUserId = (int) $lvl['user_id'];
+        // If Project Ticket subcategory is selected and a project is chosen, resolve assignee from the project
+        $isProjectTicket = $subcat && str_contains(strtolower((string) $subcat->name), 'project') && str_contains(strtolower((string) $subcat->name), 'ticket');
+        if ($isProjectTicket && $request->filled('production_initiation_id')) {
+            $project = ProductionInitiation::find($request->production_initiation_id);
+            if ($project) {
+                $tlIds = is_array($project->project_allocated_tl_user_ids)
+                    ? $project->project_allocated_tl_user_ids
+                    : (json_decode($project->project_allocated_tl_user_ids ?? '[]', true) ?? []);
+                $empIds = is_array($project->project_allocated_employee_user_ids)
+                    ? $project->project_allocated_employee_user_ids
+                    : (json_decode($project->project_allocated_employee_user_ids ?? '[]', true) ?? []);
+
+                $candidateIds = array_values(array_unique(array_filter(array_map('intval', array_merge($tlIds, $empIds, [$project->ovp_allocated_to])))));
+
+                $resolvedProjectUserId = null;
+                foreach ($candidateIds as $cid) {
+                    if ($cid !== (int) $user->id && User::where('id', $cid)->where(fn($q) => $q->where('is_active', true)->orWhere('user_status', 'active'))->exists()) {
+                        $resolvedProjectUserId = $cid;
+                        break;
+                    }
+                }
+                if (!$resolvedProjectUserId) {
+                    foreach ($candidateIds as $cid) {
+                        if (User::where('id', $cid)->exists()) {
+                            $resolvedProjectUserId = $cid;
                             break;
                         }
+                    }
+                }
+                if ($resolvedProjectUserId) {
+                    $toUserId = $resolvedProjectUserId;
+                }
+            }
+        }
+
+        if (!$toUserId && $subcat && is_array($subcat->hierarchy)) {
+            foreach ($subcat->hierarchy as $lvl) {
+                if (!empty($lvl['user_ids']) && is_array($lvl['user_ids'])) {
+                    foreach ($lvl['user_ids'] as $uid) {
+                        if ($uid && User::where('id', $uid)->exists()) {
+                            $toUserId = (int) $uid;
+                            break 2;
+                        }
+                    }
+                } elseif (!empty($lvl['user_id'])) {
+                    if (User::where('id', $lvl['user_id'])->exists()) {
+                        $toUserId = (int) $lvl['user_id'];
+                        break;
                     }
                 }
             }
@@ -344,6 +449,7 @@ class SupportController extends Controller
             'company_id'                     => $companyId,
             'account_support_category_id'    => $request->account_support_category_id,
             'account_support_subcategory_id' => $request->account_support_subcategory_id,
+            'production_initiation_id'       => $isProjectTicket ? $request->production_initiation_id : null,
             'subject'                        => $request->subject,
             'message'                        => $request->message,
             'attachment_path'                => $attachmentPath,
@@ -355,7 +461,7 @@ class SupportController extends Controller
 
         // Send email to the assigned user
         try {
-            $toUser = User::findOrFail($request->to_user_id);
+            $toUser = $toUser ?: User::findOrFail($toUserId);
             $fromUser = Auth::user();
 
             if (!empty($toUser->email) && filter_var($toUser->email, FILTER_VALIDATE_EMAIL)) {

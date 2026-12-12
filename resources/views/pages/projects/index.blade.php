@@ -38,6 +38,11 @@
 .prj-status-pill { display:inline-flex; align-items:center; padding:5px 10px; border-radius:999px; font-size:11px; font-weight:800; border:1px solid transparent; }
 .prj-status-pill.allocation_pending { color:#b45309; background:#fff7ed; border-color:#fed7aa; }
 .prj-status-pill.allocated { color:#166534; background:#f0fdf4; border-color:#bbf7d0; }
+.prj-status-pill.delivery_delivered { color:#166534; background:#f0fdf4; border-color:#bbf7d0; }
+.prj-status-pill.delivery_ontrack { color:#1d4ed8; background:#eff6ff; border-color:#bfdbfe; }
+.prj-status-pill.delivery_hold { color:#b45309; background:#fff7ed; border-color:#fed7aa; }
+.prj-status-pill.delivery_lost { color:#b91c1c; background:#fef2f2; border-color:#fecaca; }
+.prj-status-pill.delivery_pending { color:#475569; background:#f1f5f9; border-color:#cbd5e1; }
 .prj-action-group { display:flex; align-items:center; gap:8px; flex-wrap:wrap; }
 .prj-view-btn { display:inline-flex; align-items:center; justify-content:center; padding:9px 12px; border-radius:10px; background:#eff6ff; border:1px solid #bfdbfe; color:#1d4ed8; font-size:12px; font-weight:800; text-decoration:none; cursor:pointer; }
 .prj-link { color:#c2410c; font-weight:800; text-decoration:none; }
@@ -399,6 +404,38 @@
     font-size: 11px;
     color: #64748b;
 }
+.prj-dept-navwrap { background:#fff; border:1px solid #e1dee3; border-radius:18px; padding:10px 14px 0; box-shadow:0 6px 20px rgba(15,23,42,.04); overflow-x:auto; }
+.prj-dept-navtabs { display:flex; align-items:stretch; gap:6px; border-bottom:1px solid #f0eef2; min-width:max-content; }
+.prj-dept-navtab { display:inline-flex; align-items:center; gap:8px; padding:10px 14px 12px; border-bottom:2.5px solid transparent; text-decoration:none; color:#4b5563; font-size:13px; font-weight:800; transition:all .15s ease; white-space:nowrap; }
+.prj-dept-navtab:hover { color:#fe5f04; background:#fffaf5; border-radius:10px 10px 0 0; }
+.prj-dept-navtab.is-active { color:#fe5f04; border-bottom-color:#fe5f04; background:linear-gradient(180deg, #fff7ed 0%, rgba(255,247,237,0.25) 100%); border-radius:10px 10px 0 0; }
+.prj-dept-navcount { display:inline-flex; align-items:center; gap:4px; font-size:11px; font-weight:800; }
+.prj-dept-chip { padding:2px 7px; border-radius:999px; line-height:1.25; }
+.prj-dept-chip.pend { background:#fef3c7; color:#b45309; }
+.prj-dept-chip.alloc { background:#dcfce7; color:#15803d; }
+.prj-card-cats { margin-top:14px; padding-top:12px; border-top:1px dashed rgba(15,23,42,.1); display:flex; flex-direction:column; gap:6px; }
+.prj-card-cat-pill { display:flex; align-items:center; justify-content:space-between; gap:10px; width:100%; padding:8px 12px; border-radius:10px; font-size:12px; font-weight:800; text-decoration:none; border:1px solid #e5e7eb; background:rgba(255,255,255,.92); color:#374151; transition:all .15s ease; }
+.prj-card-cat-pill:hover { border-color:#fe5f04; color:#fe5f04; background:#fff7ed; }
+.prj-card-cat-pill.is-active { background:#fe5f04; border-color:#fe5f04; color:#fff; }
+.prj-card-cat-pill-cnt { padding:2px 8px; border-radius:999px; font-size:11px; font-weight:900; background:rgba(15,23,42,.08); color:inherit; flex-shrink:0; }
+.prj-card-cat-pill.is-active .prj-card-cat-pill-cnt { background:rgba(255,255,255,.25); color:#fff; }
+.prj-list-modal-overlay { position:fixed; inset:0; background:rgba(15,23,42,.5); z-index:1200; display:none; }
+.prj-list-modal-overlay.is-open { display:block; }
+.prj-list-modal { position:fixed; inset:0; width:100vw; height:100vh; max-height:100vh; background:#fff; border:none; border-radius:0; box-shadow:none; z-index:1210; display:none; flex-direction:column; overflow:hidden; }
+.prj-list-modal.is-open { display:flex; }
+.prj-list-modal-head { display:flex; align-items:center; justify-content:space-between; gap:16px; padding:16px 28px; border-bottom:1px solid #e5e7eb; background:#fff; flex-shrink:0; flex-wrap:wrap; }
+.prj-list-modal-subbar { display:flex; align-items:center; justify-content:space-between; gap:12px; padding:12px 28px; border-bottom:1px solid #e5e7eb; background:#f8fafc; flex-shrink:0; flex-wrap:wrap; }
+.prj-list-modal-tabs { display:flex; align-items:center; gap:8px; flex-wrap:wrap; }
+.prj-list-modal-tab { display:inline-flex; align-items:center; gap:6px; padding:7px 14px; border-radius:999px; font-size:12.5px; font-weight:800; text-decoration:none; border:1px solid #e5e7eb; background:#fff; color:#4b5563; transition:all .15s ease; }
+.prj-list-modal-tab:hover { border-color:#fdba74; color:#ea580c; }
+.prj-list-modal-tab.is-active { background:linear-gradient(135deg,#fe5f04,#ff8a3d); color:#fff; border-color:transparent; box-shadow:0 6px 14px rgba(254,95,4,.22); }
+.prj-list-modal-search { width:260px; max-width:100%; padding:8px 12px; border:1px solid #d1d5db; border-radius:10px; font-size:12.5px; background:#fff; color:#111827; outline:none; }
+.prj-list-modal-search:focus { border-color:#fe5f04; box-shadow:0 0 0 3px rgba(254,95,4,.12); }
+.prj-list-modal-body { overflow-y:auto; flex:1; background:#f1f5f9; padding:20px 28px 28px; }
+.prj-list-modal-body .prj-table-card { border:1px solid #e2e8f0; border-radius:18px; box-shadow:0 10px 28px rgba(15,23,42,.06); overflow:hidden; }
+.prj-list-modal-body .prj-table th { position:sticky; top:0; z-index:4; background:#f8fafc; }
+.prj-list-modal-close { display:inline-flex; align-items:center; gap:6px; padding:8px 14px; border-radius:10px; border:1px solid #e5e7eb; background:#fff; color:#374151; font-size:12.5px; font-weight:800; cursor:pointer; }
+.prj-list-modal-close:hover { background:#f3f4f6; color:#111827; }
 
 @media (max-width: 1200px) {
     .prj-filter-form { grid-template-columns: repeat(2, minmax(0, 1fr)); }
@@ -472,8 +509,37 @@
                 || (!empty($projectFilters['quick_date']) && $projectFilters['quick_date'] !== 'all');
         @endphp
 
+        @php
+            $deptTabsList = $departmentTabs ?? collect();
+            $activeDeptTab = (string) ($projectFilters['department_id'] ?? '');
+        @endphp
+
+        @if($deptTabsList->isNotEmpty())
+            <nav class="prj-dept-navwrap" aria-label="Department-wise Allocation and Pending">
+                <div class="prj-dept-navtabs" role="tablist">
+                    @foreach($deptTabsList as $dTab)
+                        @php
+                            $isDeptTabActive = $activeDeptTab === (string) $dTab['id'];
+                        @endphp
+                        <a href="{{ request()->fullUrlWithQuery(['department_id' => $dTab['id'] !== '' ? $dTab['id'] : null, 'page' => 1]) }}"
+                           role="tab"
+                           aria-selected="{{ $isDeptTabActive ? 'true' : 'false' }}"
+                           class="prj-dept-navtab {{ $isDeptTabActive ? 'is-active' : '' }}">
+                            <span>{{ $dTab['name'] }}</span>
+                            <span class="prj-dept-navcount">
+                                @if(!$isContributorScopedView)
+                                    <span class="prj-dept-chip pend" title="Allocation Pending">{{ number_format($dTab['pending']) }} Pending</span>
+                                @endif
+                                <span class="prj-dept-chip alloc" title="Allocated">{{ number_format($dTab['allocated']) }} Allocated</span>
+                            </span>
+                        </a>
+                    @endforeach
+                </div>
+            </nav>
+        @endif
+
         @if($isContributorScopedView)
-            <details class="prj-filter-card" id="projectFilters" @if($hasActiveFilters) open @endif>
+            <details class="prj-filter-card" id="projectFilters">
                 <summary class="prj-filter-toggle" id="projectFiltersToggle">
                     <div>
                         <div class="prj-filter-title">Filter Allocated Projects</div>
@@ -593,6 +659,7 @@
                                 <tr>
                                     <th>Project Name</th>
                                     <th>Delivery Date</th>
+                                    <th>Project Delivery Status</th>
                                     <th>Client Name</th>
                                     <th>Company Name</th>
                                     <th>Mobile Number</th>
@@ -601,12 +668,25 @@
                             </thead>
                             <tbody>
                                 @foreach($employeeProjects as $item)
+                                    @php
+                                        $deliveryStatusRaw = strtolower(trim((string) ($item->project_execution_status ?: 'ontrack')));
+                                        $deliveryStatusClass = match ($deliveryStatusRaw) {
+                                            'delivered' => 'delivery_delivered',
+                                            'ontrack' => 'delivery_ontrack',
+                                            'hold' => 'delivery_hold',
+                                            'lost' => 'delivery_lost',
+                                            default => 'delivery_pending',
+                                        };
+                                    @endphp
                                     <tr>
                                         <td>
                                             <div class="prj-product">{{ $item->product_name }}</div>
                                             <div class="prj-meta">{{ $item->department?->name ?: 'No department' }}</div>
                                         </td>
                                         <td>{{ optional($item->project_delivery_date)->format('d M Y') ?: 'Not available' }}</td>
+                                        <td>
+                                            <span class="prj-status-pill {{ $deliveryStatusClass }}">{{ ucfirst(str_replace('_', ' ', $deliveryStatusRaw)) }}</span>
+                                        </td>
                                         <td>{{ $item->client_name ?: ($item->lead?->contact_name ?: 'No client') }}</td>
                                         <td>{{ $item->company_name ?: ($item->lead?->company_name ?: 'No company') }}</td>
                                         <td>
@@ -634,7 +714,7 @@
             </section>
         @else
 
-        <details class="prj-filter-card" id="projectFilters" @if($hasActiveFilters) open @endif>
+        <details class="prj-filter-card" id="projectFilters">
             <summary class="prj-filter-toggle" id="projectFiltersToggle">
                 <div>
                     <div class="prj-filter-title">Filter Projects</div>
@@ -763,29 +843,111 @@
         <section class="prj-grid">
             @foreach($cards as $key => $card)
                 @php
-                    $bucketQueryParams = array_merge(request()->query(), ['bucket' => $key]);
+                    $bucketQueryParams = array_merge(request()->query(), ['bucket' => $key, 'project_category' => null, 'open_modal' => 1, 'page' => 1]);
+                    $cardCategories = $card['categories'] ?? collect();
+                    $activeCategory = (string) ($projectFilters['project_category'] ?? '');
                 @endphp
-                <a href="{{ route('projects.index', $bucketQueryParams) }}" class="prj-card {{ $key }} {{ $selectedBucket === $key ? 'is-active' : '' }}">
-                    <div class="prj-card-head">
-                        <div>
-                            <div class="prj-card-title">{{ $card['title'] }}</div>
-                            <div class="prj-card-sub">{{ $card['status_label'] }}</div>
+                <div class="prj-card {{ $key }} {{ $selectedBucket === $key ? 'is-active' : '' }}">
+                    <a href="{{ route('projects.index', $bucketQueryParams) }}" style="display:block; text-decoration:none; color:inherit;">
+                        <div class="prj-card-head">
+                            <div>
+                                <div class="prj-card-title">{{ $card['title'] }}</div>
+                                <div class="prj-card-sub">{{ $card['status_label'] }}</div>
+                            </div>
+                            <span class="prj-badge {{ $key }}">{{ $card['status_label'] }}</span>
                         </div>
-                        <span class="prj-badge {{ $key }}">{{ $card['status_label'] }}</span>
-                    </div>
-                    <div class="prj-card-count">{{ number_format($card['count']) }}</div>
-                </a>
+                        <div style="display:flex; align-items:flex-end; justify-content:space-between; gap:10px;">
+                            <div class="prj-card-count">{{ number_format($card['count']) }}</div>
+                            <span style="font-size:12px; font-weight:800; color:#fe5f04;">View List &rarr;</span>
+                        </div>
+                    </a>
+                    @if($cardCategories->isNotEmpty())
+                        <div class="prj-card-cats" aria-label="{{ $card['title'] }} categories">
+                            @foreach($cardCategories as $catItem)
+                                @php
+                                    $isCatActive = $selectedBucket === $key && $activeCategory === (string) $catItem['name'];
+                                    $catQueryParams = array_merge(request()->query(), [
+                                        'bucket' => $key,
+                                        'project_category' => $catItem['name'],
+                                        'open_modal' => 1,
+                                        'page' => 1,
+                                    ]);
+                                @endphp
+                                <a href="{{ route('projects.index', $catQueryParams) }}"
+                                   class="prj-card-cat-pill {{ $isCatActive ? 'is-active' : '' }}"
+                                   title="View {{ $card['title'] }} in {{ $catItem['name'] }}">
+                                    <span>{{ $catItem['name'] }}</span>
+                                    <span class="prj-card-cat-pill-cnt">{{ number_format($catItem['count']) }}</span>
+                                </a>
+                            @endforeach
+                        </div>
+                    @endif
+                </div>
             @endforeach
         </section>
 
-        <section class="prj-table-card">
-            <div class="prj-table-head">
-                <div>
-                    <div class="prj-table-title">{{ $selectedCard['title'] }} List</div>
-                    <div class="prj-table-sub">{{ $listSubText }}</div>
+        @php
+            $openListModal = request('open_modal') === '1' || request()->has('page');
+        @endphp
+        <div class="prj-list-modal-overlay {{ $openListModal ? 'is-open' : '' }}" id="prjListModalOverlay" onclick="closePrjListModal()"></div>
+        <div class="prj-list-modal {{ $openListModal ? 'is-open' : '' }}" id="prjListModal" role="dialog" aria-modal="true" aria-labelledby="prjListModalTitle">
+            <div class="prj-list-modal-head">
+                <div style="display:flex; align-items:center; gap:12px; flex-wrap:wrap;">
+                    <button type="button" class="prj-list-modal-close" onclick="closePrjListModal()" aria-label="Back to summary">
+                        &larr; Back
+                    </button>
+                    <div>
+                        <div class="prj-table-title" id="prjListModalTitle" style="font-size:17px;">
+                            {{ $selectedCard['title'] }} List
+                            @if(!empty($projectFilters['project_category']))
+                                <span style="color:#fe5f04;">&bull; {{ $projectFilters['project_category'] }}</span>
+                            @endif
+                        </div>
+                        <div class="prj-table-sub">{{ $listSubText }}</div>
+                    </div>
                 </div>
-                <span class="prj-badge {{ $selectedBucket }}">{{ number_format($selectedCard['count']) }} Items</span>
+                <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
+                    @if($selectedBucket === 'allocation_pending' && $canUserAllocate && $pendingProductsSummary->isNotEmpty())
+                        <button type="button" class="prj-btn-bulk" onclick="openBulkAllocationModal()">
+                            <svg width="15" height="15" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                                <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path>
+                                <circle cx="9" cy="7" r="4"></circle>
+                                <path d="M23 21v-2a4 4 0 0 0-3-3.87"></path>
+                                <path d="M16 3.13a4 4 0 0 1 0 7.75"></path>
+                            </svg>
+                            Bulk Allocation
+                            <span class="prj-bulk-count">{{ $pendingProductsSummary->sum('count') }}</span>
+                        </button>
+                    @endif
+                    <span class="prj-badge {{ $selectedBucket }}" style="font-size:12px; padding:6px 12px;">{{ number_format($selectedCard['count']) }} Items</span>
+                    <button type="button" class="prj-list-modal-close" onclick="closePrjListModal()" aria-label="Close modal" style="padding:8px 11px;">&times;</button>
+                </div>
             </div>
+            <div class="prj-list-modal-subbar">
+                <div class="prj-list-modal-tabs">
+                    @foreach($cards as $mKey => $mCard)
+                        <a href="{{ route('projects.index', array_merge(request()->query(), ['bucket' => $mKey, 'open_modal' => 1, 'page' => 1])) }}"
+                           class="prj-list-modal-tab {{ $selectedBucket === $mKey ? 'is-active' : '' }}">
+                            <span>{{ $mCard['title'] }}</span>
+                            <span style="opacity:.85;">({{ number_format($mCard['count']) }})</span>
+                        </a>
+                    @endforeach
+                    @if(!empty($projectFilters['project_category']))
+                        <a href="{{ route('projects.index', array_merge(request()->query(), ['project_category' => null, 'open_modal' => 1, 'page' => 1])) }}"
+                           class="prj-list-modal-tab"
+                           style="border-color:#fed7aa; color:#c2410c; background:#fff7ed;">
+                            Clear Category: {{ $projectFilters['project_category'] }} &times;
+                        </a>
+                    @endif
+                </div>
+                <input type="text"
+                       id="prjModalQuickSearch"
+                       class="prj-list-modal-search"
+                       placeholder="Quick search in this table..."
+                       oninput="filterPrjModalRows(this.value)">
+            </div>
+            <div class="prj-list-modal-body">
+                <section class="prj-table-card">
 
             @if($selectedCard['items']->isNotEmpty())
                 <div class="prj-table-wrap">
@@ -798,6 +960,7 @@
                                 <th>Prod. Approved By</th>
                                 <th>Prod. Approved On</th>
                                 <th>{{ $isTlScopedView ? 'Team Status' : 'Allocation Status' }}</th>
+                                <th>Project Delivery Status</th>
                                 <th>{{ $isTlScopedView ? 'Employee Allocated By' : 'Allocated By' }}</th>
                                 <th>Action</th>
                             </tr>
@@ -823,6 +986,19 @@
                                                 : $item->project_allocation_status;
                                         @endphp
                                         <span class="prj-status-pill {{ $selectedBucket === 'allocated' || $currentStatus === 'allocated' ? 'allocated' : 'allocation_pending' }}">{{ str_replace('_', ' ', (string) $currentStatus) }}</span>
+                                    </td>
+                                    <td>
+                                        @php
+                                            $deliveryStatusRaw = strtolower(trim((string) ($item->project_execution_status ?: 'ontrack')));
+                                            $deliveryStatusClass = match ($deliveryStatusRaw) {
+                                                'delivered' => 'delivery_delivered',
+                                                'ontrack' => 'delivery_ontrack',
+                                                'hold' => 'delivery_hold',
+                                                'lost' => 'delivery_lost',
+                                                default => 'delivery_pending',
+                                            };
+                                        @endphp
+                                        <span class="prj-status-pill {{ $deliveryStatusClass }}">{{ ucfirst(str_replace('_', ' ', $deliveryStatusRaw)) }}</span>
                                     </td>
                                     <td>{{ $isTlScopedView ? (($item->current_team_allocated_by_name ?? null) ?: 'Pending') : ($item->projectAllocatedBy?->name ?: 'Pending') }}</td>
                                     <td>
@@ -862,7 +1038,9 @@
                 @else
                     <div class="prj-empty">No project items are available in this status right now.</div>
                 @endif
-            </section>
+                </section>
+            </div>
+        </div>
         @endif
     @if($canUserAllocate)
     <div class="prj-modal-backdrop" id="bulkAllocationModal" onclick="if(event.target === this) closeBulkAllocationModal()">
@@ -1272,6 +1450,40 @@ function escapeHtml(str) {
         .replace(/>/g, '&gt;')
         .replace(/"/g, '&quot;')
         .replace(/'/g, '&#039;');
+}
+
+function closePrjListModal() {
+    const overlay = document.getElementById('prjListModalOverlay');
+    const modal = document.getElementById('prjListModal');
+    if (overlay) overlay.classList.remove('is-open');
+    if (modal) modal.classList.remove('is-open');
+    try {
+        const url = new URL(window.location.href);
+        const hadCategory = url.searchParams.has('project_category') && url.searchParams.get('project_category') !== '';
+        url.searchParams.delete('open_modal');
+        url.searchParams.delete('project_category');
+        url.searchParams.delete('page');
+        if (hadCategory) {
+            window.location.href = url.toString();
+            return;
+        }
+        window.history.replaceState({}, '', url.toString());
+    } catch (e) {}
+}
+
+document.addEventListener('keydown', function (e) {
+    if (e.key === 'Escape') {
+        closePrjListModal();
+    }
+});
+
+function filterPrjModalRows(query) {
+    const q = (query || '').trim().toLowerCase();
+    const rows = document.querySelectorAll('#prjListModal .prj-table tbody tr');
+    rows.forEach(function (row) {
+        const text = (row.textContent || '').toLowerCase();
+        row.style.display = (!q || text.indexOf(q) !== -1) ? '' : 'none';
+    });
 }
 </script>
 @endpush

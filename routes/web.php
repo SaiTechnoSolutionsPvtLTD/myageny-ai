@@ -698,6 +698,18 @@ Route::middleware(['auth'])->group(function () {
         Route::patch('/projects/tasks/{task}/status', [ProductionTaskController::class, 'updateStatus'])
             ->middleware('can:tasks.edit')
             ->name('projects.tasks.update-status');
+        Route::post('/projects/tasks/statuses', [ProductionTaskController::class, 'storeStatus'])
+            ->middleware('can:tasks.edit')
+            ->name('projects.tasks.statuses.store');
+        Route::post('/projects/tasks/statuses/reorder', [ProductionTaskController::class, 'reorderStatuses'])
+            ->middleware('can:tasks.edit')
+            ->name('projects.tasks.statuses.reorder');
+        Route::patch('/projects/tasks/statuses/{taskStatus}', [ProductionTaskController::class, 'updateKanbanStatus'])
+            ->middleware('can:tasks.edit')
+            ->name('projects.tasks.statuses.update');
+        Route::delete('/projects/tasks/statuses/{taskStatus}', [ProductionTaskController::class, 'destroyStatus'])
+            ->middleware('can:tasks.edit')
+            ->name('projects.tasks.statuses.destroy');
         Route::delete('/projects/tasks/{task}', [ProductionTaskController::class, 'destroy'])
             ->middleware('can:tasks.delete')
             ->name('projects.tasks.destroy');
@@ -733,6 +745,10 @@ Route::middleware(['auth'])->group(function () {
             ->name('projects.move-to-testing');
         Route::post('/projects-details/{productionInitiation}/bugs', [ProjectController::class, 'storeBug'])
             ->name('projects.bugs.store');
+        Route::post('/projects-details/{productionInitiation}/documents', [ProjectController::class, 'storeDocument'])
+            ->name('projects.documents.store');
+        Route::delete('/projects-details/{productionInitiation}/documents/{document}', [ProjectController::class, 'destroyDocument'])
+            ->name('projects.documents.destroy');
         Route::get('/testing-details/{productionInitiation}', [ProjectController::class, 'testingDetails'])
             ->name('projects.testing-details');
         Route::get('/testing-details/{productionInitiation}/summary-report', [ProjectController::class, 'testingSummaryReport'])

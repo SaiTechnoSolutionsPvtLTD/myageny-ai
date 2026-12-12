@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\Department;
 use App\Models\ProductionInitiation;
 use App\Models\ProductionTask;
+use App\Models\ProductionTaskStatus;
 use App\Models\ProjectTimesheet;
 use App\Models\User;
 use App\Services\DataVisibilityService;
@@ -15,6 +16,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
+use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 
 class ProductionTaskController extends Controller
@@ -273,9 +275,11 @@ class ProductionTaskController extends Controller
                 ->values();
 
         $supportTaskTeamMembers = $this->getSupportTaskTeamMembers($user);
+        $kanbanStatuses = ProductionTaskStatus::forCompany($user->company_id);
 
         return view('pages.projects.tasks.index', [
             'groupedTasks' => $paginatedGroups,
+            'kanbanStatuses' => $kanbanStatuses,
             'assignedProjects' => $assignedProjects,
             'uniqueLeads' => $uniqueLeads,
             'mappedTeamMembers' => $mappedTeamMembers,
@@ -689,8 +693,23 @@ class ProductionTaskController extends Controller
             abort(403);
         }
 
+        $companyId = $task->company_id ?? $user->company_id;
+        $allowedSlugs = ProductionTaskStatus::forCompany($companyId)->pluck('slug');
+
+        if ($task->production_initiation_id) {
+            $allowedSlugs = $allowedSlugs->merge(
+                ProductionTaskStatus::forProject($companyId, (int) $task->production_initiation_id)->pluck('slug')
+            );
+        }
+
+        $allowedSlugs = $allowedSlugs
+            ->merge(['pending', 'in_progress', 'completed'])
+            ->unique()
+            ->values()
+            ->all();
+
         $validated = $request->validate([
-            'status' => ['required', 'string', 'in:pending,in_progress,completed'],
+            'status' => ['required', 'string', Rule::in($allowedSlugs)],
         ]);
 
         $task->update([
@@ -706,6 +725,161 @@ class ProductionTaskController extends Controller
         }
 
         return redirect()->back()->with('success', 'Task status updated successfully.');
+    }
+
+    public function storeStatus(Request $request): JsonResponse
+    {
+        $user = auth()->user();
+
+        $validated = $request->validate([
+            'name' => ['required', 'string', 'max:60'],
+            'color' => ['required', 'string', 'regex:/^#[0-9A-Fa-f]{6}$/'],
+            'production_initiation_id' => ['nullable', 'integer', 'exists:production_initiations,id'],
+        ]);
+
+        $name = trim($validated['name']);
+        $baseSlug = Str::slug($name, '_');
+        if ($baseSlug === '') {
+            $baseSlug = 'status';
+        }
+
+        $companyId = $user->company_id;
+        $projectId = isset($validated['production_initiation_id']) ? (int) $validated['production_initiation_id'] : null;
+
+        if ($projectId !== null) {
+            $project = ProductionInitiation::withoutGlobalScopes()->find($projectId);
+            if ($companyId !== null && $project && $project->company_id !== null && (int) $project->company_id !== (int) $companyId) {
+                return response()->json(['success' => false, 'message' => 'Unauthorized'], 403);
+            }
+            ProductionTaskStatus::forProject($companyId, $projectId);
+        } else {
+            ProductionTaskStatus::forCompany($companyId);
+        }
+
+        $slug = substr($baseSlug, 0, 56);
+        $counter = 1;
+        while (
+            ProductionTaskStatus::withoutGlobalScopes()
+                ->when($companyId !== null, fn ($q) => $q->where('company_id', $companyId), fn ($q) => $q->whereNull('company_id'))
+                ->when($projectId !== null, fn ($q) => $q->where('production_initiation_id', $projectId), fn ($q) => $q->whereNull('production_initiation_id'))
+                ->where('slug', $slug)
+                ->exists()
+        ) {
+            $slug = substr($baseSlug, 0, 50) . '_' . $counter++;
+        }
+
+        $maxSort = (int) ProductionTaskStatus::withoutGlobalScopes()
+            ->when($companyId !== null, fn ($q) => $q->where('company_id', $companyId), fn ($q) => $q->whereNull('company_id'))
+            ->when($projectId !== null, fn ($q) => $q->where('production_initiation_id', $projectId), fn ($q) => $q->whereNull('production_initiation_id'))
+            ->max('sort_order');
+
+        $status = ProductionTaskStatus::create([
+            'company_id' => $companyId,
+            'production_initiation_id' => $projectId,
+            'slug' => $slug,
+            'name' => $name,
+            'color' => strtolower($validated['color']),
+            'sort_order' => $maxSort + 1,
+            'is_default' => false,
+            'created_by' => $user->id,
+        ]);
+
+        return response()->json([
+            'success' => true,
+            'message' => 'Kanban status added successfully.',
+            'status' => $status,
+        ], 201);
+    }
+
+    public function updateKanbanStatus(Request $request, ProductionTaskStatus $taskStatus): JsonResponse
+    {
+        $user = auth()->user();
+        if ($user->company_id !== null && $taskStatus->company_id !== null && (int) $taskStatus->company_id !== (int) $user->company_id) {
+            return response()->json(['success' => false, 'message' => 'Unauthorized'], 403);
+        }
+
+        $validated = $request->validate([
+            'color' => ['sometimes', 'required', 'string', 'regex:/^#[0-9A-Fa-f]{6}$/'],
+            'name' => ['sometimes', 'required', 'string', 'max:60'],
+        ]);
+
+        $updates = [];
+        if (isset($validated['color'])) {
+            $updates['color'] = strtolower($validated['color']);
+        }
+        if (isset($validated['name']) && !$taskStatus->is_default) {
+            $updates['name'] = trim($validated['name']);
+        }
+
+        if (!empty($updates)) {
+            $taskStatus->update($updates);
+        }
+
+        return response()->json([
+            'success' => true,
+            'message' => 'Kanban status updated successfully.',
+            'status' => $taskStatus->fresh(),
+        ]);
+    }
+
+    public function destroyStatus(Request $request, ProductionTaskStatus $taskStatus): JsonResponse
+    {
+        $user = auth()->user();
+        if ($user->company_id !== null && $taskStatus->company_id !== null && (int) $taskStatus->company_id !== (int) $user->company_id) {
+            return response()->json(['success' => false, 'message' => 'Unauthorized'], 403);
+        }
+
+        if ($taskStatus->is_default) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Default statuses cannot be deleted.',
+            ], 422);
+        }
+
+        DB::transaction(function () use ($taskStatus) {
+            ProductionTask::withoutGlobalScopes()
+                ->when($taskStatus->company_id !== null, fn ($q) => $q->where('company_id', $taskStatus->company_id))
+                ->when($taskStatus->production_initiation_id !== null, fn ($q) => $q->where('production_initiation_id', $taskStatus->production_initiation_id))
+                ->where('status', $taskStatus->slug)
+                ->update(['status' => 'pending']);
+
+            $taskStatus->delete();
+        });
+
+        return response()->json([
+            'success' => true,
+            'message' => 'Kanban status removed and tasks moved to Pending.',
+        ]);
+    }
+
+    public function reorderStatuses(Request $request): JsonResponse
+    {
+        $user = auth()->user();
+
+        $validated = $request->validate([
+            'order' => ['required', 'array', 'min:1'],
+            'order.*' => ['integer'],
+            'production_initiation_id' => ['nullable', 'integer'],
+        ]);
+
+        $companyId = $user->company_id;
+        $projectId = isset($validated['production_initiation_id']) ? (int) $validated['production_initiation_id'] : null;
+        $orderIds = array_values(array_unique(array_map('intval', $validated['order'])));
+
+        DB::transaction(function () use ($orderIds, $companyId, $projectId) {
+            foreach ($orderIds as $index => $statusId) {
+                ProductionTaskStatus::withoutGlobalScopes()
+                    ->where('id', $statusId)
+                    ->when($companyId !== null, fn ($q) => $q->where('company_id', $companyId), fn ($q) => $q->whereNull('company_id'))
+                    ->when($projectId !== null, fn ($q) => $q->where('production_initiation_id', $projectId), fn ($q) => $q->whereNull('production_initiation_id'))
+                    ->update(['sort_order' => $index + 1]);
+            }
+        });
+
+        return response()->json([
+            'success' => true,
+            'message' => 'Kanban status sequence updated.',
+        ]);
     }
 
     public function destroy(ProductionTask $task): RedirectResponse

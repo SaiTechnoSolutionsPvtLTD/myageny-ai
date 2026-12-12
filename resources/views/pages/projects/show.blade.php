@@ -13,9 +13,43 @@
 .ps-btn-primary { background:#166534; border-color:#166534; color:#fff; }
 .ps-body { padding:22px 28px 34px; display:grid; gap:18px; }
 .ps-tabbar { display:flex; align-items:center; gap:12px; flex-wrap:wrap; padding:18px 22px; background:#fff; border:1px solid #e5e7eb; border-radius:22px; box-shadow:0 14px 34px rgba(15,23,42,.05); }
+.ps-tabbar > .ps-tab-btn:nth-of-type(n+7) { display:none; }
 .ps-tab-btn { border:none; background:#fff7ed; color:#c2410c; padding:11px 16px; border-radius:999px; font-size:13px; font-weight:800; cursor:pointer; transition:all .18s ease; border:1px solid #fed7aa; }
 .ps-tab-btn:hover { background:#ffedd5; color:#ea580c; border-color:#fdba74; }
 .ps-tab-btn.is-active { background:linear-gradient(135deg,#fe5f04,#ff8a3d); color:#fff; border-color:transparent; box-shadow:0 10px 22px rgba(254,95,4,.24); }
+.ps-tab-more { position:relative; display:inline-flex; align-items:center; }
+.ps-tab-more-btn { display:inline-flex; align-items:center; gap:7px; border:1px solid #fed7aa; background:#fff7ed; color:#c2410c; padding:11px 16px; border-radius:999px; font-size:13px; font-weight:800; cursor:pointer; transition:all .18s ease; }
+.ps-tab-more-btn:hover { background:#ffedd5; color:#ea580c; border-color:#fdba74; }
+.ps-tab-more-btn.is-active { background:linear-gradient(135deg,#fe5f04,#ff8a3d); color:#fff; border-color:transparent; box-shadow:0 10px 22px rgba(254,95,4,.24); }
+.ps-tab-more-chevron { font-size:11px; transition:transform .18s ease; display:inline-flex; align-items:center; }
+.ps-tab-more.is-open .ps-tab-more-chevron { transform:rotate(180deg); }
+.ps-tab-more-menu { position:absolute; top:calc(100% + 8px); right:0; min-width:220px; max-width:calc(100vw - 32px); background:#fff; border:1px solid #e5e7eb; border-radius:16px; box-shadow:0 18px 40px rgba(15,23,42,.14); padding:8px; display:none; flex-direction:column; gap:4px; z-index:40; }
+.ps-tab-more.is-open .ps-tab-more-menu { display:flex; }
+.ps-tab-more-menu .ps-tab-btn { width:100%; text-align:left; border-radius:10px; padding:10px 12px; border:1px solid transparent; background:transparent; color:#374151; display:flex; align-items:center; justify-content:flex-start; box-shadow:none; }
+.ps-tab-more-menu .ps-tab-btn:hover { background:#fff7ed; color:#c2410c; border-color:#fed7aa; }
+.ps-tab-more-menu .ps-tab-btn.is-active { background:linear-gradient(135deg,#fe5f04,#ff8a3d); color:#fff; border-color:transparent; box-shadow:none; }
+.ps-dash-kpis { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:14px; }
+.ps-dash-kpi { background:#fff; border:1px solid #e5e7eb; border-radius:20px; padding:16px 18px; box-shadow:0 12px 28px rgba(15,23,42,.05); display:flex; align-items:center; justify-content:space-between; gap:12px; }
+.ps-dash-kpi-label { font-size:11px; font-weight:800; text-transform:uppercase; letter-spacing:.08em; color:#64748b; }
+.ps-dash-kpi-val { font-size:26px; font-weight:900; color:#0f172a; line-height:1.15; margin-top:4px; }
+.ps-dash-kpi-sub { font-size:12px; color:#6b7280; margin-top:3px; }
+.ps-dash-kpi-icon { width:44px; height:44px; border-radius:14px; display:flex; align-items:center; justify-content:center; font-size:20px; flex-shrink:0; }
+.ps-dash-grid { display:grid; grid-template-columns:1.15fr .85fr; gap:18px; align-items:start; }
+.ps-dash-overdue-list { display:grid; gap:10px; }
+.ps-dash-overdue-item { display:flex; align-items:flex-start; justify-content:space-between; gap:12px; padding:12px 14px; border:1px solid #fecaca; background:#fff5f5; border-radius:14px; }
+.ps-dash-overdue-title { font-size:13px; font-weight:800; color:#111827; line-height:1.4; }
+.ps-dash-overdue-meta { font-size:12px; color:#6b7280; margin-top:4px; display:flex; flex-wrap:wrap; gap:8px; align-items:center; }
+.ps-dash-overdue-badge { display:inline-flex; align-items:center; padding:4px 9px; border-radius:999px; font-size:11px; font-weight:800; background:#fee2e2; color:#b91c1c; border:1px solid #fca5a5; white-space:nowrap; }
+.ps-dash-empty { padding:20px; border:1px dashed #d1d5db; border-radius:14px; background:#f9fafb; text-align:center; font-size:13px; color:#6b7280; }
+.ps-dash-link-btn { border:1px solid #fed7aa; background:#fff7ed; color:#c2410c; padding:6px 12px; border-radius:999px; font-size:12px; font-weight:800; cursor:pointer; }
+.ps-dash-link-btn:hover { background:#ffedd5; color:#ea580c; }
+@media (max-width: 1024px) {
+    .ps-dash-kpis { grid-template-columns:repeat(2,minmax(0,1fr)); }
+    .ps-dash-grid { grid-template-columns:1fr; }
+}
+@media (max-width: 640px) {
+    .ps-dash-kpis { grid-template-columns:1fr; }
+}
 .ps-tab-panel { display:none; }
 .ps-tab-panel.is-active { display:grid; gap:18px; }
 .ps-grid { display:grid; grid-template-columns:1.2fr .8fr; gap:18px; align-items:start; }
@@ -188,6 +222,7 @@
     .ps-topbar { padding:18px 16px; flex-direction:column; }
     .ps-body { padding:18px 16px 24px; }
     .ps-tabbar { padding:14px; gap:10px; }
+    .ps-tab-more-menu { left:0; right:auto; }
     .ps-detail-grid { grid-template-columns:1fr; }
     .ps-modal-body, .ps-modal-head { padding:16px; }
     .ps-update-filters { align-items:stretch; }
@@ -233,6 +268,63 @@
 .cc-error { padding:18px 16px; border:1px solid #fca5a5; border-radius:14px; background:#fff5f5; color:#b91c1c; font-size:13px; line-height:1.7; }
 .cc-cell-link { color:#2563eb; font-weight:700; text-decoration:none; border-bottom:1px dashed #bfdbfe; transition:color .12s,border-color .12s; }
 .cc-cell-link:hover { color:#1d4ed8; border-bottom-color:#1d4ed8; }
+
+/* Project Tasks Tab (Table + Kanban) */
+.ps-task-view-toggle { display:inline-flex; align-items:center; gap:4px; padding:4px; background:#f1f5f9; border:1px solid #e2e8f0; border-radius:10px; }
+.ps-task-view-btn { display:inline-flex; align-items:center; gap:6px; padding:6px 12px; border:none; border-radius:7px; background:transparent; color:#64748b; font-size:12px; font-weight:800; cursor:pointer; transition:all 0.18s ease; }
+.ps-task-view-btn:hover { color:#0f172a; background:rgba(255,255,255,0.65); }
+.ps-task-view-btn.is-active { background:#fff; color:#fe5f04; box-shadow:0 1px 4px rgba(15,23,42,0.08); border:1px solid #fed7aa; }
+.ps-task-table-wrap { overflow-x:auto; }
+.ps-task-table { width:100%; border-collapse:collapse; min-width:780px; }
+.ps-task-table th { padding:12px 16px; text-align:left; font-size:11px; font-weight:800; text-transform:uppercase; letter-spacing:.08em; color:#64748b; background:#f8fafc; border-bottom:1px solid #edf2f7; }
+.ps-task-table td { padding:14px 16px; border-bottom:1px solid #f1f5f9; font-size:13px; color:#111827; vertical-align:top; }
+.ps-task-badge { display:inline-flex; align-items:center; gap:5px; padding:4px 10px; border-radius:999px; font-size:11px; font-weight:800; }
+.ps-task-status-select { padding:5px 24px 5px 10px; border-radius:999px; font-size:11px; font-weight:800; border:1px solid #cbd5e1; cursor:pointer; outline:none; background-color:#fff; color:#0f172a; }
+.ps-task-kanban { display:none; gap:16px; padding:18px; background:#f8fafc; overflow-x:auto; align-items:stretch; }
+.ps-task-kanban.is-active { display:flex; }
+.ps-task-kcol { flex:0 0 300px; min-width:280px; background:#fff; border:1px solid #e2e8f0; border-top:3.5px solid var(--col-color, #fe5f04); border-radius:14px; display:flex; flex-direction:column; min-height:320px; max-height:70vh; box-shadow:0 4px 12px rgba(15,23,42,.03); transition:box-shadow .16s ease, opacity .16s ease, transform .16s ease; }
+.ps-task-kcol.is-col-dragging { opacity:.45; transform:scale(.98); }
+.ps-task-kcol.is-col-drag-over { box-shadow:0 0 0 2.5px #fe5f04, 0 10px 24px rgba(254,95,4,.15); }
+.ps-task-kcol-head { display:flex; align-items:center; justify-content:space-between; gap:10px; padding:12px 14px; border-bottom:1px solid #edf2f7; background:#fbfdff; border-radius:11px 11px 0 0; position:relative; }
+.ps-task-kcol-head[draggable="true"] { cursor:grab; }
+.ps-task-kcol-head[draggable="true"]:active { cursor:grabbing; }
+.ps-task-kcol-title { display:flex; align-items:center; gap:8px; font-size:13px; font-weight:900; color:#0f172a; min-width:0; }
+.ps-task-kgrip { color:#94a3b8; display:inline-flex; align-items:center; flex-shrink:0; }
+.ps-task-kcol-actions { display:flex; align-items:center; gap:6px; flex-shrink:0; }
+.ps-task-kcolor-btn, .ps-task-kdel-btn { width:26px; height:26px; border-radius:7px; border:1px solid #e2e8f0; background:#fff; color:#64748b; display:inline-flex; align-items:center; justify-content:center; cursor:pointer; padding:0; transition:all .14s ease; }
+.ps-task-kcolor-btn:hover { border-color:#cbd5e1; color:#0f172a; background:#f8fafc; }
+.ps-task-kdel-btn:hover { border-color:#fecaca; color:#dc2626; background:#fef2f2; }
+.ps-task-color-popover { position:absolute; top:calc(100% + 6px); right:10px; z-index:45; background:#fff; border:1px solid #e2e8f0; border-radius:12px; padding:10px; box-shadow:0 12px 28px rgba(15,23,42,.14); width:210px; display:none; }
+.ps-task-color-popover.is-open { display:block; }
+.ps-task-color-grid { display:grid; grid-template-columns:repeat(5, 1fr); gap:6px; margin-bottom:8px; }
+.ps-task-color-swatch { width:28px; height:28px; border-radius:7px; border:2px solid transparent; cursor:pointer; }
+.ps-task-color-swatch.is-selected { border-color:#0f172a; box-shadow:0 0 0 2px #fff inset; }
+.ps-task-color-custom { display:flex; align-items:center; justify-content:space-between; gap:8px; padding-top:8px; border-top:1px solid #f1f5f9; font-size:11.5px; font-weight:700; color:#475569; }
+.ps-task-color-native { width:34px; height:26px; padding:0; border:1px solid #cbd5e1; border-radius:6px; cursor:pointer; background:#fff; }
+.ps-task-kadd-col { flex:0 0 280px; min-width:260px; border:2px dashed #cbd5e1; border-radius:14px; background:rgba(255,255,255,.75); padding:14px; display:flex; flex-direction:column; justify-content:flex-start; min-height:150px; transition:border-color .15s ease, background .15s ease; }
+.ps-task-kadd-col:hover { border-color:#fe5f04; background:#fff; }
+.ps-task-kadd-trigger { width:100%; display:flex; align-items:center; justify-content:center; gap:8px; padding:12px 14px; border:none; border-radius:10px; background:transparent; color:#475569; font-size:13px; font-weight:800; cursor:pointer; }
+.ps-task-kadd-trigger:hover { color:#ea580c; background:#fff7ed; }
+.ps-task-kadd-form { display:none; flex-direction:column; gap:10px; }
+.ps-task-kadd-form.is-open { display:flex; }
+.ps-task-kinput { width:100%; border:1px solid #cbd5e1; border-radius:9px; padding:8px 10px; font-size:13px; color:#0f172a; background:#fff; outline:none; }
+.ps-task-kinput:focus { border-color:#fe5f04; box-shadow:0 0 0 3px rgba(254,95,4,.12); }
+.ps-task-kdot { width:9px; height:9px; border-radius:50%; background:var(--col-color, #fe5f04); flex-shrink:0; }
+.ps-task-kcount { display:inline-flex; align-items:center; justify-content:center; min-width:24px; height:22px; padding:0 8px; border-radius:999px; font-size:11px; font-weight:800; background:color-mix(in srgb, var(--col-color, #fe5f04) 12%, #ffffff); color:var(--col-color, #fe5f04); border:1px solid color-mix(in srgb, var(--col-color, #fe5f04) 30%, #ffffff); }
+.ps-task-kcol-body { padding:12px; display:flex; flex-direction:column; gap:10px; overflow-y:auto; flex:1; transition:background 0.15s ease; }
+.ps-task-kcol-body.is-drag-over { background:#fff7ed; outline:2px dashed #fdba74; outline-offset:-6px; border-radius:8px; }
+.ps-task-kcard { background:#fff; border:1px solid #e2e8f0; border-radius:12px; padding:12px 14px; display:flex; flex-direction:column; gap:8px; box-shadow:0 2px 6px rgba(15,23,42,.03); transition:transform 0.15s ease, box-shadow 0.15s ease; }
+.ps-task-kcard[draggable="true"] { cursor:grab; }
+.ps-task-kcard[draggable="true"]:active { cursor:grabbing; }
+.ps-task-kcard.is-dragging { opacity:0.5; transform:scale(0.98); }
+.ps-task-kcard:hover { border-color:#cbd5e1; box-shadow:0 6px 14px rgba(15,23,42,.06); }
+.ps-task-kdesc { font-size:12.5px; color:#334155; line-height:1.5; white-space:pre-wrap; }
+.ps-task-kfoot { display:flex; align-items:center; justify-content:space-between; gap:8px; padding-top:8px; border-top:1px solid #f1f5f9; flex-wrap:wrap; }
+.ps-task-kempty { padding:24px 12px; text-align:center; color:#94a3b8; font-size:12px; font-weight:700; border:1.5px dashed #e2e8f0; border-radius:10px; background:#f8fafc; }
+.ps-task-toast { position:fixed; bottom:24px; right:24px; z-index:1500; padding:10px 16px; border-radius:10px; font-size:12.5px; font-weight:800; color:#fff; background:#0f172a; box-shadow:0 12px 28px rgba(15,23,42,.22); display:none; }
+.ps-task-toast.is-visible { display:inline-flex; }
+.ps-task-toast.is-success { background:#15803d; }
+.ps-task-toast.is-error { background:#dc2626; }
 </style>
 @endpush
 
@@ -332,9 +424,12 @@
     $pageCrumb = $isTlScopedView ? 'Projects Dashboard > My Projects > View' : 'CRM Dashboard > Projects Details > View';
     $hasUpdateErrors = $errors->has('type') || $errors->has('content');
     $hasScheduleErrors = $errors->has('project_delivery_date') || $errors->has('project_execution_status');
+    $hasDocumentErrors = $errors->has('document_name') || $errors->has('document_file');
     $activeTab = $hasUpdateErrors
         ? 'updates'
-        : ($hasScheduleErrors ? 'overview' : request('tab', 'overview'));
+        : ($hasScheduleErrors
+            ? 'overview'
+            : ($hasDocumentErrors ? 'documents' : request('tab', 'dashboard')));
     // Content Calendar: show only for Designing / Digital Marketing departments
     $deptName = strtolower(trim((string) ($projectItem->department?->name ?? '')));
     $isContentCalendarDept = in_array($deptName, ['designing', 'digital marketing'], true);
@@ -393,10 +488,10 @@
         ?? ($projectItem->leadProduct?->total_price ?? $projectItem->lead_budget_amount ?? null);
 
     if ($activeTab === 'testing' && ! $canSeeTestingTab) {
-        $activeTab = 'overview';
+        $activeTab = 'dashboard';
     }
     if ($activeTab === 'prospect' && ! $canSeeProspectTab) {
-        $activeTab = 'overview';
+        $activeTab = 'dashboard';
     }
 @endphp
 <div class="ps-page">
@@ -424,6 +519,9 @@
         @endif
 
         <div class="ps-tabbar" role="tablist" aria-label="Project details sections">
+            <button type="button" class="ps-tab-btn {{ $activeTab === 'dashboard' ? 'is-active' : '' }}" data-tab-target="dashboard">
+                <i class="bi bi-speedometer2" style="margin-right:5px;"></i>Dashboard
+            </button>
             <button type="button" class="ps-tab-btn {{ $activeTab === 'overview' ? 'is-active' : '' }}" data-tab-target="overview">Overview</button>
             @if($isDmDept)
             <button type="button" class="ps-tab-btn {{ $activeTab === 'campaigns' ? 'is-active' : '' }}" data-tab-target="campaigns">
@@ -436,6 +534,12 @@
             <button type="button" class="ps-tab-btn {{ $activeTab === 'updates' ? 'is-active' : '' }}" data-tab-target="updates">Production Update</button>
             @endif
             <button type="button" class="ps-tab-btn {{ $activeTab === 'timeline' ? 'is-active' : '' }}" data-tab-target="timeline">Timeline</button>
+            <button type="button" class="ps-tab-btn {{ $activeTab === 'tasks' ? 'is-active' : '' }}" data-tab-target="tasks">
+                <i class="bi bi-check2-square" style="margin-right:5px;"></i>Task
+                @if(($projectTasks ?? collect())->isNotEmpty())
+                    <span style="margin-left:5px; padding:1px 7px; border-radius:999px; font-size:11px; background:rgba(254,95,4,0.12); border:1px solid currentColor;">{{ $projectTasks->count() }}</span>
+                @endif
+            </button>
             @if($canSeeTestingTab)
             <button type="button" class="ps-tab-btn {{ $activeTab === 'testing' ? 'is-active' : '' }}" data-tab-target="testing">
                 <i class="bi bi-bug" style="margin-right:5px;"></i>Testing
@@ -451,7 +555,310 @@
                 <i class="bi bi-calendar2-week" style="margin-right:5px;"></i>Content Calendar
             </button>
             @endif
+            <button type="button" class="ps-tab-btn {{ $activeTab === 'documents' ? 'is-active' : '' }}" data-tab-target="documents">
+                <i class="bi bi-file-earmark-text" style="margin-right:5px;"></i>Documents
+                @if(($projectDocuments ?? collect())->isNotEmpty())
+                    <span style="margin-left:5px; padding:1px 7px; border-radius:999px; font-size:11px; background:rgba(254,95,4,0.12); border:1px solid currentColor;">{{ $projectDocuments->count() }}</span>
+                @endif
+            </button>
         </div>
+
+        <section class="ps-tab-panel {{ $activeTab === 'dashboard' ? 'is-active' : '' }}" data-tab-panel="dashboard">
+            @php
+                $dashTasks = $projectTasks ?? collect();
+                $dashTotalTasks = $dashTasks->count();
+                $dashCompletedTasks = $dashTasks->filter(fn ($t) => strtolower((string) ($t->status ?? '')) === 'completed')->count();
+                $dashInProgressTasks = $dashTasks->filter(fn ($t) => strtolower((string) ($t->status ?? '')) === 'in_progress')->count();
+                $dashPendingTasks = $dashTasks->filter(fn ($t) => ! in_array(strtolower((string) ($t->status ?? 'pending')), ['completed', 'in_progress'], true))->count();
+                $dashToday = now()->startOfDay();
+                $dashOverdueTasks = $dashTasks->filter(function ($t) use ($dashToday) {
+                    $st = strtolower((string) ($t->status ?? 'pending'));
+                    return $st !== 'completed' && $t->task_date && $t->task_date->copy()->startOfDay()->lt($dashToday);
+                })->sortBy('task_date')->values();
+                $dashOverdueCount = $dashOverdueTasks->count();
+                $dashCompletionPct = $dashTotalTasks > 0 ? (int) round(($dashCompletedTasks / $dashTotalTasks) * 100) : 0;
+                $dashKanbanStatuses = $kanbanStatuses ?? collect([
+                    (object) ['slug' => 'pending', 'name' => 'Pending', 'color' => '#ea580c'],
+                    (object) ['slug' => 'in_progress', 'name' => 'In Progress', 'color' => '#2563eb'],
+                    (object) ['slug' => 'completed', 'name' => 'Completed', 'color' => '#16a34a'],
+                ]);
+                $dashStatusMap = $dashKanbanStatuses->keyBy('slug');
+                $dashValidSlugs = $dashKanbanStatuses->pluck('slug')->all();
+                $dashTasksByStatus = $dashTasks->groupBy(function ($t) use ($dashValidSlugs) {
+                    $st = strtolower((string) ($t->status ?? 'pending'));
+                    return in_array($st, $dashValidSlugs, true) ? $st : 'pending';
+                });
+                $dashChartLabels = $dashKanbanStatuses->pluck('name')->values()->all();
+                $dashChartSeries = $dashKanbanStatuses->map(fn ($st) => $dashTasksByStatus->get($st->slug, collect())->count())->values()->all();
+                $dashChartColors = $dashKanbanStatuses->map(fn ($st) => $st->color ?: '#ea580c')->values()->all();
+            @endphp
+
+            <div class="ps-dash-kpis">
+                <div class="ps-dash-kpi">
+                    <div>
+                        <div class="ps-dash-kpi-label">Created Tasks</div>
+                        <div class="ps-dash-kpi-val">{{ $dashTotalTasks }}</div>
+                        <div class="ps-dash-kpi-sub">Total project tasks</div>
+                    </div>
+                    <div class="ps-dash-kpi-icon" style="background:#eef2ff; color:#4f46e5;">
+                        <i class="bi bi-list-check"></i>
+                    </div>
+                </div>
+                <div class="ps-dash-kpi">
+                    <div>
+                        <div class="ps-dash-kpi-label">Completed Tasks</div>
+                        <div class="ps-dash-kpi-val" style="color:#15803d;">{{ $dashCompletedTasks }}</div>
+                        <div class="ps-dash-kpi-sub">{{ $dashCompletionPct }}% completion rate</div>
+                    </div>
+                    <div class="ps-dash-kpi-icon" style="background:#dcfce7; color:#16a34a;">
+                        <i class="bi bi-check2-circle"></i>
+                    </div>
+                </div>
+                <div class="ps-dash-kpi">
+                    <div>
+                        <div class="ps-dash-kpi-label">Open / In Progress</div>
+                        <div class="ps-dash-kpi-val" style="color:#2563eb;">{{ $dashInProgressTasks + $dashPendingTasks }}</div>
+                        <div class="ps-dash-kpi-sub">{{ $dashInProgressTasks }} in progress, {{ $dashPendingTasks }} pending</div>
+                    </div>
+                    <div class="ps-dash-kpi-icon" style="background:#dbeafe; color:#2563eb;">
+                        <i class="bi bi-hourglass-split"></i>
+                    </div>
+                </div>
+                <div class="ps-dash-kpi">
+                    <div>
+                        <div class="ps-dash-kpi-label">Overdue Tasks</div>
+                        <div class="ps-dash-kpi-val" style="color:{{ $dashOverdueCount > 0 ? '#dc2626' : '#0f172a' }};">{{ $dashOverdueCount }}</div>
+                        <div class="ps-dash-kpi-sub">{{ $dashOverdueCount > 0 ? 'Needs immediate attention' : 'All tasks on schedule' }}</div>
+                    </div>
+                    <div class="ps-dash-kpi-icon" style="background:{{ $dashOverdueCount > 0 ? '#fee2e2' : '#f1f5f9' }}; color:{{ $dashOverdueCount > 0 ? '#dc2626' : '#64748b' }};">
+                        <i class="bi bi-exclamation-triangle"></i>
+                    </div>
+                </div>
+            </div>
+
+            <div class="ps-dash-grid">
+                <div class="ps-stack">
+                    <section class="ps-card">
+                        <div class="ps-card-head" style="display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap;">
+                            <div>
+                                <div class="ps-card-title">Task Status Overview</div>
+                                <div class="ps-card-sub">Task distribution across this project's statuses</div>
+                            </div>
+                            <button type="button" class="ps-dash-link-btn" data-switch-tab="tasks">View All Tasks</button>
+                        </div>
+                        <div class="ps-card-body">
+                            <div
+                                id="psDashboardTaskChart"
+                                data-labels='@json($dashChartLabels)'
+                                data-series='@json($dashChartSeries)'
+                                data-colors='@json($dashChartColors)'
+                                style="min-height: 290px;"
+                            ></div>
+                        </div>
+                    </section>
+
+                    <section class="ps-card">
+                        <div class="ps-card-head" style="display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap;">
+                            <div>
+                                <div class="ps-card-title">Overdue Task Details</div>
+                                <div class="ps-card-sub">Tasks past their scheduled date and not yet completed ({{ $dashOverdueCount }})</div>
+                            </div>
+                            <button type="button" class="ps-dash-link-btn" data-switch-tab="tasks">Manage Tasks</button>
+                        </div>
+                        <div class="ps-card-body">
+                            @if($dashOverdueTasks->isNotEmpty())
+                                <div class="ps-dash-overdue-list">
+                                    @foreach($dashOverdueTasks as $oTask)
+                                        @php
+                                            $oStatus = strtolower((string) ($oTask->status ?? 'pending'));
+                                            $oStObj = $dashStatusMap->get($oStatus);
+                                            $oStName = $oStObj->name ?? ucfirst(str_replace('_', ' ', $oStatus));
+                                            $oStColor = $oStObj->color ?? '#ea580c';
+                                            $daysLate = $oTask->task_date ? (int) $oTask->task_date->copy()->startOfDay()->diffInDays($dashToday) : 0;
+                                        @endphp
+                                        <div class="ps-dash-overdue-item">
+                                            <div style="min-width:0; flex:1;">
+                                                <div class="ps-dash-overdue-title">{{ \Illuminate\Support\Str::limit(strip_tags((string) ($oTask->task_description ?: 'Untitled Task')), 140) }}</div>
+                                                <div class="ps-dash-overdue-meta">
+                                                    <span><strong>Assigned To:</strong> {{ $oTask->assignedUser?->name ?: 'Unassigned' }}</span>
+                                                    <span>&bull;</span>
+                                                    <span><strong>Task Date:</strong> {{ optional($oTask->task_date)->format('d M Y') ?: 'N/A' }}</span>
+                                                    <span>&bull;</span>
+                                                    <span style="padding:2px 8px; border-radius:999px; font-size:11px; font-weight:700; color:{{ $oStColor }}; background:#fff; border:1px solid {{ $oStColor }}33;">{{ $oStName }}</span>
+                                                </div>
+                                            </div>
+                                            <span class="ps-dash-overdue-badge">{{ $daysLate }} {{ $daysLate === 1 ? 'day' : 'days' }} overdue</span>
+                                        </div>
+                                    @endforeach
+                                </div>
+                            @else
+                                <div class="ps-dash-empty">
+                                    <i class="bi bi-check-circle" style="font-size:20px; color:#16a34a; display:block; margin-bottom:6px;"></i>
+                                    No overdue tasks! All scheduled tasks are on track.
+                                </div>
+                            @endif
+                        </div>
+                    </section>
+                </div>
+
+                <div class="ps-stack">
+                    <section class="ps-card">
+                        <div class="ps-card-head" style="display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap;">
+                            <div>
+                                <div class="ps-card-title">Team Allocation</div>
+                                <div class="ps-card-sub">Allocated TLs and team members for this project</div>
+                            </div>
+                            <button type="button" class="ps-dash-link-btn" data-switch-tab="allocation">Open Allocation</button>
+                        </div>
+                        <div class="ps-card-body">
+                            <div style="display:flex; align-items:center; justify-content:space-between; gap:10px; flex-wrap:wrap; margin-bottom:14px;">
+                                <span class="ps-label">Allocation Status</span>
+                                <span class="ps-pill {{ $allocationStatusTone }}">{{ str_replace('_', ' ', $isTlScopedView ? $currentTeamStatus : (string) $projectItem->project_allocation_status) }}</span>
+                            </div>
+
+                            <div class="ps-label" style="margin-bottom:8px;">Allocated TLs ({{ $allocatedTlUsers->count() }})</div>
+                            @if($allocatedTlUsers->isNotEmpty())
+                                <div class="ps-selected-list" style="margin-bottom:16px;">
+                                    @foreach($allocatedTlUsers as $tlUser)
+                                        <div class="ps-selected-chip">
+                                            <div class="ps-allocate-name">{{ $tlUser->name }}</div>
+                                            <div class="ps-allocate-sub">{{ $tlUser->department_label }}@if(! empty($tlUser->role_names)) | {{ implode(', ', $tlUser->role_names) }}@endif</div>
+                                        </div>
+                                    @endforeach
+                                </div>
+                            @else
+                                <div class="ps-dash-empty" style="margin-bottom:16px; padding:12px;">No TLs allocated yet.</div>
+                            @endif
+
+                            <div class="ps-label" style="margin-bottom:8px;">Allocated Team Members ({{ $allocatedEmployees->count() }})</div>
+                            @if($tlAllocationSummaries->isNotEmpty())
+                                <div class="ps-allocation-group">
+                                    @foreach($tlAllocationSummaries as $tlAllocation)
+                                        <div class="ps-allocation-card" style="padding:12px 14px;">
+                                            <div class="ps-allocation-head" style="margin-bottom:8px;">
+                                                <div class="ps-allocate-name" style="font-size:13px;">{{ $tlAllocation->tl_user?->name ?: 'Unknown TL' }}</div>
+                                                <span class="ps-pill {{ strtolower($tlAllocation->status) === 'allocated' ? 'done' : 'pending' }}">{{ str_replace('_', ' ', $tlAllocation->status) }}</span>
+                                            </div>
+                                            @if($tlAllocation->employees->isNotEmpty())
+                                                <div class="ps-allocation-team">
+                                                    @foreach($tlAllocation->employees as $employee)
+                                                        <div class="ps-selected-chip team">
+                                                            <div class="ps-allocate-name">{{ $employee->name }}</div>
+                                                            <div class="ps-allocate-sub">{{ $employee->department_label }}</div>
+                                                        </div>
+                                                    @endforeach
+                                                </div>
+                                            @else
+                                                <div style="font-size:12px; color:#6b7280;">No team members allocated under this TL yet.</div>
+                                            @endif
+                                        </div>
+                                    @endforeach
+                                </div>
+                            @elseif($allocatedEmployees->isNotEmpty())
+                                <div class="ps-allocation-team">
+                                    @foreach($allocatedEmployees as $employee)
+                                        <div class="ps-selected-chip team">
+                                            <div class="ps-allocate-name">{{ $employee->name }}</div>
+                                            <div class="ps-allocate-sub">{{ $employee->department_label }}@if(! empty($employee->role_names)) | {{ implode(', ', $employee->role_names) }}@endif</div>
+                                        </div>
+                                    @endforeach
+                                </div>
+                            @else
+                                <div class="ps-dash-empty" style="padding:12px;">No team members allocated yet.</div>
+                            @endif
+                        </div>
+                    </section>
+
+                    <section class="ps-card">
+                        <div class="ps-card-head" style="display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap;">
+                            <div>
+                                <div class="ps-card-title">Project Related Details</div>
+                                <div class="ps-card-sub">Key project, client, schedule & financial snapshot</div>
+                            </div>
+                            <button type="button" class="ps-dash-link-btn" data-switch-tab="overview">Full Overview</button>
+                        </div>
+                        <div class="ps-card-body">
+                            <div class="ps-detail-grid">
+                                <div class="ps-detail">
+                                    <div class="ps-label">Project Name</div>
+                                    <div class="ps-value">{{ $projectItem->product_name }}</div>
+                                </div>
+                                <div class="ps-detail">
+                                    <div class="ps-label">Lead ID</div>
+                                    <div class="ps-value">{{ $leadDisplayId }}</div>
+                                </div>
+                                <div class="ps-detail">
+                                    <div class="ps-label">Customer Name</div>
+                                    <div class="ps-value">{{ $projectItem->client_name ?: ($lead?->contact_name ?: 'Not available') }}</div>
+                                </div>
+                                <div class="ps-detail">
+                                    <div class="ps-label">Company Name</div>
+                                    <div class="ps-value">{{ $projectItem->company_name ?: ($lead?->company_name ?: 'Not available') }}</div>
+                                </div>
+                                <div class="ps-detail">
+                                    <div class="ps-label">Department</div>
+                                    <div class="ps-value">{{ $projectItem->department?->name ?: 'Not available' }}</div>
+                                </div>
+                                <div class="ps-detail">
+                                    <div class="ps-label">Project Status</div>
+                                    <div class="ps-value"><span class="ps-pill {{ $projectExecutionStatus }}">{{ $projectExecutionLabel }}</span></div>
+                                </div>
+                                <div class="ps-detail">
+                                    <div class="ps-label">Delivery Date</div>
+                                    <div class="ps-value">{{ optional($projectDeliveryDate ?? null)->format('d M Y') ?: 'Not set' }}</div>
+                                </div>
+                                <div class="ps-detail">
+                                    <div class="ps-label">Working Days</div>
+                                    <div class="ps-value">{{ $projectItem->total_working_days ?: 'N/A' }}</div>
+                                </div>
+                                <div class="ps-detail">
+                                    <div class="ps-label">Product Value</div>
+                                    <div class="ps-value">&#8377;{{ number_format($productValue, 2) }}</div>
+                                </div>
+                                <div class="ps-detail">
+                                    <div class="ps-label">Pending Amount</div>
+                                    <div class="ps-value">&#8377;{{ number_format($pendingAmount, 2) }}</div>
+                                </div>
+                            </div>
+                        </div>
+                    </section>
+
+                    <section class="ps-card">
+                        <div class="ps-card-head" style="display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap;">
+                            <div>
+                                <div class="ps-card-title">Project Documents</div>
+                                <div class="ps-card-sub">Uploaded project files ({{ ($projectDocuments ?? collect())->count() }})</div>
+                            </div>
+                            <button type="button" class="ps-dash-link-btn" data-switch-tab="documents">Upload / View All</button>
+                        </div>
+                        <div class="ps-card-body">
+                            @php
+                                $dashDocs = $projectDocuments ?? collect();
+                            @endphp
+                            @if($dashDocs->isNotEmpty())
+                                <div style="display:grid; gap:10px;">
+                                    @foreach($dashDocs->take(5) as $dDoc)
+                                        <div style="display:flex; align-items:center; justify-content:space-between; gap:10px; padding:10px 12px; border:1px solid #eef2f7; border-radius:12px; background:#fafcff;">
+                                            <div style="min-width:0; flex:1;">
+                                                <div style="font-size:13px; font-weight:800; color:#0f172a; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">{{ $dDoc->document_name }}</div>
+                                                <div style="font-size:11.5px; color:#64748b; margin-top:2px;">
+                                                    {{ $dDoc->formatted_size }} &bull; {{ $dDoc->uploadedBy?->name ?: 'User' }} &bull; {{ optional($dDoc->created_at)->format('d M Y') }}
+                                                </div>
+                                            </div>
+                                            <a href="{{ asset($dDoc->file_path) }}" target="_blank" download="{{ $dDoc->original_name ?: basename($dDoc->file_path) }}" class="ps-btn" style="padding:6px 10px; font-size:11.5px; flex-shrink:0;">
+                                                <i class="bi bi-download"></i> View
+                                            </a>
+                                        </div>
+                                    @endforeach
+                                </div>
+                            @else
+                                <div class="ps-dash-empty" style="padding:14px;">No project documents uploaded yet.</div>
+                            @endif
+                        </div>
+                    </section>
+                </div>
+            </div>
+        </section>
 
         <section class="ps-tab-panel {{ $activeTab === 'overview' ? 'is-active' : '' }}" data-tab-panel="overview">
             <div class="ps-grid">
@@ -1325,6 +1732,538 @@
                 </div>
             </section>
         </section>
+
+        <section class="ps-tab-panel {{ $activeTab === 'tasks' ? 'is-active' : '' }}" data-tab-panel="tasks">
+            @php
+                $psTasks = $projectTasks ?? collect();
+                $psKanbanStatuses = $kanbanStatuses ?? collect([
+                    (object) ['slug' => 'pending', 'name' => 'Pending', 'color' => '#ea580c'],
+                    (object) ['slug' => 'in_progress', 'name' => 'In Progress', 'color' => '#2563eb'],
+                    (object) ['slug' => 'completed', 'name' => 'Completed', 'color' => '#16a34a'],
+                ]);
+                $psStatusMap = $psKanbanStatuses->keyBy('slug');
+                $psValidSlugs = $psKanbanStatuses->pluck('slug')->all();
+                $psTasksByStatus = $psTasks->groupBy(function ($t) use ($psValidSlugs) {
+                    $st = strtolower((string) ($t->status ?? 'pending'));
+                    return in_array($st, $psValidSlugs, true) ? $st : 'pending';
+                });
+                $canEditProjectTasks = auth()->user()?->can('tasks.edit');
+                $canManageKanban = $canEditProjectTasks || auth()->user()?->hasAdminLikeRole() || auth()->user()?->hasTlLikeRole();
+                $psPalette = ['#ea580c', '#2563eb', '#16a34a', '#7c3aed', '#db2777', '#0891b2', '#d97706', '#dc2626', '#4f46e5', '#475569'];
+                $isAdminLikeUser = auth()->user()?->hasAdminLikeRole();
+            @endphp
+            <section class="ps-card">
+                <div class="ps-card-head" style="display:flex; align-items:center; justify-content:space-between; gap:14px; flex-wrap:wrap;">
+                    <div>
+                        <div class="ps-card-title">Project Tasks</div>
+                        <div class="ps-card-sub">Tasks allocated against this project ({{ $psTasks->count() }} total).</div>
+                    </div>
+                    <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
+                        <button type="button" class="ps-btn" id="psTaskNoticeBtn" title="Daily Task Submission Policy" style="padding:8px 12px; font-size:12px;">
+                            <i class="bi bi-bell"></i>
+                            <span>Task Notice</span>
+                            <span style="padding:2px 7px; border-radius:999px; background:#fff7ed; color:#ea580c; border:1px solid #fed7aa; font-size:10px; font-weight:800;">11 AM Rule</span>
+                        </button>
+
+                        @can('tasks.create')
+                            @if($isTaskCreationAllowed ?? false)
+                                <a href="{{ route('projects.tasks.create') }}" class="ps-btn ps-btn-primary" id="psAddTaskBtn" title="Add Task (Allowed until 11:00 AM)" style="padding:8px 14px; font-size:12.5px;">
+                                    <i class="bi bi-plus-lg"></i>
+                                    <span>Add Task</span>
+                                </a>
+                                <button type="button" class="ps-btn" id="psSupportTaskBtn" onclick="openPsSupportTaskModal()" title="Add Support Task for team members" style="padding:8px 12px; font-size:12.5px;">
+                                    <i class="bi bi-plus-lg"></i>
+                                    <span>+ Support Task</span>
+                                </button>
+                            @else
+                                <button type="button" class="ps-btn ps-btn-primary" id="psAddTaskBtn" onclick="openPsSupportTaskModal()" title="Add Support Task (Daily task creation closed at 11:00 AM)" style="padding:8px 14px; font-size:12.5px;">
+                                    <i class="bi bi-plus-lg"></i>
+                                    <span>Add Support Task</span>
+                                </button>
+                            @endif
+                        @endcan
+
+                        @if($psTasks->isNotEmpty())
+                            <div class="ps-task-view-toggle" role="group" aria-label="Task view mode">
+                                <button type="button" class="ps-task-view-btn is-active" data-ps-task-view="table" aria-pressed="true" title="Table View">
+                                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="3" y="3" width="18" height="18" rx="2"></rect><line x1="3" y1="9" x2="21" y2="9"></line><line x1="3" y1="15" x2="21" y2="15"></line><line x1="9" y1="9" x2="9" y2="21"></line></svg>
+                                    <span>Table</span>
+                                </button>
+                                <button type="button" class="ps-task-view-btn" data-ps-task-view="kanban" aria-pressed="false" title="Kanban View">
+                                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="3" y="3" width="18" height="18" rx="2"></rect><line x1="9" y1="3" x2="9" y2="21"></line><line x1="15" y1="3" x2="15" y2="21"></line></svg>
+                                    <span>Kanban</span>
+                                </button>
+                            </div>
+                        @endif
+                    </div>
+                </div>
+
+                @if($psTasks->isNotEmpty())
+                    {{-- Table View (Default) --}}
+                    <div id="psTaskTableView" class="ps-task-table-wrap">
+                        <table class="ps-task-table">
+                            <thead>
+                                <tr>
+                                    <th style="width:120px;">Date</th>
+                                    <th style="width:190px;">Assigned To</th>
+                                    <th>Task Description</th>
+                                    <th style="width:160px;">Status</th>
+                                    <th style="width:160px;">Assigned By</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @foreach($psTasks as $pTask)
+                                    @php
+                                        $tStatus = strtolower((string) ($pTask->status ?? 'pending'));
+                                        $stObj = $psStatusMap->get($tStatus);
+                                        $stColor = $stObj->color ?? '#ea580c';
+                                        $stName = $stObj->name ?? ucfirst(str_replace('_', ' ', $tStatus));
+                                        $canEditThisTask = $canEditProjectTasks && ($isAdminLikeUser || $pTask->assigned_to === auth()->id() || $pTask->created_by === auth()->id());
+                                        $attList = $pTask->attachment_list ?? [];
+                                    @endphp
+                                    <tr data-ps-task-row="{{ $pTask->id }}">
+                                        <td>
+                                            <div style="font-weight:800; color:#0f172a;">{{ optional($pTask->task_date)->format('d M Y') ?: 'N/A' }}</div>
+                                            <div style="font-size:11px; color:#64748b;">{{ optional($pTask->task_date)->format('l') }}</div>
+                                        </td>
+                                        <td>
+                                            <div style="display:flex; align-items:center; gap:8px;">
+                                                <div style="width:30px; height:30px; border-radius:8px; background:#fff7ed; border:1px solid #fed7aa; color:#ea580c; display:flex; align-items:center; justify-content:center; font-weight:900; font-size:11px; flex-shrink:0;">
+                                                    {{ strtoupper(substr($pTask->assignedUser?->name ?: 'U', 0, 2)) }}
+                                                </div>
+                                                <div>
+                                                    <div style="font-weight:800; color:#0f172a;">{{ $pTask->assignedUser?->name ?: 'Unassigned' }}</div>
+                                                    <div style="font-size:11px; color:#64748b;">{{ $pTask->assignedUser?->email }}</div>
+                                                </div>
+                                            </div>
+                                        </td>
+                                        <td>
+                                            <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap; margin-bottom:4px;">
+                                                @if(($pTask->task_type ?? '') === 'support')
+                                                    <span class="ps-task-badge" style="background:#fef3c7; color:#b45309; border:1px solid #fde68a; font-size:10px; padding:2px 8px;">Support</span>
+                                                @endif
+                                                @if(!empty($attList))
+                                                    <span class="ps-task-badge" style="background:#eff6ff; color:#1d4ed8; border:1px solid #bfdbfe; font-size:10px; padding:2px 8px;">📎 {{ count($attList) }}</span>
+                                                @endif
+                                            </div>
+                                            <div style="white-space:pre-wrap; line-height:1.5; color:#334155;">{{ $pTask->task_description }}</div>
+                                            @if(!empty($attList))
+                                                <div style="display:flex; flex-wrap:wrap; gap:6px; margin-top:8px;">
+                                                    @foreach($attList as $att)
+                                                        <a href="{{ $att['url'] }}" target="_blank" style="font-size:11px; font-weight:700; color:#2563eb; background:#f8fafc; border:1px solid #e2e8f0; border-radius:6px; padding:3px 8px; text-decoration:none;">
+                                                            {{ $att['name'] }}
+                                                        </a>
+                                                    @endforeach
+                                                </div>
+                                            @endif
+                                        </td>
+                                        <td>
+                                            <span class="ps-task-badge" style="background:color-mix(in srgb, {{ $stColor }} 12%, #ffffff); color:{{ $stColor }}; border:1px solid color-mix(in srgb, {{ $stColor }} 30%, #ffffff);">
+                                                {{ $stName }}
+                                            </span>
+                                        </td>
+                                        <td>
+                                            <div style="font-size:12px; font-weight:700; color:#334155;">{{ $pTask->creator?->name ?: 'System' }}</div>
+                                            <div style="font-size:11px; color:#64748b;">{{ optional($pTask->created_at)->format('d M, h:i A') }}</div>
+                                        </td>
+                                    </tr>
+                                @endforeach
+                            </tbody>
+                        </table>
+                    </div>
+
+                    {{-- Kanban View --}}
+                    <div id="psTaskKanbanView"
+                         class="ps-task-kanban"
+                         data-project-id="{{ $projectItem->id }}"
+                         data-reorder-url="{{ route('projects.tasks.statuses.reorder') }}"
+                         aria-label="Project Tasks Kanban">
+                        @foreach($psKanbanStatuses as $kSt)
+                            @php
+                                $kSlug = $kSt->slug;
+                                $kColor = $kSt->color ?: '#ea580c';
+                                $kColTasks = $psTasksByStatus->get($kSlug, collect());
+                            @endphp
+                            <div class="ps-task-kcol"
+                                 data-ps-kcol="{{ $kSlug }}"
+                                 data-status-id="{{ $kSt->id ?? '' }}"
+                                 data-is-default="{{ !empty($kSt->is_default) ? '1' : '0' }}"
+                                 style="--col-color: {{ $kColor }};">
+                                <div class="ps-task-kcol-head" @if($canManageKanban && !empty($kSt->id)) draggable="true" title="Drag column to reorder" @endif>
+                                    <div class="ps-task-kcol-title">
+                                        @if($canManageKanban && !empty($kSt->id))
+                                            <span class="ps-task-kgrip" aria-hidden="true">
+                                                <svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor"><circle cx="9" cy="6" r="1.8"/><circle cx="15" cy="6" r="1.8"/><circle cx="9" cy="12" r="1.8"/><circle cx="15" cy="12" r="1.8"/><circle cx="9" cy="18" r="1.8"/><circle cx="15" cy="18" r="1.8"/></svg>
+                                            </span>
+                                        @endif
+                                        <span class="ps-task-kdot"></span>
+                                        <span>{{ $kSt->name }}</span>
+                                    </div>
+                                    <div class="ps-task-kcol-actions">
+                                        <span class="ps-task-kcount" data-ps-kcount="{{ $kSlug }}">{{ $kColTasks->count() }}</span>
+                                        @if($canManageKanban && !empty($kSt->id))
+                                            <button type="button" class="ps-task-kcolor-btn" data-ps-open-color-popover title="Change column color" aria-label="Change column color">
+                                                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="13.5" cy="6.5" r=".5" fill="currentColor"/><circle cx="17.5" cy="10.5" r=".5" fill="currentColor"/><circle cx="8.5" cy="7.5" r=".5" fill="currentColor"/><circle cx="6.5" cy="12.5" r=".5" fill="currentColor"/><path d="M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10c.926 0 1.648-.746 1.648-1.688 0-.437-.18-.835-.437-1.125-.29-.289-.438-.652-.438-1.125a1.64 1.64 0 0 1 1.668-1.668h1.996c3.051 0 5.555-2.503 5.555-5.554C21.965 6.012 17.461 2 12 2z"/></svg>
+                                            </button>
+                                            @if(empty($kSt->is_default))
+                                                <button type="button" class="ps-task-kdel-btn" data-ps-delete-kanban-status title="Delete status" aria-label="Delete status">
+                                                    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"></path><path d="M10 11v6"></path><path d="M14 11v6"></path></svg>
+                                                </button>
+                                            @endif
+                                            <div class="ps-task-color-popover" data-ps-color-popover data-update-url="{{ route('projects.tasks.statuses.update', $kSt->id) }}">
+                                                <div class="ps-task-color-grid">
+                                                    @foreach($psPalette as $hex)
+                                                        <button type="button"
+                                                                class="ps-task-color-swatch {{ strtolower($kColor) === strtolower($hex) ? 'is-selected' : '' }}"
+                                                                data-ps-pick-color="{{ $hex }}"
+                                                                style="background:{{ $hex }};"
+                                                                title="{{ $hex }}"></button>
+                                                    @endforeach
+                                                </div>
+                                                <div class="ps-task-color-custom">
+                                                    <span>Custom</span>
+                                                    <input type="color" class="ps-task-color-native" data-ps-native-color value="{{ $kColor }}">
+                                                </div>
+                                            </div>
+                                        @endif
+                                    </div>
+                                </div>
+                                <div class="ps-task-kcol-body" data-ps-kdropzone="{{ $kSlug }}">
+                                    @forelse($kColTasks as $pTask)
+                                        @php
+                                            $canEditThisTask = $canEditProjectTasks && ($isAdminLikeUser || $pTask->assigned_to === auth()->id() || $pTask->created_by === auth()->id());
+                                            $assigneeName = $pTask->assignedUser?->name ?: 'Unassigned';
+                                            $attCount = is_array($pTask->attachments) ? count($pTask->attachments) : 0;
+                                        @endphp
+                                        <div class="ps-task-kcard"
+                                             data-ps-kcard
+                                             data-task-id="{{ $pTask->id }}"
+                                             data-status="{{ $kSlug }}"
+                                             data-update-url="{{ route('projects.tasks.update-status', $pTask->id) }}"
+                                             @if($canEditThisTask) draggable="true" @endif>
+                                            <div style="display:flex; align-items:center; justify-content:space-between; gap:6px;">
+                                                <span style="font-size:11px; font-weight:800; color:#64748b;">{{ optional($pTask->task_date)->format('d M Y') ?: 'N/A' }}</span>
+                                                <div style="display:flex; align-items:center; gap:4px;">
+                                                    @if(($pTask->task_type ?? '') === 'support')
+                                                        <span class="ps-task-badge" style="background:#fef3c7; color:#b45309; border:1px solid #fde68a; font-size:10px; padding:2px 7px;">Support</span>
+                                                    @endif
+                                                    @if($attCount > 0)
+                                                        <span class="ps-task-badge" style="background:#eff6ff; color:#1d4ed8; border:1px solid #bfdbfe; font-size:10px; padding:2px 7px;">📎 {{ $attCount }}</span>
+                                                    @endif
+                                                </div>
+                                            </div>
+                                            <div class="ps-task-kdesc">{{ $pTask->task_description }}</div>
+                                            <div class="ps-task-kfoot">
+                                                <div style="display:flex; align-items:center; gap:7px; min-width:0;">
+                                                    <div style="width:26px; height:26px; border-radius:7px; background:#fff7ed; border:1px solid #fed7aa; color:#ea580c; display:flex; align-items:center; justify-content:center; font-weight:900; font-size:10px; flex-shrink:0;">
+                                                        {{ strtoupper(substr($assigneeName, 0, 2)) }}
+                                                    </div>
+                                                    <span style="font-size:11.5px; font-weight:800; color:#0f172a; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">{{ $assigneeName }}</span>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    @empty
+                                        <div class="ps-task-kempty">No {{ strtolower($kSt->name) }} tasks</div>
+                                    @endforelse
+                                </div>
+                            </div>
+                        @endforeach
+
+                        @if($canManageKanban)
+                            <div class="ps-task-kadd-col" id="psKanbanAddCol">
+                                <button type="button" class="ps-task-kadd-trigger" id="psKanbanAddTrigger">
+                                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>
+                                    <span>Add Status</span>
+                                </button>
+                                <form class="ps-task-kadd-form" id="psKanbanAddForm" data-store-url="{{ route('projects.tasks.statuses.store') }}">
+                                    <div style="font-size:13px; font-weight:900; color:#0f172a;">New Project Status</div>
+                                    <div>
+                                        <label class="ps-label" for="psNewStatusName" style="display:block; margin-bottom:5px;">Status Name</label>
+                                        <input type="text" id="psNewStatusName" class="ps-task-kinput" placeholder="e.g. Testing, Client Review" maxlength="60" required>
+                                    </div>
+                                    <div>
+                                        <span class="ps-label" style="display:block; margin-bottom:6px;">Column Color</span>
+                                        <div class="ps-task-color-grid" style="margin-bottom:6px;">
+                                            @foreach($psPalette as $hex)
+                                                <button type="button"
+                                                        class="ps-task-color-swatch {{ $hex === '#7c3aed' ? 'is-selected' : '' }}"
+                                                        data-ps-new-color="{{ $hex }}"
+                                                        style="background:{{ $hex }};"
+                                                        title="{{ $hex }}"></button>
+                                            @endforeach
+                                        </div>
+                                        <div class="ps-task-color-custom">
+                                            <span>Custom Hex</span>
+                                            <input type="color" id="psNewStatusColor" class="ps-task-color-native" value="#7c3aed">
+                                        </div>
+                                    </div>
+                                    <div style="display:flex; align-items:center; gap:8px; justify-content:flex-end; margin-top:4px;">
+                                        <button type="button" class="ps-btn" id="psKanbanAddCancel" style="padding:6px 12px; font-size:12px;">Cancel</button>
+                                        <button type="submit" class="ps-btn ps-btn-primary" id="psKanbanAddSubmit" style="padding:7px 14px; font-size:12px;">Add Status</button>
+                                    </div>
+                                </form>
+                            </div>
+                        @endif
+                    </div>
+                @else
+                    <div style="padding:46px 20px; text-align:center; color:#64748b; font-size:13px;">
+                        <div style="font-weight:800; font-size:15px; color:#1e293b; margin-bottom:4px;">No Tasks Found</div>
+                        <div>No tasks have been allocated against this project yet.</div>
+                        @can('tasks.create')
+                            <div style="margin-top:14px; display:flex; align-items:center; justify-content:center; gap:10px; flex-wrap:wrap;">
+                                @if($isTaskCreationAllowed ?? false)
+                                    <a href="{{ route('projects.tasks.create') }}" class="ps-btn ps-btn-primary" id="psEmptyAddTaskBtn">
+                                        <i class="bi bi-plus-lg"></i> Add Task
+                                    </a>
+                                @else
+                                    <button type="button" class="ps-btn ps-btn-primary" id="psEmptyAddTaskBtn" onclick="openPsSupportTaskModal()">
+                                        <i class="bi bi-plus-lg"></i> Add Support Task
+                                    </button>
+                                @endif
+                            </div>
+                        @endcan
+                    </div>
+                @endif
+            </section>
+            <div id="psTaskToast" class="ps-task-toast" role="status" aria-live="polite"></div>
+        </section>
+
+        {{-- 11 AM Policy Modal --}}
+        <div id="ps-policy-modal-overlay" class="ps-modal-overlay" onclick="hidePsPolicyModal()"></div>
+        <div id="ps-policy-modal" class="ps-modal" style="max-width: 540px; width: calc(100vw - 32px);" role="dialog" aria-modal="true" aria-labelledby="psPolicyModalTitle">
+            <div class="ps-modal-head">
+                <div style="display:flex; align-items:center; gap:12px;">
+                    <div style="width:40px; height:40px; border-radius:10px; background:#fff7ed; border:1px solid #fed7aa; display:flex; align-items:center; justify-content:center; color:#ea580c; flex-shrink:0;">
+                        <i class="bi bi-bell" style="font-size:18px;"></i>
+                    </div>
+                    <div>
+                        <div class="ps-card-title" id="psPolicyModalTitle">Daily Task Update Policy</div>
+                        <div class="ps-card-sub">Daily Cutoff: 11:00 AM IST</div>
+                    </div>
+                </div>
+                <button type="button" class="ps-modal-close" onclick="hidePsPolicyModal()" aria-label="Close modal">
+                    <i class="bi bi-x-lg"></i>
+                </button>
+            </div>
+            <div class="ps-modal-body" style="display:grid; gap:16px;">
+                <div style="background:#f8fafc; border:1px solid #e2e8f0; border-radius:12px; padding:16px;">
+                    <div style="font-size:13px; font-weight:800; color:#0f172a; margin-bottom:8px;">Policy Guidelines:</div>
+                    <ul style="margin:0; padding-left:18px; font-size:13px; color:#334155; line-height:1.7;">
+                        <li>Daily tasks must be added and allocated <strong>before 11:00 AM</strong> every day.</li>
+                        <li>The <strong>Add Task</strong> button is enabled until <strong>11:00 AM IST</strong>.</li>
+                        <li>After <strong>11:00 AM</strong>, daily task creation is closed for the day.</li>
+                        <li><strong>Support Tasks</strong> can still be added and allocated to team members at any time.</li>
+                    </ul>
+                </div>
+                <div id="psPolicyStatusBox" style="display:flex; align-items:center; justify-content:space-between; padding:12px 16px; background:{{ ($isTaskCreationAllowed ?? false) ? '#f0fdf4' : '#fff7ed' }}; border:1px solid {{ ($isTaskCreationAllowed ?? false) ? '#bbf7d0' : '#fed7aa' }}; border-radius:10px; font-size:13px; font-weight:700;">
+                    <span style="color:#475569;">Current Status:</span>
+                    <span id="psPolicyStatusBadge" style="color:{{ ($isTaskCreationAllowed ?? false) ? '#15803d' : '#c2410c' }}; font-weight:800;">
+                        {{ ($isTaskCreationAllowed ?? false) ? 'Open (Until 11:00 AM IST)' : 'Closed for Today (Support Tasks Allowed)' }}
+                    </span>
+                </div>
+                <div style="display:flex; justify-content:flex-end; gap:10px; align-items:center;">
+                    <button type="button" class="ps-btn" onclick="hidePsPolicyModal()">Close</button>
+                    @can('tasks.create')
+                        <button type="button" class="ps-btn ps-btn-primary" onclick="hidePsPolicyModal(); openPsSupportTaskModal();">
+                            <i class="bi bi-plus-lg"></i> Add Support Task
+                        </button>
+                    @endcan
+                </div>
+            </div>
+        </div>
+
+        {{-- Support Task Modal (Project Scoped) --}}
+        @can('tasks.create')
+        <div id="ps-support-task-overlay" class="ps-modal-overlay" onclick="closePsSupportTaskModal()"></div>
+        <div id="ps-support-task-modal" class="ps-modal" style="max-width: 640px; width: calc(100vw - 32px);" role="dialog" aria-modal="true" aria-labelledby="psSupportModalTitle">
+            <div class="ps-modal-head">
+                <div>
+                    <div class="ps-card-title" id="psSupportModalTitle">Add Support Task</div>
+                    <div class="ps-card-sub">Create and assign a support task for <strong>{{ $projectItem->product_name }}</strong>.</div>
+                </div>
+                <button type="button" class="ps-modal-close" onclick="closePsSupportTaskModal()" aria-label="Close modal">
+                    <i class="bi bi-x-lg"></i>
+                </button>
+            </div>
+            <div class="ps-modal-body">
+                <form id="psSupportTaskForm" method="POST" action="{{ route('projects.tasks.support-task.store') }}" enctype="multipart/form-data">
+                    @csrf
+                    <input type="hidden" name="production_initiation_id" value="{{ $projectItem->id }}">
+                    <div style="display:grid; gap:14px;">
+                        <div>
+                            <label class="ps-label" for="psSupportAssignees" style="display:block; margin-bottom:6px;">Assign To Team Member(s) <span style="color:#dc2626;">*</span></label>
+                            <select id="psSupportAssignees" name="assigned_to_user_ids[]" class="ps-select select2" multiple required data-placeholder="Select team members" style="width:100%;">
+                                @foreach(($supportTaskMembers ?? collect()) as $stMember)
+                                    <option value="{{ $stMember->id }}">{{ $stMember->name }}</option>
+                                @endforeach
+                            </select>
+                        </div>
+                        <div>
+                            <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:6px;">
+                                <label class="ps-label" for="psSupportTaskDesc">Task Description <span style="color:#dc2626;">*</span></label>
+                                <span id="psSupportCharCount" style="font-size:11px; font-weight:700; color:#64748b;">0 / 40 min chars</span>
+                            </div>
+                            <textarea id="psSupportTaskDesc"
+                                      name="task_description"
+                                      rows="4"
+                                      required
+                                      minlength="40"
+                                      placeholder="Describe the support task clearly (minimum 40 characters)..."
+                                      class="ps-task-kinput"
+                                      style="padding:10px 12px; resize:vertical;"></textarea>
+                        </div>
+                        <div>
+                            <label class="ps-label" for="psSupportAttachments" style="display:block; margin-bottom:6px;">Attachments (Optional, Max 25 MB each)</label>
+                            <input type="file" id="psSupportAttachments" name="attachments[]" multiple class="ps-task-kinput" style="padding:8px 10px;">
+                        </div>
+                        <div id="psSupportFormError" style="display:none; padding:10px 12px; border-radius:10px; background:#fef2f2; border:1px solid #fecaca; color:#b91c1c; font-size:12.5px; font-weight:700;"></div>
+                    </div>
+                    <div class="ps-actions" style="margin-top:18px; justify-content:flex-end;">
+                        <button type="button" class="ps-btn" onclick="closePsSupportTaskModal()">Cancel</button>
+                        <button type="submit" class="ps-btn ps-btn-primary" id="psSupportSubmitBtn">
+                            <i class="bi bi-check2-circle"></i> <span>Create Support Task</span>
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+        @endcan
+
+        <section class="ps-tab-panel {{ $activeTab === 'documents' ? 'is-active' : '' }}" data-tab-panel="documents">
+            @php
+                $docList = $projectDocuments ?? collect();
+            @endphp
+            <div class="ps-stack">
+                <section class="ps-card">
+                    <div class="ps-card-head" style="display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap;">
+                        <div>
+                            <div class="ps-card-title">Uploaded Documents ({{ $docList->count() }})</div>
+                            <div class="ps-card-sub">All documents uploaded for this project (max 10 MB per file).</div>
+                        </div>
+                        <button type="button" class="ps-btn ps-btn-primary" onclick="openPsDocumentModal()">
+                            <i class="bi bi-cloud-arrow-up"></i> Upload Document
+                        </button>
+                    </div>
+                    <div class="ps-card-body" style="padding:0;">
+                        @if($docList->isNotEmpty())
+                            <div class="ps-task-table-wrap">
+                                <table class="ps-task-table">
+                                    <thead>
+                                        <tr>
+                                            <th>Document Name</th>
+                                            <th>File</th>
+                                            <th style="width:110px;">Size</th>
+                                            <th style="width:170px;">Uploaded By</th>
+                                            <th style="width:160px;">Uploaded On</th>
+                                            <th style="width:180px;">Actions</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        @foreach($docList as $doc)
+                                            @php
+                                                $canDeleteDoc = auth()->user() && (auth()->user()->hasAdminLikeRole() || (int) $doc->uploaded_by === (int) auth()->id());
+                                            @endphp
+                                            <tr>
+                                                <td style="font-weight:800; color:#0f172a;">{{ $doc->document_name }}</td>
+                                                <td style="color:#475569;">{{ $doc->original_name ?: basename($doc->file_path) }}</td>
+                                                <td style="font-weight:700; color:#334155;">{{ $doc->formatted_size }}</td>
+                                                <td>{{ $doc->uploadedBy?->name ?: 'User' }}</td>
+                                                <td style="color:#64748b;">{{ optional($doc->created_at)->format('d M Y, h:i A') }}</td>
+                                                <td>
+                                                    <div style="display:flex; align-items:center; gap:8px;">
+                                                        <a href="{{ asset($doc->file_path) }}"
+                                                           target="_blank"
+                                                           download="{{ $doc->original_name ?: basename($doc->file_path) }}"
+                                                           class="ps-btn"
+                                                           style="padding:6px 10px; font-size:12px;">
+                                                            <i class="bi bi-download"></i> View
+                                                        </a>
+                                                        @if($canDeleteDoc)
+                                                            <form method="POST"
+                                                                  action="{{ route('projects.documents.destroy', [$projectItem, $doc]) }}"
+                                                                  onsubmit="return confirm('Delete this document?');">
+                                                                @csrf
+                                                                @method('DELETE')
+                                                                <button type="submit"
+                                                                        class="ps-btn"
+                                                                        style="padding:6px 10px; font-size:12px; color:#dc2626; border-color:#fecaca; background:#fef2f2;">
+                                                                    Delete
+                                                                </button>
+                                                            </form>
+                                                        @endif
+                                                    </div>
+                                                </td>
+                                            </tr>
+                                        @endforeach
+                                    </tbody>
+                                </table>
+                            </div>
+                        @else
+                            <div style="padding:36px 20px; text-align:center; color:#64748b; font-size:13px;">
+                                No documents have been uploaded for this project yet.
+                            </div>
+                        @endif
+                    </div>
+                </section>
+            </div>
+        </section>
+
+        {{-- Upload Project Document Modal --}}
+        <div id="ps-doc-modal-overlay" class="ps-modal-overlay {{ $hasDocumentErrors ? 'is-open' : '' }}" onclick="closePsDocumentModal()"></div>
+        <div id="ps-doc-modal" class="ps-modal {{ $hasDocumentErrors ? 'is-open' : '' }}" style="max-width: 560px; width: calc(100vw - 32px);" role="dialog" aria-modal="true" aria-labelledby="psDocModalTitle">
+            <div class="ps-modal-head">
+                <div>
+                    <div class="ps-card-title" id="psDocModalTitle">Upload Project Document</div>
+                    <div class="ps-card-sub">Upload project-related files (maximum file size: 10 MB).</div>
+                </div>
+                <button type="button" class="ps-modal-close" onclick="closePsDocumentModal()" aria-label="Close modal">
+                    <i class="bi bi-x-lg"></i>
+                </button>
+            </div>
+            <div class="ps-modal-body">
+                <form method="POST"
+                      action="{{ route('projects.documents.store', $projectItem) }}"
+                      enctype="multipart/form-data"
+                      id="psDocumentUploadForm">
+                    @csrf
+                    <div style="display:grid; gap:14px;">
+                        <div>
+                            <label class="ps-label" for="psDocumentNameInput" style="display:block; margin-bottom:6px;">Document Name <span style="color:#dc2626;">*</span></label>
+                            <input type="text"
+                                   id="psDocumentNameInput"
+                                   name="document_name"
+                                   value="{{ old('document_name') }}"
+                                   maxlength="150"
+                                   required
+                                   placeholder="e.g. SRS Document, Wireframe, Final Contract"
+                                   class="ps-task-kinput"
+                                   style="padding:10px 12px;">
+                            @error('document_name')
+                                <div style="font-size:12px; color:#dc2626; font-weight:700; margin-top:5px;">{{ $message }}</div>
+                            @enderror
+                        </div>
+                        <div>
+                            <label class="ps-label" for="psDocumentFileInput" style="display:block; margin-bottom:6px;">Upload Document (Max 10 MB) <span style="color:#dc2626;">*</span></label>
+                            <input type="file"
+                                   id="psDocumentFileInput"
+                                   name="document_file"
+                                   required
+                                   class="ps-task-kinput"
+                                   style="padding:8px 10px;">
+                            <div id="psDocumentFileError" style="font-size:12px; color:#dc2626; font-weight:700; margin-top:5px; {{ $errors->has('document_file') ? '' : 'display:none;' }}">
+                                @error('document_file'){{ $message }}@enderror
+                            </div>
+                        </div>
+                    </div>
+                    <div class="ps-actions" style="margin-top:18px; justify-content:flex-end;">
+                        <button type="button" class="ps-btn" onclick="closePsDocumentModal()">Cancel</button>
+                        <button type="submit" class="ps-btn ps-btn-primary" id="psDocSubmitBtn">
+                            <i class="bi bi-cloud-arrow-up"></i> <span>Upload Document</span>
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
 
         @if($isContentCalendarDept)
         <section class="ps-tab-panel {{ $activeTab === 'content_calendar' ? 'is-active' : '' }}" data-tab-panel="content_calendar" id="content-calendar-panel">
@@ -2493,19 +3432,205 @@ document.addEventListener('DOMContentLoaded', function () {
         });
     }
 
-    document.querySelectorAll('[data-tab-target]').forEach(function (button) {
+    const tabbar = document.querySelector('.ps-tabbar');
+    const allTabButtons = Array.from(document.querySelectorAll('.ps-tabbar [data-tab-target]'));
+    const maxVisibleTabs = 6;
+    let moreWrapper = null;
+    let moreButton = null;
+    let moreLabel = null;
+    let moreMenu = null;
+
+    function syncMoreTabState() {
+        if (!moreWrapper || !moreButton || !moreLabel || !moreMenu) {
+            return;
+        }
+        const activeOverflowBtn = moreMenu.querySelector('[data-tab-target].is-active');
+        if (activeOverflowBtn) {
+            const labelText = (activeOverflowBtn.textContent || '').replace(/\s+/g, ' ').trim();
+            moreButton.classList.add('is-active');
+            moreLabel.textContent = labelText ? 'More: ' + labelText : 'More';
+        } else {
+            moreButton.classList.remove('is-active');
+            moreLabel.textContent = 'More';
+        }
+    }
+
+    function closeMoreMenu() {
+        if (!moreWrapper || !moreButton) {
+            return;
+        }
+        moreWrapper.classList.remove('is-open');
+        moreButton.setAttribute('aria-expanded', 'false');
+    }
+
+    if (tabbar && allTabButtons.length > maxVisibleTabs) {
+        moreWrapper = document.createElement('div');
+        moreWrapper.className = 'ps-tab-more';
+
+        moreButton = document.createElement('button');
+        moreButton.type = 'button';
+        moreButton.className = 'ps-tab-more-btn';
+        moreButton.setAttribute('aria-haspopup', 'true');
+        moreButton.setAttribute('aria-expanded', 'false');
+
+        moreLabel = document.createElement('span');
+        moreLabel.textContent = 'More';
+
+        const chevron = document.createElement('span');
+        chevron.className = 'ps-tab-more-chevron';
+        chevron.innerHTML = '&#9662;';
+
+        moreButton.appendChild(moreLabel);
+        moreButton.appendChild(chevron);
+
+        moreMenu = document.createElement('div');
+        moreMenu.className = 'ps-tab-more-menu';
+        moreMenu.setAttribute('role', 'menu');
+
+        allTabButtons.slice(maxVisibleTabs).forEach(function (overflowBtn) {
+            overflowBtn.setAttribute('role', 'menuitem');
+            moreMenu.appendChild(overflowBtn);
+        });
+
+        moreWrapper.appendChild(moreButton);
+        moreWrapper.appendChild(moreMenu);
+        tabbar.appendChild(moreWrapper);
+
+        moreButton.addEventListener('click', function (e) {
+            e.stopPropagation();
+            const isOpen = moreWrapper.classList.toggle('is-open');
+            moreButton.setAttribute('aria-expanded', isOpen ? 'true' : 'false');
+        });
+
+        document.addEventListener('click', function (e) {
+            if (moreWrapper && !moreWrapper.contains(e.target)) {
+                closeMoreMenu();
+            }
+        });
+
+        document.addEventListener('keydown', function (e) {
+            if (e.key === 'Escape') {
+                closeMoreMenu();
+            }
+        });
+
+        syncMoreTabState();
+    }
+
+    allTabButtons.forEach(function (button) {
         button.addEventListener('click', function () {
             const target = button.getAttribute('data-tab-target');
 
-            document.querySelectorAll('[data-tab-target]').forEach(function (item) {
+            allTabButtons.forEach(function (item) {
                 item.classList.toggle('is-active', item === button);
             });
 
             document.querySelectorAll('[data-tab-panel]').forEach(function (panel) {
                 panel.classList.toggle('is-active', panel.getAttribute('data-tab-panel') === target);
             });
+
+            syncMoreTabState();
+            closeMoreMenu();
+
+            if (target === 'dashboard') {
+                setTimeout(function () {
+                    window.dispatchEvent(new Event('resize'));
+                }, 40);
+            }
         });
     });
+
+    document.querySelectorAll('[data-switch-tab]').forEach(function (trigger) {
+        trigger.addEventListener('click', function () {
+            const target = trigger.getAttribute('data-switch-tab');
+            const targetBtn = document.querySelector('.ps-tabbar [data-tab-target="' + target + '"]');
+            if (targetBtn) {
+                targetBtn.click();
+                targetBtn.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+            }
+        });
+    });
+
+    const dashChartEl = document.getElementById('psDashboardTaskChart');
+    if (dashChartEl && typeof ApexCharts !== 'undefined') {
+        try {
+            const labels = JSON.parse(dashChartEl.getAttribute('data-labels') || '[]');
+            const seriesData = JSON.parse(dashChartEl.getAttribute('data-series') || '[]');
+            const colors = JSON.parse(dashChartEl.getAttribute('data-colors') || '[]');
+
+            const dashChart = new ApexCharts(dashChartEl, {
+                chart: {
+                    type: 'bar',
+                    height: 290,
+                    toolbar: { show: false },
+                    fontFamily: 'Inter, sans-serif',
+                },
+                series: [{
+                    name: 'Tasks',
+                    data: seriesData,
+                }],
+                colors: colors,
+                plotOptions: {
+                    bar: {
+                        distributed: true,
+                        borderRadius: 8,
+                        columnWidth: '48%',
+                        dataLabels: { position: 'top' },
+                    },
+                },
+                dataLabels: {
+                    enabled: true,
+                    offsetY: -20,
+                    style: {
+                        fontSize: '12px',
+                        fontWeight: 800,
+                        colors: ['#0f172a'],
+                    },
+                },
+                legend: { show: false },
+                xaxis: {
+                    categories: labels,
+                    labels: {
+                        style: {
+                            fontSize: '12px',
+                            fontWeight: 700,
+                            colors: '#475569',
+                        },
+                    },
+                    axisBorder: { show: false },
+                    axisTicks: { show: false },
+                },
+                yaxis: {
+                    min: 0,
+                    forceNiceScale: true,
+                    labels: {
+                        formatter: function (val) {
+                            return Math.round(val);
+                        },
+                        style: {
+                            fontSize: '11px',
+                            colors: '#64748b',
+                        },
+                    },
+                },
+                grid: {
+                    borderColor: '#eef2f7',
+                    strokeDashArray: 4,
+                    padding: { top: 12 },
+                },
+                tooltip: {
+                    y: {
+                        formatter: function (val) {
+                            return val + (val === 1 ? ' task' : ' tasks');
+                        },
+                    },
+                },
+            });
+            dashChart.render();
+        } catch (err) {
+            dashChartEl.innerHTML = '<div class="ps-dash-empty">Unable to render task status chart.</div>';
+        }
+    }
 
     if (window.jQuery && window.jQuery.fn.select2) {
         const $selects = window.jQuery('.ps-tl-select, .ps-employee-select');
@@ -3862,5 +4987,699 @@ function handleProspectSubmit(event, form) {
         form.submit();
     });
 }
+
+(function () {
+    const viewBtns = document.querySelectorAll('[data-ps-task-view]');
+    const tableView = document.getElementById('psTaskTableView');
+    const kanbanView = document.getElementById('psTaskKanbanView');
+    const toastEl = document.getElementById('psTaskToast');
+    const csrfToken = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || @json(csrf_token());
+    let toastTimer = null;
+
+    function showPsTaskToast(msg, type = 'success') {
+        if (!toastEl) return;
+        toastEl.textContent = msg;
+        toastEl.className = `ps-task-toast is-visible is-${type}`;
+        if (toastTimer) clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => toastEl.classList.remove('is-visible'), 2500);
+    }
+
+    viewBtns.forEach(btn => {
+        btn.addEventListener('click', function () {
+            const target = this.getAttribute('data-ps-task-view') || 'table';
+            viewBtns.forEach(b => {
+                const active = b.getAttribute('data-ps-task-view') === target;
+                b.classList.toggle('is-active', active);
+                b.setAttribute('aria-pressed', active ? 'true' : 'false');
+            });
+            if (tableView) tableView.style.display = target === 'table' ? '' : 'none';
+            if (kanbanView) kanbanView.classList.toggle('is-active', target === 'kanban');
+        });
+    });
+
+    function refreshPsKanbanMeta() {
+        document.querySelectorAll('[data-ps-kcol]').forEach(col => {
+            const titleText = col.querySelector('.ps-task-kcol-title span:last-child')?.textContent?.trim() || 'tasks';
+            const dz = col.querySelector('[data-ps-kdropzone]');
+            const countEl = col.querySelector('[data-ps-kcount]');
+            if (!dz) return;
+            const cards = dz.querySelectorAll('[data-ps-kcard]');
+            if (countEl) countEl.textContent = String(cards.length);
+            const emptyEl = dz.querySelector('.ps-task-kempty');
+            if (cards.length === 0) {
+                if (!emptyEl) {
+                    const div = document.createElement('div');
+                    div.className = 'ps-task-kempty';
+                    div.textContent = `No ${titleText.toLowerCase()} tasks`;
+                    dz.appendChild(div);
+                }
+            } else if (emptyEl) {
+                emptyEl.remove();
+            }
+        });
+    }
+
+    async function updatePsTaskStatus(taskId, newStatus, updateUrl, oldStatus = null) {
+        if (!taskId || !newStatus || !updateUrl) return;
+        const card = document.querySelector(`[data-ps-kcard][data-task-id="${taskId}"]`);
+        const tableSelect = document.querySelector(`[data-ps-task-status-select][data-task-id="${taskId}"]`);
+        const targetDz = document.querySelector(`[data-ps-kdropzone="${newStatus}"]`);
+        const prevStatus = oldStatus || card?.getAttribute('data-status');
+
+        if (card && targetDz && prevStatus !== newStatus) {
+            targetDz.prepend(card);
+            card.setAttribute('data-status', newStatus);
+            const cardSel = card.querySelector('[data-ps-kcard-select]');
+            if (cardSel) cardSel.value = newStatus;
+            refreshPsKanbanMeta();
+        }
+        if (tableSelect) tableSelect.value = newStatus;
+
+        try {
+            const res = await fetch(updateUrl, {
+                method: 'PATCH',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'Accept': 'application/json',
+                    'X-CSRF-TOKEN': csrfToken
+                },
+                body: JSON.stringify({ status: newStatus })
+            });
+            if (!res.ok) throw new Error('Failed');
+            showPsTaskToast('Task status updated', 'success');
+        } catch (err) {
+            if (card && prevStatus) {
+                const oldDz = document.querySelector(`[data-ps-kdropzone="${prevStatus}"]`);
+                if (oldDz) oldDz.prepend(card);
+                card.setAttribute('data-status', prevStatus);
+                const cardSel = card.querySelector('[data-ps-kcard-select]');
+                if (cardSel) cardSel.value = prevStatus;
+                if (tableSelect) tableSelect.value = prevStatus;
+                refreshPsKanbanMeta();
+            }
+            showPsTaskToast('Could not update status', 'error');
+        }
+    }
+
+    document.querySelectorAll('[data-ps-task-status-select]').forEach(sel => {
+        sel.addEventListener('change', function () {
+            updatePsTaskStatus(this.getAttribute('data-task-id'), this.value, this.getAttribute('data-update-url'));
+        });
+    });
+
+    document.querySelectorAll('[data-ps-kcard-select]').forEach(sel => {
+        sel.addEventListener('change', function () {
+            const card = this.closest('[data-ps-kcard]');
+            if (!card) return;
+            updatePsTaskStatus(card.getAttribute('data-task-id'), this.value, card.getAttribute('data-update-url'));
+        });
+    });
+
+    let draggedPsCard = null;
+    document.querySelectorAll('[data-ps-kcard][draggable="true"]').forEach(card => {
+        card.addEventListener('dragstart', function (e) {
+            draggedPsCard = this;
+            this.classList.add('is-dragging');
+            if (e.dataTransfer) e.dataTransfer.effectAllowed = 'move';
+        });
+        card.addEventListener('dragend', function () {
+            this.classList.remove('is-dragging');
+            draggedPsCard = null;
+            document.querySelectorAll('[data-ps-kdropzone]').forEach(dz => dz.classList.remove('is-drag-over'));
+        });
+    });
+
+    function bindPsDropzoneEvents(dz) {
+        if (!dz || dz.dataset.psDzBound === '1') return;
+        dz.dataset.psDzBound = '1';
+
+        dz.addEventListener('dragover', function (e) {
+            if (!draggedPsCard) return;
+            e.preventDefault();
+            this.classList.add('is-drag-over');
+        });
+        dz.addEventListener('dragleave', function () {
+            this.classList.remove('is-drag-over');
+        });
+        dz.addEventListener('drop', function (e) {
+            if (!draggedPsCard) return;
+            e.preventDefault();
+            this.classList.remove('is-drag-over');
+            const newStatus = this.getAttribute('data-ps-kdropzone');
+            updatePsTaskStatus(
+                draggedPsCard.getAttribute('data-task-id'),
+                newStatus,
+                draggedPsCard.getAttribute('data-update-url')
+            );
+        });
+    }
+
+    document.querySelectorAll('[data-ps-kdropzone]').forEach(bindPsDropzoneEvents);
+
+    const psKanbanBoard = document.getElementById('psTaskKanbanView');
+    const psProjectId = psKanbanBoard ? Number(psKanbanBoard.getAttribute('data-project-id')) : null;
+    const psPalette = ['#ea580c', '#2563eb', '#16a34a', '#7c3aed', '#db2777', '#0891b2', '#d97706', '#dc2626', '#4f46e5', '#475569'];
+    let draggedPsCol = null;
+
+    function escapePsHtml(str) {
+        return String(str ?? '')
+            .replace(/&/g, '&amp;')
+            .replace(/</g, '&lt;')
+            .replace(/>/g, '&gt;')
+            .replace(/"/g, '&quot;')
+            .replace(/'/g, '&#39;');
+    }
+
+    function closeAllPsColorPopovers(exceptEl = null) {
+        document.querySelectorAll('[data-ps-color-popover].is-open').forEach(pop => {
+            if (pop !== exceptEl) pop.classList.remove('is-open');
+        });
+    }
+
+    document.addEventListener('click', function (e) {
+        if (!e.target.closest('[data-ps-color-popover]') && !e.target.closest('[data-ps-open-color-popover]')) {
+            closeAllPsColorPopovers();
+        }
+    });
+
+    async function persistPsColumnColor(col, hexColor) {
+        const popover = col.querySelector('[data-ps-color-popover]');
+        const updateUrl = popover ? popover.getAttribute('data-update-url') : '';
+        if (!updateUrl) return;
+
+        const prevColor = col.style.getPropertyValue('--col-color');
+        col.style.setProperty('--col-color', hexColor);
+        popover.querySelectorAll('.ps-task-color-swatch').forEach(sw => {
+            sw.classList.toggle('is-selected', (sw.getAttribute('data-ps-pick-color') || '').toLowerCase() === hexColor.toLowerCase());
+        });
+        const nativeInput = popover.querySelector('[data-ps-native-color]');
+        if (nativeInput) nativeInput.value = hexColor;
+
+        try {
+            const res = await fetch(updateUrl, {
+                method: 'PATCH',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'Accept': 'application/json',
+                    'X-CSRF-TOKEN': csrfToken
+                },
+                body: JSON.stringify({ color: hexColor })
+            });
+            if (!res.ok) throw new Error('Failed');
+            showPsTaskToast('Column color updated', 'success');
+        } catch (err) {
+            col.style.setProperty('--col-color', prevColor);
+            showPsTaskToast('Could not update column color', 'error');
+        }
+    }
+
+    async function persistPsColumnOrder() {
+        if (!psKanbanBoard) return;
+        const reorderUrl = psKanbanBoard.getAttribute('data-reorder-url');
+        if (!reorderUrl) return;
+        const order = Array.from(psKanbanBoard.querySelectorAll('[data-ps-kcol][data-status-id]'))
+            .map(c => Number(c.getAttribute('data-status-id')))
+            .filter(id => id > 0);
+        if (!order.length) return;
+
+        try {
+            const res = await fetch(reorderUrl, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'Accept': 'application/json',
+                    'X-CSRF-TOKEN': csrfToken
+                },
+                body: JSON.stringify({
+                    order: order,
+                    production_initiation_id: psProjectId
+                })
+            });
+            if (!res.ok) throw new Error('Failed');
+            showPsTaskToast('Column order saved', 'success');
+        } catch (err) {
+            showPsTaskToast('Could not save column order', 'error');
+        }
+    }
+
+    function bindPsColumnControls(col) {
+        if (!col || col.dataset.psColBound === '1') return;
+        col.dataset.psColBound = '1';
+
+        const dz = col.querySelector('[data-ps-kdropzone]');
+        if (dz) bindPsDropzoneEvents(dz);
+
+        const head = col.querySelector('.ps-task-kcol-head[draggable="true"]');
+        if (head) {
+            head.addEventListener('dragstart', function (e) {
+                if (e.target.closest('button, input, [data-ps-color-popover]')) {
+                    e.preventDefault();
+                    return;
+                }
+                draggedPsCol = col;
+                col.classList.add('is-col-dragging');
+                if (e.dataTransfer) {
+                    e.dataTransfer.effectAllowed = 'move';
+                    e.dataTransfer.setData('text/plain', 'col:' + (col.getAttribute('data-status-id') || ''));
+                }
+            });
+            head.addEventListener('dragend', function () {
+                col.classList.remove('is-col-dragging');
+                draggedPsCol = null;
+                document.querySelectorAll('[data-ps-kcol].is-col-drag-over').forEach(c => c.classList.remove('is-col-drag-over'));
+            });
+        }
+
+        col.addEventListener('dragover', function (e) {
+            if (!draggedPsCol || draggedPsCol === col) return;
+            e.preventDefault();
+            col.classList.add('is-col-drag-over');
+        });
+        col.addEventListener('dragleave', function () {
+            col.classList.remove('is-col-drag-over');
+        });
+        col.addEventListener('drop', function (e) {
+            if (!draggedPsCol || draggedPsCol === col || !psKanbanBoard) return;
+            e.preventDefault();
+            col.classList.remove('is-col-drag-over');
+            const rect = col.getBoundingClientRect();
+            const insertAfter = (e.clientX - rect.left) > (rect.width / 2);
+            if (insertAfter) {
+                col.after(draggedPsCol);
+            } else {
+                col.before(draggedPsCol);
+            }
+            persistPsColumnOrder();
+        });
+
+        const colorBtn = col.querySelector('[data-ps-open-color-popover]');
+        const popover = col.querySelector('[data-ps-color-popover]');
+        if (colorBtn && popover) {
+            colorBtn.addEventListener('click', function (e) {
+                e.stopPropagation();
+                const willOpen = !popover.classList.contains('is-open');
+                closeAllPsColorPopovers(willOpen ? popover : null);
+                popover.classList.toggle('is-open', willOpen);
+            });
+            popover.querySelectorAll('[data-ps-pick-color]').forEach(sw => {
+                sw.addEventListener('click', function () {
+                    const hex = this.getAttribute('data-ps-pick-color');
+                    if (hex) {
+                        persistPsColumnColor(col, hex);
+                        closeAllPsColorPopovers();
+                    }
+                });
+            });
+            const nativeInput = popover.querySelector('[data-ps-native-color]');
+            if (nativeInput) {
+                nativeInput.addEventListener('change', function () {
+                    if (/^#[0-9A-Fa-f]{6}$/.test(this.value)) {
+                        persistPsColumnColor(col, this.value);
+                    }
+                });
+            }
+        }
+
+        const delBtn = col.querySelector('[data-ps-delete-kanban-status]');
+        if (delBtn) {
+            delBtn.addEventListener('click', async function () {
+                const statusId = col.getAttribute('data-status-id');
+                const statusName = col.querySelector('.ps-task-kcol-title span:last-child')?.textContent || 'this status';
+                if (!statusId || !confirm(`Delete status "${statusName}"? Any tasks in it will move to Pending.`)) {
+                    return;
+                }
+
+                try {
+                    const res = await fetch(`{{ url('/projects/tasks/statuses') }}/${statusId}`, {
+                        method: 'DELETE',
+                        headers: {
+                            'Accept': 'application/json',
+                            'X-CSRF-TOKEN': csrfToken
+                        }
+                    });
+                    const data = await res.json().catch(() => ({}));
+                    if (!res.ok || !data.success) throw new Error(data.message || 'Delete failed');
+
+                    const pendingDz = document.querySelector('[data-ps-kdropzone="pending"]');
+                    if (pendingDz) {
+                        col.querySelectorAll('[data-ps-kcard]').forEach(card => {
+                            card.setAttribute('data-status', 'pending');
+                            pendingDz.prepend(card);
+                        });
+                    }
+                    col.remove();
+                    refreshPsKanbanMeta();
+                    showPsTaskToast('Status removed', 'success');
+                } catch (err) {
+                    showPsTaskToast(err.message || 'Could not delete status', 'error');
+                }
+            });
+        }
+    }
+
+    document.querySelectorAll('[data-ps-kcol]').forEach(bindPsColumnControls);
+
+    const psAddTriggerBtn = document.getElementById('psKanbanAddTrigger');
+    const psAddFormEl = document.getElementById('psKanbanAddForm');
+    const psAddCancelBtn = document.getElementById('psKanbanAddCancel');
+    const psNewStatusNameInput = document.getElementById('psNewStatusName');
+    const psNewStatusColorInput = document.getElementById('psNewStatusColor');
+    const psAddColEl = document.getElementById('psKanbanAddCol');
+
+    if (psAddTriggerBtn && psAddFormEl && psNewStatusNameInput) {
+        psAddTriggerBtn.addEventListener('click', function () {
+            psAddTriggerBtn.style.display = 'none';
+            psAddFormEl.classList.add('is-open');
+            psNewStatusNameInput.focus();
+        });
+
+        if (psAddCancelBtn) {
+            psAddCancelBtn.addEventListener('click', function () {
+                psAddFormEl.reset();
+                psAddFormEl.classList.remove('is-open');
+                psAddTriggerBtn.style.display = 'flex';
+            });
+        }
+
+        document.querySelectorAll('[data-ps-new-color]').forEach(sw => {
+            sw.addEventListener('click', function () {
+                const hex = this.getAttribute('data-ps-new-color');
+                if (!hex) return;
+                if (psNewStatusColorInput) psNewStatusColorInput.value = hex;
+                document.querySelectorAll('[data-ps-new-color]').forEach(s => s.classList.toggle('is-selected', s === sw));
+            });
+        });
+
+        if (psNewStatusColorInput) {
+            psNewStatusColorInput.addEventListener('input', function () {
+                const val = this.value.toLowerCase();
+                document.querySelectorAll('[data-ps-new-color]').forEach(s => {
+                    s.classList.toggle('is-selected', (s.getAttribute('data-ps-new-color') || '').toLowerCase() === val);
+                });
+            });
+        }
+
+        psAddFormEl.addEventListener('submit', async function (e) {
+            e.preventDefault();
+            const storeUrl = psAddFormEl.getAttribute('data-store-url');
+            const name = psNewStatusNameInput.value.trim();
+            const color = psNewStatusColorInput ? psNewStatusColorInput.value : '#7c3aed';
+            if (!name || !storeUrl) return;
+
+            const submitBtn = document.getElementById('psKanbanAddSubmit');
+            if (submitBtn) submitBtn.disabled = true;
+
+            try {
+                const res = await fetch(storeUrl, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'Accept': 'application/json',
+                        'X-CSRF-TOKEN': csrfToken
+                    },
+                    body: JSON.stringify({
+                        name: name,
+                        color: color,
+                        production_initiation_id: psProjectId
+                    })
+                });
+                const data = await res.json().catch(() => ({}));
+                if (!res.ok || !data.success || !data.status) {
+                    throw new Error(data.message || 'Could not add status');
+                }
+
+                const st = data.status;
+                const newCol = document.createElement('div');
+                newCol.className = 'ps-task-kcol';
+                newCol.setAttribute('data-ps-kcol', st.slug);
+                newCol.setAttribute('data-status-id', st.id);
+                newCol.setAttribute('data-is-default', '0');
+                newCol.style.setProperty('--col-color', st.color);
+
+                const swatchesHtml = psPalette.map(hex => `
+                    <button type="button"
+                            class="ps-task-color-swatch ${st.color.toLowerCase() === hex.toLowerCase() ? 'is-selected' : ''}"
+                            data-ps-pick-color="${hex}"
+                            style="background:${hex};"
+                            title="${hex}"></button>
+                `).join('');
+
+                newCol.innerHTML = `
+                    <div class="ps-task-kcol-head" draggable="true" title="Drag column to reorder">
+                        <div class="ps-task-kcol-title">
+                            <span class="ps-task-kgrip" aria-hidden="true">
+                                <svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor"><circle cx="9" cy="6" r="1.8"/><circle cx="15" cy="6" r="1.8"/><circle cx="9" cy="12" r="1.8"/><circle cx="15" cy="12" r="1.8"/><circle cx="9" cy="18" r="1.8"/><circle cx="15" cy="18" r="1.8"/></svg>
+                            </span>
+                            <span class="ps-task-kdot"></span>
+                            <span>${escapePsHtml(st.name)}</span>
+                        </div>
+                        <div class="ps-task-kcol-actions">
+                            <span class="ps-task-kcount" data-ps-kcount="${escapePsHtml(st.slug)}">0</span>
+                            <button type="button" class="ps-task-kcolor-btn" data-ps-open-color-popover title="Change column color" aria-label="Change column color">
+                                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="13.5" cy="6.5" r=".5" fill="currentColor"/><circle cx="17.5" cy="10.5" r=".5" fill="currentColor"/><circle cx="8.5" cy="7.5" r=".5" fill="currentColor"/><circle cx="6.5" cy="12.5" r=".5" fill="currentColor"/><path d="M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10c.926 0 1.648-.746 1.648-1.688 0-.437-.18-.835-.437-1.125-.29-.289-.438-.652-.438-1.125a1.64 1.64 0 0 1 1.668-1.668h1.996c3.051 0 5.555-2.503 5.555-5.554C21.965 6.012 17.461 2 12 2z"/></svg>
+                            </button>
+                            <button type="button" class="ps-task-kdel-btn" data-ps-delete-kanban-status title="Delete status" aria-label="Delete status">
+                                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"></path><path d="M10 11v6"></path><path d="M14 11v6"></path></svg>
+                            </button>
+                            <div class="ps-task-color-popover" data-ps-color-popover data-update-url="{{ url('/projects/tasks/statuses') }}/${st.id}">
+                                <div class="ps-task-color-grid">${swatchesHtml}</div>
+                                <div class="ps-task-color-custom">
+                                    <span>Custom</span>
+                                    <input type="color" class="ps-task-color-native" data-ps-native-color value="${escapePsHtml(st.color)}">
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="ps-task-kcol-body" data-ps-kdropzone="${escapePsHtml(st.slug)}">
+                        <div class="ps-task-kempty">No ${escapePsHtml(st.name.toLowerCase())} tasks</div>
+                    </div>
+                `;
+
+                if (psKanbanBoard && psAddColEl) {
+                    psKanbanBoard.insertBefore(newCol, psAddColEl);
+                    bindPsColumnControls(newCol);
+                }
+
+                psAddFormEl.reset();
+                psAddFormEl.classList.remove('is-open');
+                psAddTriggerBtn.style.display = 'flex';
+                showPsTaskToast(`Status "${st.name}" added`, 'success');
+            } catch (err) {
+                showPsTaskToast(err.message || 'Could not add status', 'error');
+            } finally {
+                if (submitBtn) submitBtn.disabled = false;
+            }
+        });
+    }
+
+    const psDocForm = document.getElementById('psDocumentUploadForm');
+    const psDocFileInput = document.getElementById('psDocumentFileInput');
+    const psDocFileError = document.getElementById('psDocumentFileError');
+    const psDocSubmitBtn = document.getElementById('psDocSubmitBtn');
+    const maxDocBytes = 10 * 1024 * 1024;
+    let isPsDocSubmitting = false;
+
+    function validatePsDocFileSize() {
+        if (!psDocFileInput || !psDocFileError) return true;
+        const file = psDocFileInput.files && psDocFileInput.files[0];
+        if (file && file.size > maxDocBytes) {
+            psDocFileError.textContent = 'Document size must not exceed 10 MB.';
+            psDocFileError.style.display = 'block';
+            psDocFileInput.value = '';
+            return false;
+        }
+        psDocFileError.textContent = '';
+        psDocFileError.style.display = 'none';
+        return true;
+    }
+
+    if (psDocFileInput) {
+        psDocFileInput.addEventListener('change', validatePsDocFileSize);
+    }
+
+    if (psDocForm) {
+        psDocForm.addEventListener('submit', function (e) {
+            if (!validatePsDocFileSize() || isPsDocSubmitting) {
+                e.preventDefault();
+                return;
+            }
+            isPsDocSubmitting = true;
+            if (psDocSubmitBtn) {
+                psDocSubmitBtn.disabled = true;
+                psDocSubmitBtn.style.opacity = '0.65';
+                psDocSubmitBtn.style.cursor = 'not-allowed';
+                const labelSpan = psDocSubmitBtn.querySelector('span');
+                if (labelSpan) labelSpan.textContent = 'Uploading...';
+            }
+        });
+    }
+
+    window.openPsDocumentModal = function () {
+        const overlay = document.getElementById('ps-doc-modal-overlay');
+        const modal = document.getElementById('ps-doc-modal');
+        if (overlay) overlay.classList.add('is-open');
+        if (modal) modal.classList.add('is-open');
+        const nameInput = document.getElementById('psDocumentNameInput');
+        if (nameInput) setTimeout(() => nameInput.focus(), 40);
+    };
+
+    window.closePsDocumentModal = function () {
+        const overlay = document.getElementById('ps-doc-modal-overlay');
+        const modal = document.getElementById('ps-doc-modal');
+        if (overlay) overlay.classList.remove('is-open');
+        if (modal) modal.classList.remove('is-open');
+    };
+
+    document.addEventListener('keydown', function (e) {
+        if (e.key === 'Escape') {
+            window.closePsDocumentModal();
+            window.hidePsPolicyModal();
+            window.closePsSupportTaskModal();
+        }
+    });
+
+    const psCutoffInfo = @json($taskCutoffInfo ?? []);
+    let psIsTaskAllowed = Boolean(@json($isTaskCreationAllowed ?? false));
+    let psSecondsRemaining = parseInt(psCutoffInfo.seconds_remaining, 10) || 0;
+
+    window.showPsPolicyModal = function () {
+        const overlay = document.getElementById('ps-policy-modal-overlay');
+        const modal = document.getElementById('ps-policy-modal');
+        if (overlay) overlay.classList.add('is-open');
+        if (modal) modal.classList.add('is-open');
+    };
+
+    window.hidePsPolicyModal = function () {
+        const overlay = document.getElementById('ps-policy-modal-overlay');
+        const modal = document.getElementById('ps-policy-modal');
+        if (overlay) overlay.classList.remove('is-open');
+        if (modal) modal.classList.remove('is-open');
+    };
+
+    window.openPsSupportTaskModal = function () {
+        const overlay = document.getElementById('ps-support-task-overlay');
+        const modal = document.getElementById('ps-support-task-modal');
+        if (overlay) overlay.classList.add('is-open');
+        if (modal) modal.classList.add('is-open');
+        if (window.jQuery && window.jQuery.fn.select2) {
+            const $sel = window.jQuery('#psSupportAssignees');
+            if ($sel.length && !$sel.hasClass('select2-hidden-accessible')) {
+                $sel.select2({ width: '100%', placeholder: 'Select team members', closeOnSelect: false, dropdownParent: window.jQuery('#ps-support-task-modal') });
+            }
+        }
+    };
+
+    window.closePsSupportTaskModal = function () {
+        const overlay = document.getElementById('ps-support-task-overlay');
+        const modal = document.getElementById('ps-support-task-modal');
+        if (overlay) overlay.classList.remove('is-open');
+        if (modal) modal.classList.remove('is-open');
+    };
+
+    const psTaskNoticeBtn = document.getElementById('psTaskNoticeBtn');
+    if (psTaskNoticeBtn) {
+        psTaskNoticeBtn.addEventListener('click', window.showPsPolicyModal);
+    }
+
+    function applyPsCutoffClosed() {
+        const addBtn = document.getElementById('psAddTaskBtn');
+        const extraSupportBtn = document.getElementById('psSupportTaskBtn');
+        const emptyAddBtn = document.getElementById('psEmptyAddTaskBtn');
+        const badge = document.getElementById('psPolicyStatusBadge');
+        const box = document.getElementById('psPolicyStatusBox');
+
+        if (extraSupportBtn) extraSupportBtn.style.display = 'none';
+        [addBtn, emptyAddBtn].forEach(btn => {
+            if (!btn) return;
+            btn.removeAttribute('href');
+            btn.setAttribute('title', 'Add Support Task (Daily task creation closed at 11:00 AM)');
+            btn.innerHTML = '<i class="bi bi-plus-lg"></i> <span>Add Support Task</span>';
+            btn.onclick = function (e) {
+                e.preventDefault();
+                window.openPsSupportTaskModal();
+            };
+        });
+        if (badge) {
+            badge.textContent = 'Closed for Today (Support Tasks Allowed)';
+            badge.style.color = '#c2410c';
+        }
+        if (box) {
+            box.style.background = '#fff7ed';
+            box.style.borderColor = '#fed7aa';
+        }
+    }
+
+    if (psIsTaskAllowed && psSecondsRemaining > 0) {
+        const psCutoffTimer = setInterval(function () {
+            psSecondsRemaining--;
+            if (psSecondsRemaining <= 0) {
+                psIsTaskAllowed = false;
+                clearInterval(psCutoffTimer);
+                applyPsCutoffClosed();
+            }
+        }, 1000);
+    }
+
+    const psSupportDesc = document.getElementById('psSupportTaskDesc');
+    const psSupportCharCount = document.getElementById('psSupportCharCount');
+    if (psSupportDesc && psSupportCharCount) {
+        psSupportDesc.addEventListener('input', function () {
+            const len = this.value.trim().length;
+            psSupportCharCount.textContent = len + ' / 40 min chars';
+            psSupportCharCount.style.color = len >= 40 ? '#16a34a' : '#64748b';
+        });
+    }
+
+    const psSupportForm = document.getElementById('psSupportTaskForm');
+    if (psSupportForm) {
+        let isSupportSubmitting = false;
+        psSupportForm.addEventListener('submit', async function (e) {
+            e.preventDefault();
+            if (isSupportSubmitting) return;
+
+            const errBox = document.getElementById('psSupportFormError');
+            const submitBtn = document.getElementById('psSupportSubmitBtn');
+            if (errBox) { errBox.style.display = 'none'; errBox.textContent = ''; }
+
+            isSupportSubmitting = true;
+            if (submitBtn) {
+                submitBtn.disabled = true;
+                const span = submitBtn.querySelector('span');
+                if (span) span.textContent = 'Creating...';
+            }
+
+            try {
+                const formData = new FormData(psSupportForm);
+                const res = await fetch(psSupportForm.action, {
+                    method: 'POST',
+                    headers: {
+                        'Accept': 'application/json',
+                        'X-CSRF-TOKEN': csrfToken
+                    },
+                    body: formData
+                });
+                const data = await res.json().catch(() => ({}));
+                if (!res.ok || !data.success) {
+                    const firstErr = data.errors ? Object.values(data.errors).flat()[0] : null;
+                    throw new Error(firstErr || data.message || 'Could not create support task.');
+                }
+
+                window.closePsSupportTaskModal();
+                window.location.href = "{{ route('projects.show', ['productionInitiation' => $projectItem->id, 'tab' => 'tasks']) }}";
+            } catch (err) {
+                if (errBox) {
+                    errBox.textContent = err.message || 'Could not create support task.';
+                    errBox.style.display = 'block';
+                }
+                isSupportSubmitting = false;
+                if (submitBtn) {
+                    submitBtn.disabled = false;
+                    const span = submitBtn.querySelector('span');
+                    if (span) span.textContent = 'Create Support Task';
+                }
+            }
+        });
+    }
+})();
 </script>
 @endpush

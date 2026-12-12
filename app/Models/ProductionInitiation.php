@@ -195,6 +195,11 @@ class ProductionInitiation extends Model
         return $this->hasMany(ProjectBug::class, 'production_initiation_id')->latest();
     }
 
+    public function documents(): HasMany
+    {
+        return $this->hasMany(ProjectDocument::class, 'production_initiation_id')->latest();
+    }
+
     public function timesheets(): HasMany
     {
         return $this->hasMany(ProjectTimesheet::class);

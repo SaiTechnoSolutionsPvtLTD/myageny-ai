@@ -2304,7 +2304,8 @@ class ProjectController extends Controller
             }
 
             if ($filters['project_category'] !== '') {
-                if ($item->product?->category?->name !== $filters['project_category']) {
+                $itemCat = trim((string) ($item->product?->category?->name ?? '')) ?: 'Uncategorized';
+                if ($itemCat !== $filters['project_category']) {
                     return false;
                 }
             }
@@ -2388,6 +2389,113 @@ class ProjectController extends Controller
             return true;
         };
 
+        $buildDepartmentTabs = function (Collection $allItems, bool $contributorMode) use ($filters, $departments, $user, $dateFrom, $dateTo): Collection {
+            $baseItems = $allItems->filter(function (ProductionInitiation $item) use ($filters, $dateFrom, $dateTo) {
+                if ($filters['product_id'] !== '' && (string) $item->product_id !== $filters['product_id']) {
+                    return false;
+                }
+                if ($filters['project_category'] !== '' && $item->product?->category?->name !== $filters['project_category']) {
+                    return false;
+                }
+                if ($filters['employee_id'] !== '') {
+                    $selectedEmpId = (int) $filters['employee_id'];
+                    $allocatedIds = collect(Arr::wrap($item->project_allocated_employee_user_ids))->map(fn ($id) => (int) $id);
+                    if (is_array($item->tl_employee_allocations)) {
+                        foreach ($item->tl_employee_allocations as $alloc) {
+                            if (! empty($alloc['employee_user_ids']) && is_array($alloc['employee_user_ids'])) {
+                                foreach ($alloc['employee_user_ids'] as $euId) {
+                                    $allocatedIds->push((int) $euId);
+                                }
+                            }
+                        }
+                    }
+                    if (! $allocatedIds->contains($selectedEmpId)) {
+                        return false;
+                    }
+                }
+                if ($filters['project_status'] !== '') {
+                    $currentStatus = strtolower(trim((string) ($item->project_execution_status ?: 'ontrack')));
+                    $targetStatus = strtolower(trim($filters['project_status']));
+                    if ($targetStatus === 'ongoing' || $targetStatus === 'ontrack') {
+                        if (! in_array($currentStatus, ['ontrack', 'ongoing'], true)) {
+                            return false;
+                        }
+                    } elseif ($currentStatus !== $targetStatus) {
+                        return false;
+                    }
+                }
+                if ($dateFrom || $dateTo) {
+                    $rawDate = $filters['date_type'] === 'onboarding'
+                        ? ($item->production_approval_reviewed_at ?: ($item->project_allocated_at ?: $item->created_at))
+                        : ($item->project_delivery_date ?: $this->projectDeliveryDate($item));
+                    if (! $rawDate) {
+                        return false;
+                    }
+                    $evalDate = Carbon::parse($rawDate)->startOfDay();
+                    if ($dateFrom && $evalDate->lt($dateFrom->copy()->startOfDay())) {
+                        return false;
+                    }
+                    if ($dateTo && $evalDate->gt($dateTo->copy()->endOfDay())) {
+                        return false;
+                    }
+                }
+                if ($filters['search'] !== '') {
+                    $search = Str::lower($filters['search']);
+                    $haystack = Str::lower(implode(' ', [
+                        $item->product_name,
+                        $item->client_name,
+                        $item->company_name,
+                        $item->lead?->contact_name,
+                        $item->lead?->company_name,
+                        $item->lead?->mobile_number,
+                        $item->department?->name,
+                        $item->lead_id ? 'LD-' . str_pad((string) $item->lead_id, 4, '0', STR_PAD_LEFT) : '',
+                        $item->lead_id ? (string) $item->lead_id : '',
+                    ]));
+                    if (! Str::contains($haystack, $search)) {
+                        return false;
+                    }
+                }
+                return true;
+            })->values();
+
+            $countBuckets = function (Collection $items) use ($contributorMode, $user): array {
+                if ($contributorMode) {
+                    return ['total' => $items->count(), 'allocated' => $items->count(), 'pending' => 0];
+                }
+                $allocated = 0;
+                $pending = 0;
+                foreach ($items as $item) {
+                    $b = $this->resolveBucketForUser($item, $user);
+                    if ($b === 'allocated') {
+                        $allocated++;
+                    } elseif ($b === 'allocation_pending') {
+                        $pending++;
+                    }
+                }
+                return ['total' => $allocated + $pending, 'allocated' => $allocated, 'pending' => $pending];
+            };
+
+            $tabs = collect([
+                ['id' => '', 'name' => 'All Departments'] + $countBuckets($baseItems),
+            ]);
+
+            $allowedDeptNames = ['designing', 'development', 'digital marketing'];
+            $byDept = $baseItems->groupBy(fn ($item) => (string) ($item->department_id ?: '0'));
+            foreach ($departments as $dept) {
+                if (! in_array(strtolower(trim((string) $dept->name)), $allowedDeptNames, true)) {
+                    continue;
+                }
+                $deptItems = $byDept->get((string) $dept->id, collect());
+                $counts = $countBuckets($deptItems);
+                if ($counts['total'] > 0 || $filters['department_id'] === (string) $dept->id) {
+                    $tabs->push(['id' => (string) $dept->id, 'name' => $dept->name] + $counts);
+                }
+            }
+
+            return $tabs;
+        };
+
         if ($isContributorScopedView) {
             $projects = $this->visibleProjectsQuery($user)
                 ->get()
@@ -2398,6 +2506,7 @@ class ProjectController extends Controller
                 });
 
             $filteredProjects = $projects->filter($filterProject)->values();
+            $departmentTabs = $buildDepartmentTabs($projects, true);
 
             $currentPage = LengthAwarePaginator::resolveCurrentPage() ?: 1;
             $perPage = 15;
@@ -2430,6 +2539,7 @@ class ProjectController extends Controller
                 'projectFilters' => $filters,
                 'products' => $products,
                 'departments' => $departments,
+                'departmentTabs' => $departmentTabs,
                 'employees' => $employees,
                 'projectCategories' => $projects
                     ->map(fn (ProductionInitiation $project) => $project->product?->category?->name)
@@ -2493,7 +2603,102 @@ class ProjectController extends Controller
             })->values();
         }
 
+        $filteredWithoutCategory = $initiations->filter(function (ProductionInitiation $item) use ($filters, $dateFrom, $dateTo) {
+            if ($filters['product_id'] !== '' && (string) $item->product_id !== $filters['product_id']) {
+                return false;
+            }
+            if ($filters['department_id'] !== '' && (string) $item->department_id !== $filters['department_id']) {
+                return false;
+            }
+            if ($filters['employee_id'] !== '') {
+                $selectedEmpId = (int) $filters['employee_id'];
+                $allocatedIds = collect(Arr::wrap($item->project_allocated_employee_user_ids))->map(fn ($id) => (int) $id);
+                if (is_array($item->tl_employee_allocations)) {
+                    foreach ($item->tl_employee_allocations as $alloc) {
+                        if (! empty($alloc['employee_user_ids']) && is_array($alloc['employee_user_ids'])) {
+                            foreach ($alloc['employee_user_ids'] as $euId) {
+                                $allocatedIds->push((int) $euId);
+                            }
+                        }
+                    }
+                }
+                if (! $allocatedIds->contains($selectedEmpId)) {
+                    return false;
+                }
+            }
+            if ($filters['project_status'] !== '') {
+                $currentStatus = strtolower(trim((string) ($item->project_execution_status ?: 'ontrack')));
+                $targetStatus = strtolower(trim($filters['project_status']));
+                if ($targetStatus === 'ongoing' || $targetStatus === 'ontrack') {
+                    if (! in_array($currentStatus, ['ontrack', 'ongoing'], true)) {
+                        return false;
+                    }
+                } elseif ($currentStatus !== $targetStatus) {
+                    return false;
+                }
+            }
+            if ($dateFrom || $dateTo) {
+                $rawDate = $filters['date_type'] === 'onboarding'
+                    ? ($item->production_approval_reviewed_at ?: ($item->project_allocated_at ?: $item->created_at))
+                    : ($item->project_delivery_date ?: $this->projectDeliveryDate($item));
+                if (! $rawDate) {
+                    return false;
+                }
+                $evalDate = Carbon::parse($rawDate)->startOfDay();
+                if ($dateFrom && $evalDate->lt($dateFrom->copy()->startOfDay())) {
+                    return false;
+                }
+                if ($dateTo && $evalDate->gt($dateTo->copy()->endOfDay())) {
+                    return false;
+                }
+            }
+            if ($filters['search'] !== '') {
+                $search = Str::lower($filters['search']);
+                $haystack = Str::lower(implode(' ', [
+                    $item->product_name,
+                    $item->client_name,
+                    $item->company_name,
+                    $item->lead?->contact_name,
+                    $item->lead?->company_name,
+                    $item->lead?->mobile_number,
+                    $item->department?->name,
+                    $item->lead_id ? 'LD-' . str_pad((string) $item->lead_id, 4, '0', STR_PAD_LEFT) : '',
+                    $item->lead_id ? (string) $item->lead_id : '',
+                ]));
+                if (! Str::contains($haystack, $search)) {
+                    return false;
+                }
+            }
+            return true;
+        })->values();
+
+        $bucketCategoryCounts = [
+            'allocation_pending' => [],
+            'allocated' => [],
+        ];
+        foreach ($filteredWithoutCategory as $catItem) {
+            $b = $this->resolveBucketForUser($catItem, $user);
+            if (! $b || ! isset($bucketCategoryCounts[$b])) {
+                continue;
+            }
+            $catName = trim((string) ($catItem->product?->category?->name ?? '')) ?: 'Uncategorized';
+            $bucketCategoryCounts[$b][$catName] = ($bucketCategoryCounts[$b][$catName] ?? 0) + 1;
+        }
+        foreach ($bucketCategoryCounts as $bKey => $countsMap) {
+            $uncatCount = $countsMap['Uncategorized'] ?? 0;
+            unset($countsMap['Uncategorized']);
+            ksort($countsMap, SORT_NATURAL | SORT_FLAG_CASE);
+            if ($uncatCount > 0) {
+                $countsMap['Uncategorized'] = $uncatCount;
+            }
+            $bucketCategoryCounts[$bKey] = collect($countsMap)->map(fn ($cnt, $name) => [
+                'name' => $name,
+                'count' => $cnt,
+            ])->values();
+        }
+
         $filteredInitiations = $initiations->filter($filterProject)->values();
+        $departmentTabs = $buildDepartmentTabs($initiations, false);
 
         $buckets = [
             'allocation_pending' => [
@@ -2501,12 +2706,14 @@ class ProjectController extends Controller
                 'status_label' => 'Allocation Pending',
                 'count' => 0,
                 'items' => collect(),
+                'categories' => $bucketCategoryCounts['allocation_pending'],
             ],
             'allocated' => [
                 'title' => 'Allocated',
                 'status_label' => 'Allocated',
                 'count' => 0,
                 'items' => collect(),
+                'categories' => $bucketCategoryCounts['allocated'],
             ],
         ];
 
@@ -2557,6 +2764,7 @@ class ProjectController extends Controller
             'projectFilters' => $filters,
             'products' => $products,
             'departments' => $departments,
+            'departmentTabs' => $departmentTabs,
             'employees' => $employees,
             'projectCategories' => $initiations
                 ->map(fn (ProductionInitiation $project) => $project->product?->category?->name)
@@ -2862,8 +3070,53 @@ class ProjectController extends Controller
             $user->isCompanyAdmin()
         );
 
+        $projectTasks = \App\Models\ProductionTask::query()
+            ->where('production_initiation_id', $productionInitiation->id)
+            ->with(['assignedUser:id,name,email', 'creator:id,name'])
+            ->latest('task_date')
+            ->latest('id')
+            ->get();
+
+        $projectDocuments = $productionInitiation->documents()
+            ->with('uploadedBy:id,name')
+            ->latest()
+            ->get();
+
+        $kanbanStatuses = \App\Models\ProductionTaskStatus::forProject(
+            $user->company_id ?? $productionInitiation->company_id,
+            $productionInitiation->id
+        );
+
+        $nowIst = Carbon::now('Asia/Kolkata');
+        $cutoffToday = $nowIst->copy()->setTime(11, 0, 0);
+        $isTaskCreationAllowed = $nowIst->lessThan($cutoffToday);
+        $secondsRemaining = $isTaskCreationAllowed ? max(0, $nowIst->diffInSeconds($cutoffToday, false)) : 0;
+        $minutesRemaining = $isTaskCreationAllowed ? (int) ceil($secondsRemaining / 60) : 0;
+        $taskCutoffInfo = [
+            'is_allowed' => $isTaskCreationAllowed,
+            'cutoff_time' => '11:00 AM',
+            'current_time' => $nowIst->format('h:i A'),
+            'seconds_remaining' => $secondsRemaining,
+            'minutes_remaining' => $minutesRemaining,
+        ];
+
+        $supportTaskMembers = ($user && ($user->hasAdminLikeRole() || $user->isDevelopmentProjectCoordinator()))
+            ? User::query()
+                ->where('is_active', true)
+                ->when($user->company_id, fn ($q) => $q->where('company_id', $user->company_id))
+                ->orderBy('name')
+                ->get(['id', 'name'])
+            : ($user
+                ? $teamMembers->concat([$user])->unique('id')->sortBy('name')->values()
+                : $teamMembers);
+
         return view('pages.projects.show', [
             'projectItem' => $productionInitiation,
+            'projectTasks' => $projectTasks,
+            'kanbanStatuses' => $kanbanStatuses,
+            'isTaskCreationAllowed' => $isTaskCreationAllowed,
+            'taskCutoffInfo' => $taskCutoffInfo,
+            'supportTaskMembers' => $supportTaskMembers,
             'projectDeliveryDate' => $projectDeliveryDate,
             'canAllocate' => $this->canAllocateTl($productionInitiation, $user),
             'tlUsers' => $this->availableTlUsers(),
@@ -2882,10 +3135,86 @@ class ProjectController extends Controller
             'testingTlUsers' => $testingTlUsers,
             'testingDetails' => $testingDetails,
             'bugs' => $bugs,
+            'projectDocuments' => $projectDocuments,
             'canAddBug' => $canAddBug,
             'customerCampaigns' => $customerCampaigns,
             'canSeeProspectTab' => $user && ($user->canAccessProjectProspect() || $this->hasProjectCoordinatorRole($user)),
         ]);
+    }
+
+    public function storeDocument(Request $request, ProductionInitiation $productionInitiation): RedirectResponse
+    {
+        $user = auth()->user();
+        $this->ensureProjectIsVisibleToUser($productionInitiation, $user);
+
+        $validated = $request->validate([
+            'document_name' => ['required', 'string', 'max:150'],
+            'document_file' => ['required', 'file', 'max:10240'],
+        ], [
+            'document_file.max' => 'Document size must not exceed 10 MB.',
+        ]);
+
+        $file = $request->file('document_file');
+        $fileSize = (int) ($file->getSize() ?: 0);
+        if ($fileSize > 10 * 1024 * 1024) {
+            return redirect()
+                ->route('projects.show', ['productionInitiation' => $productionInitiation->id, 'tab' => 'documents'])
+                ->withErrors(['document_file' => 'Document size must not exceed 10 MB.'])
+                ->withInput();
+        }
+
+        $folder = public_path('uploads/project-documents/' . $productionInitiation->id);
+        if (! is_dir($folder)) {
+            mkdir($folder, 0755, true);
+        }
+
+        $originalName = $file->getClientOriginalName();
+        $mimeType = $file->getClientMimeType();
+        $safeBase = Str::slug(pathinfo($originalName, PATHINFO_FILENAME)) ?: 'document';
+        $ext = $file->getClientOriginalExtension();
+        $fileName = time() . '_' . Str::random(8) . '_' . substr($safeBase, 0, 40) . ($ext ? '.' . $ext : '');
+        $file->move($folder, $fileName);
+
+        \App\Models\ProjectDocument::create([
+            'company_id' => $productionInitiation->company_id ?? $user?->company_id,
+            'production_initiation_id' => $productionInitiation->id,
+            'document_name' => trim($validated['document_name']),
+            'file_path' => 'uploads/project-documents/' . $productionInitiation->id . '/' . $fileName,
+            'original_name' => $originalName,
+            'mime_type' => $mimeType,
+            'file_size' => $fileSize,
+            'uploaded_by' => $user?->id,
+        ]);
+
+        return redirect()
+            ->route('projects.show', ['productionInitiation' => $productionInitiation->id, 'tab' => 'documents'])
+            ->with('success', 'Project document uploaded successfully.');
+    }
+
+    public function destroyDocument(ProductionInitiation $productionInitiation, \App\Models\ProjectDocument $document): RedirectResponse
+    {
+        $user = auth()->user();
+        $this->ensureProjectIsVisibleToUser($productionInitiation, $user);
+
+        if ((int) $document->production_initiation_id !== (int) $productionInitiation->id) {
+            abort(404);
+        }
+
+        $canDelete = $user && ($user->hasAdminLikeRole() || (int) $document->uploaded_by === (int) $user->id);
+        if (! $canDelete) {
+            abort(403, 'Unauthorized to delete this document.');
+        }
+
+        $fullPath = public_path(ltrim((string) $document->file_path, '/'));
+        if ($document->file_path && is_file($fullPath)) {
+            @unlink($fullPath);
+        }
+
+        $document->delete();
+
+        return redirect()
+            ->route('projects.show', ['productionInitiation' => $productionInitiation->id, 'tab' => 'documents'])
+            ->with('success', 'Project document removed.');
     }
 
     public function storeBug(Request $request, ProductionInitiation $productionInitiation): RedirectResponse

@@ -182,6 +182,74 @@
 @media (max-width: 900px) {
     .pts-dept-grid { grid-template-columns:1fr; }
 }
+
+/* View Mode Toggle (Table / Kanban) */
+.pts-view-toggle { display:inline-flex; align-items:center; gap:4px; padding:4px; background:#f1f5f9; border:1px solid #e2e8f0; border-radius:10px; }
+.pts-view-btn { display:inline-flex; align-items:center; gap:6px; padding:6px 12px; border:none; border-radius:7px; background:transparent; color:#64748b; font-size:12px; font-weight:800; cursor:pointer; transition:all 0.18s ease; }
+.pts-view-btn:hover { color:#0f172a; background:rgba(255,255,255,0.65); }
+.pts-view-btn.is-active { background:#fff; color:#ea580c; box-shadow:0 1px 4px rgba(15,23,42,0.08); border:1px solid #fed7aa; }
+
+/* Kanban Board */
+.pts-kanban-board { display:none; gap:16px; padding:20px; background:#f8fafc; overflow-x:auto; align-items:stretch; }
+.pts-kanban-board.is-active { display:flex; }
+.pts-kanban-col { flex:0 0 320px; min-width:300px; background:#fff; border:1px solid #e2e8f0; border-top:3.5px solid var(--col-color, #ea580c); border-radius:14px; display:flex; flex-direction:column; min-height:380px; max-height:74vh; overflow:visible; position:relative; box-shadow:0 4px 12px rgba(15,23,42,.03); }
+.pts-kanban-col-head { display:flex; align-items:center; justify-content:space-between; gap:10px; padding:13px 14px; border-bottom:1px solid #edf2f7; background:#fbfdff; border-radius:11px 11px 0 0; position:relative; }
+.pts-kanban-col-head[draggable="true"] { cursor:grab; }
+.pts-kanban-col-head[draggable="true"]:active { cursor:grabbing; }
+.pts-kanban-col.is-col-dragging { opacity:0.45; transform:scale(0.98); }
+.pts-kanban-col.is-col-drag-over { box-shadow:0 0 0 2.5px #ea580c, 0 10px 24px rgba(234,88,12,.15); }
+.pts-kanban-col-grip { color:#94a3b8; display:inline-flex; align-items:center; justify-content:center; flex-shrink:0; transition:color 0.15s ease; }
+.pts-kanban-col-head:hover .pts-kanban-col-grip { color:#475569; }
+.pts-col-move-row { display:flex; align-items:center; justify-content:space-between; gap:6px; padding-top:8px; margin-top:8px; border-top:1px solid #f1f5f9; }
+.pts-col-move-btn { flex:1; display:inline-flex; align-items:center; justify-content:center; gap:4px; padding:5px 8px; border:1px solid #e2e8f0; border-radius:7px; background:#f8fafc; color:#334155; font-size:11px; font-weight:800; cursor:pointer; transition:all 0.15s ease; }
+.pts-col-move-btn:hover:not(:disabled) { border-color:#ea580c; color:#ea580c; background:#fff7ed; }
+.pts-col-move-btn:disabled { opacity:0.4; cursor:not-allowed; }
+.pts-kanban-col-title { display:flex; align-items:center; gap:8px; font-size:13px; font-weight:900; color:#0f172a; min-width:0; }
+.pts-kanban-dot { width:10px; height:10px; border-radius:50%; flex-shrink:0; background:var(--col-color, #ea580c); }
+.pts-kanban-col-actions { display:flex; align-items:center; gap:6px; flex-shrink:0; }
+.pts-kanban-col-count { display:inline-flex; align-items:center; justify-content:center; min-width:26px; height:24px; padding:0 8px; border-radius:999px; font-size:11px; font-weight:800; background:color-mix(in srgb, var(--col-color, #ea580c) 12%, #ffffff); color:var(--col-color, #ea580c); border:1px solid color-mix(in srgb, var(--col-color, #ea580c) 30%, #ffffff); }
+.pts-kanban-color-btn, .pts-kanban-del-btn { width:26px; height:26px; border-radius:7px; border:1px solid #e2e8f0; background:#fff; color:#64748b; display:inline-flex; align-items:center; justify-content:center; cursor:pointer; transition:all 0.15s ease; padding:0; }
+.pts-kanban-color-btn:hover { border-color:var(--col-color, #ea580c); color:var(--col-color, #ea580c); background:#f8fafc; }
+.pts-kanban-del-btn:hover { border-color:#fecaca; color:#dc2626; background:#fef2f2; }
+.pts-color-popover { position:absolute; top:calc(100% + 6px); right:10px; z-index:40; width:212px; background:#fff; border:1px solid #e2e8f0; border-radius:12px; padding:12px; box-shadow:0 16px 36px rgba(15,23,42,.14); display:none; }
+.pts-color-popover.is-open { display:block; }
+.pts-color-popover-title { font-size:11px; font-weight:800; text-transform:uppercase; letter-spacing:.06em; color:#64748b; margin-bottom:8px; }
+.pts-color-swatches { display:grid; grid-template-columns:repeat(5, 1fr); gap:8px; margin-bottom:10px; }
+.pts-color-swatch { width:28px; height:28px; border-radius:8px; border:2px solid transparent; cursor:pointer; transition:transform 0.12s ease, box-shadow 0.12s ease; padding:0; }
+.pts-color-swatch:hover { transform:scale(1.1); }
+.pts-color-swatch.is-selected { border-color:#0f172a; box-shadow:0 0 0 2px #fff inset; }
+.pts-color-custom-row { display:flex; align-items:center; justify-content:space-between; gap:8px; padding-top:8px; border-top:1px solid #f1f5f9; font-size:11.5px; font-weight:700; color:#475569; }
+.pts-color-native { width:34px; height:26px; padding:0; border:1px solid #cbd5e1; border-radius:6px; cursor:pointer; background:#fff; }
+.pts-kanban-col-body { padding:12px; display:flex; flex-direction:column; gap:12px; overflow-y:auto; flex:1; transition:background 0.15s ease; }
+.pts-kanban-col-body.is-drag-over { background:#fff7ed; outline:2px dashed #fdba74; outline-offset:-6px; border-radius:8px; }
+.pts-kanban-card { background:#fff; border:1px solid #e2e8f0; border-radius:12px; padding:14px; display:flex; flex-direction:column; gap:10px; box-shadow:0 2px 6px rgba(15,23,42,.03); transition:transform 0.16s ease, box-shadow 0.16s ease, border-color 0.16s ease; }
+.pts-kanban-card[draggable="true"] { cursor:grab; }
+.pts-kanban-card[draggable="true"]:active { cursor:grabbing; }
+.pts-kanban-card.is-dragging { opacity:0.5; transform:scale(0.98); }
+.pts-kanban-card:hover { border-color:#cbd5e1; box-shadow:0 8px 18px rgba(15,23,42,.06); transform:translateY(-1px); }
+.pts-kanban-card-top { display:flex; align-items:flex-start; justify-content:space-between; gap:8px; }
+.pts-kanban-company { font-size:13px; font-weight:800; color:#0f172a; line-height:1.3; }
+.pts-kanban-product { font-size:12px; font-weight:800; color:#ea580c; display:flex; align-items:center; gap:6px; flex-wrap:wrap; }
+.pts-kanban-desc { font-size:12.5px; color:#475569; line-height:1.5; display:block; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.pts-kanban-card-foot { display:flex; align-items:center; justify-content:space-between; gap:8px; padding-top:10px; border-top:1px solid #f1f5f9; flex-wrap:wrap; }
+.pts-kanban-assignee { display:flex; align-items:center; gap:8px; min-width:0; }
+.pts-kanban-avatar { width:28px; height:28px; border-radius:8px; background:#fff7ed; border:1px solid #fed7aa; color:#ea580c; display:flex; align-items:center; justify-content:center; font-weight:900; font-size:11px; flex-shrink:0; }
+.pts-kanban-empty { padding:28px 14px; text-align:center; color:#94a3b8; font-size:12px; font-weight:700; border:1.5px dashed #e2e8f0; border-radius:10px; background:#f8fafc; }
+.pts-kanban-add-col { flex:0 0 290px; min-width:280px; border:2px dashed #cbd5e1; border-radius:14px; background:rgba(255,255,255,0.7); padding:16px; display:flex; flex-direction:column; align-items:stretch; justify-content:flex-start; min-height:160px; transition:border-color 0.16s ease, background 0.16s ease; }
+.pts-kanban-add-col:hover { border-color:#ea580c; background:#fff; }
+.pts-kanban-add-trigger { width:100%; display:flex; align-items:center; justify-content:center; gap:8px; padding:14px 16px; border:none; border-radius:10px; background:transparent; color:#475569; font-size:13px; font-weight:800; cursor:pointer; transition:color 0.15s ease, background 0.15s ease; }
+.pts-kanban-add-trigger:hover { color:#ea580c; background:#fff7ed; }
+.pts-kanban-add-form { display:none; flex-direction:column; gap:12px; }
+.pts-kanban-add-form.is-open { display:flex; }
+.pts-kanban-toast { position:fixed; bottom:24px; right:24px; z-index:1500; padding:10px 16px; border-radius:10px; font-size:12.5px; font-weight:800; color:#fff; background:#0f172a; box-shadow:0 12px 28px rgba(15,23,42,.22); display:none; align-items:center; gap:8px; }
+.pts-kanban-toast.is-visible { display:inline-flex; }
+.pts-kanban-toast.is-error { background:#dc2626; }
+.pts-kanban-toast.is-success { background:#15803d; }
+
+@media (max-width: 960px) {
+    .pts-kanban-col { flex:0 0 85vw; min-width:270px; max-height:none; }
+    .pts-kanban-add-col { flex:0 0 82vw; min-width:260px; }
+}
 </style>
 @endpush
 
@@ -228,55 +296,6 @@
         @if(session('error'))
             <div class="pts-flash error">{{ session('error') }}</div>
         @endif
-
-        <!-- Daily Task 11:00 AM Cutoff Notification Banner -->
-        <div id="ptsNoticeBanner" class="pts-notice-banner {{ $isTaskCreationAllowed ? 'open' : 'closed' }}">
-            <div style="display:flex; align-items:center; gap:12px;">
-                <div class="pts-notice-icon" id="ptsNoticeIcon">
-                    @if($isTaskCreationAllowed)
-                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"></circle><polyline points="12 6 12 12 16 14"></polyline></svg>
-                    @else
-                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect><path d="M7 11V7a5 5 0 0 1 10 0v4"></path></svg>
-                    @endif
-                </div>
-                <div>
-                    <div class="pts-notice-title" id="ptsNoticeTitle">
-                        @if($isTaskCreationAllowed)
-                            <span>Daily Task Submission Notice</span>
-                            <span class="pts-pulse-dot" style="color:#0284c7;"></span>
-                        @else
-                            <span>Daily Task Creation Closed for Today</span>
-                        @endif
-                    </div>
-                    <div class="pts-notice-desc" id="ptsNoticeDesc">
-                        @if($isTaskCreationAllowed)
-                            Daily tasks must be added and updated before <strong>11:00 AM</strong>. After 11:00 AM, task creation is closed for the day.
-                        @else
-                            Daily task creation closed at <strong>11:00 AM</strong>. You can still add <strong>Support Tasks</strong> for your team members anytime.
-                        @endif
-                    </div>
-                </div>
-            </div>
-            <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
-                @if(!$isTaskCreationAllowed)
-                    @can('tasks.create')
-                        <button type="button" class="pts-btn pts-btn-primary" onclick="openSupportTaskModal()" style="padding:6px 14px; font-size:12px;">
-                            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>
-                            <span>Add Support Task</span>
-                        </button>
-                    @endcan
-                @endif
-                <div class="pts-notice-pill" id="ptsNoticePill">
-                    @if($isTaskCreationAllowed)
-                        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"></circle><polyline points="12 6 12 12 16 14"></polyline></svg>
-                        <span id="ptsCountdownLabel">Window open until 11:00 AM ({{ $cutoffInfo['formatted_remaining'] ?? '' }} remaining)</span>
-                    @else
-                        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
-                        <span>Closed at 11:00 AM IST</span>
-                    @endif
-                </div>
-            </div>
-        </div>
 
         @if($isCompanyAdmin)
             <!-- Department Filter Cards (Company Admin) -->
@@ -475,9 +494,9 @@
                         <label class="pts-label">Status</label>
                         <select name="filter_status" class="pts-select">
                             <option value="">All Statuses</option>
-                            <option value="pending" @selected($filters['filter_status'] === 'pending')>Pending</option>
-                            <option value="in_progress" @selected($filters['filter_status'] === 'in_progress')>In Progress</option>
-                            <option value="completed" @selected($filters['filter_status'] === 'completed')>Completed</option>
+                            @foreach($kanbanStatuses as $stOption)
+                                <option value="{{ $stOption->slug }}" @selected($filters['filter_status'] === $stOption->slug)>{{ $stOption->name }}</option>
+                            @endforeach
                         </select>
                     </div>
 
@@ -508,14 +527,29 @@
                     </div>
                     <div class="pts-card-sub">Each row displays the allocated task list for a team member on a specific date.</div>
                 </div>
-                <div style="font-size:12px; font-weight:800; color:#64748b;">
-                    Total: {{ $groupedTasks->total() }} Member Allocations
+                <div style="display:flex; align-items:center; gap:12px; flex-wrap:wrap;">
+                    <div style="font-size:12px; font-weight:800; color:#64748b;">
+                        Total: {{ $groupedTasks->total() }} Member Allocations
+                    </div>
+                    @if($groupedTasks->isNotEmpty())
+                        <div class="pts-view-toggle" role="group" aria-label="View mode">
+                            <button type="button" class="pts-view-btn is-active" data-pts-view-btn="table" title="Table View" aria-pressed="true">
+                                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"></rect><line x1="3" y1="9" x2="21" y2="9"></line><line x1="3" y1="15" x2="21" y2="15"></line><line x1="9" y1="9" x2="9" y2="21"></line></svg>
+                                <span>Table</span>
+                            </button>
+                            <button type="button" class="pts-view-btn" data-pts-view-btn="kanban" title="Kanban View" aria-pressed="false">
+                                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"></rect><line x1="9" y1="3" x2="9" y2="21"></line><line x1="15" y1="3" x2="15" y2="21"></line></svg>
+                                <span>Kanban</span>
+                            </button>
+                        </div>
+                    @endif
                 </div>
             </div>
 
             <div class="pts-card-body" style="padding:0;">
                 @if($groupedTasks->isNotEmpty())
-                    <div class="pts-table-wrap">
+                    <div id="ptsTableView">
+                        <div class="pts-table-wrap">
                         <table class="pts-table">
                             <thead>
                                 <tr>
@@ -651,7 +685,188 @@
                                 @endforeach
                             </tbody>
                         </table>
+                        </div>
                     </div>
+
+                    @php
+                        $zohoPalette = ['#ea580c', '#2563eb', '#16a34a', '#7c3aed', '#db2777', '#0891b2', '#d97706', '#dc2626', '#4f46e5', '#475569'];
+                        $canManageKanban = auth()->user()?->can('tasks.edit');
+                        $validStatusSlugs = $kanbanStatuses->pluck('slug')->all();
+                        $allPageTasks = $groupedTasks->flatten(1);
+                        $tasksByStatus = $allPageTasks->groupBy(function ($t) use ($validStatusSlugs) {
+                            $st = strtolower((string) ($t->status ?? 'pending'));
+                            return in_array($st, $validStatusSlugs, true) ? $st : 'pending';
+                        });
+                    @endphp
+
+                    <div id="ptsKanbanView" class="pts-kanban-board" data-reorder-url="{{ route('projects.tasks.statuses.reorder') }}" aria-label="Kanban Board">
+                        @foreach($kanbanStatuses as $kStatus)
+                            @php
+                                $statusKey = $kStatus->slug;
+                                $statusLabel = $kStatus->name;
+                                $statusColor = $kStatus->color ?: '#ea580c';
+                                $colTasks = $tasksByStatus->get($statusKey, collect());
+                            @endphp
+                            <div class="pts-kanban-col"
+                                 data-kanban-col="{{ $statusKey }}"
+                                 data-status-id="{{ $kStatus->id }}"
+                                 data-status-url="{{ route('projects.tasks.statuses.update', $kStatus->id) }}"
+                                 data-delete-url="{{ route('projects.tasks.statuses.destroy', $kStatus->id) }}"
+                                 style="--col-color: {{ $statusColor }};">
+                                <div class="pts-kanban-col-head" @if($canManageKanban) draggable="true" title="Drag column to reorder" @endif>
+                                    <div class="pts-kanban-col-title">
+                                        @if($canManageKanban)
+                                            <span class="pts-kanban-col-grip" aria-hidden="true">
+                                                <svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor"><circle cx="9" cy="5" r="2"></circle><circle cx="15" cy="5" r="2"></circle><circle cx="9" cy="12" r="2"></circle><circle cx="15" cy="12" r="2"></circle><circle cx="9" cy="19" r="2"></circle><circle cx="15" cy="19" r="2"></circle></svg>
+                                            </span>
+                                        @endif
+                                        <span class="pts-kanban-dot"></span>
+                                        <span>{{ $statusLabel }}</span>
+                                    </div>
+                                    <div class="pts-kanban-col-actions">
+                                        <span class="pts-kanban-col-count" data-kanban-count="{{ $statusKey }}">{{ $colTasks->count() }}</span>
+                                        @if($canManageKanban)
+                                            <button type="button" class="pts-kanban-color-btn" data-open-color-popover title="Change column color" aria-label="Change column color">
+                                                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="13.5" cy="6.5" r=".5" fill="currentColor"></circle><circle cx="17.5" cy="10.5" r=".5" fill="currentColor"></circle><circle cx="8.5" cy="7.5" r=".5" fill="currentColor"></circle><circle cx="6.5" cy="12.5" r=".5" fill="currentColor"></circle><path d="M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10c.926 0 1.648-.746 1.648-1.688 0-.437-.18-.835-.437-1.125-.29-.289-.438-.652-.438-1.125a1.64 1.64 0 0 1 1.668-1.668h1.996c3.051 0 5.555-2.503 5.555-5.554C21.965 6.012 17.461 2 12 2z"></path></svg>
+                                            </button>
+                                            @if(!$kStatus->is_default)
+                                                <button type="button" class="pts-kanban-del-btn" data-delete-kanban-status title="Delete status" aria-label="Delete status">
+                                                    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+                                                </button>
+                                            @endif
+                                        @endif
+                                    </div>
+
+                                    @if($canManageKanban)
+                                        <div class="pts-color-popover" data-color-popover>
+                                            <div class="pts-color-popover-title">Column Color</div>
+                                            <div class="pts-color-swatches">
+                                                @foreach($zohoPalette as $hex)
+                                                    <button type="button"
+                                                            class="pts-color-swatch {{ strtolower($statusColor) === $hex ? 'is-selected' : '' }}"
+                                                            data-pick-color="{{ $hex }}"
+                                                            style="background:{{ $hex }};"
+                                                            title="{{ $hex }}"></button>
+                                                @endforeach
+                                            </div>
+                                            <div class="pts-color-custom-row">
+                                                <span>Custom Color</span>
+                                                <input type="color" class="pts-color-native" data-custom-color value="{{ $statusColor }}">
+                                            </div>
+                                            <div class="pts-col-move-row">
+                                                <button type="button" class="pts-col-move-btn" data-move-col="left" title="Move column left">← Left</button>
+                                                <button type="button" class="pts-col-move-btn" data-move-col="right" title="Move column right">Right →</button>
+                                            </div>
+                                        </div>
+                                    @endif
+                                </div>
+                                <div class="pts-kanban-col-body" data-kanban-dropzone="{{ $statusKey }}">
+                                    @forelse($colTasks as $task)
+                                        @php
+                                            $isOther = ($task->product_name === 'Other Tasks') || (empty($task->production_initiation_id) && empty($task->lead_id)) || ($task->project?->product_name === 'Other Tasks');
+                                            $leadCompany = $task->lead?->company_name ?: ($task->project?->company_name ?: ($isOther ? 'Other Tasks' : 'No Company'));
+                                            $productName = $task->product_name ?: ($task->project?->product_name ?: ($isOther ? 'Other Tasks' : 'General Task'));
+                                            $leadCode = $task->lead_id ? 'LD-' . str_pad($task->lead_id, 4, '0', STR_PAD_LEFT) : 'N/A';
+                                            $assigneeName = $task->assignedUser?->name ?: 'Unassigned';
+                                            $taskDateFormatted = optional($task->task_date)->format('d M Y') ?: 'N/A';
+                                            $attCount = is_array($task->attachments) ? count($task->attachments) : 0;
+                                            $canEditStatus = $canManageKanban && ($isAdminLike || $task->assigned_to === auth()->id() || $task->created_by === auth()->id());
+                                            $singleTaskPayload = [[
+                                                'id' => $task->id,
+                                                'sno' => 1,
+                                                'lead_id' => $leadCode,
+                                                'lead_company' => $leadCompany,
+                                                'product_name' => $productName,
+                                                'task_description' => $task->task_description,
+                                                'attachments' => $task->attachment_list,
+                                                'status' => $statusKey,
+                                                'task_type' => $task->task_type ?? 'daily',
+                                                'can_delete' => auth()->user()?->hasAdminLikeRole() || auth()->user()?->can('tasks.delete') || $task->created_by === auth()->id(),
+                                                'delete_url' => route('projects.tasks.destroy', $task->id),
+                                            ]];
+                                        @endphp
+                                        <div class="pts-kanban-card"
+                                             data-kanban-card
+                                             data-task-id="{{ $task->id }}"
+                                             data-status="{{ $statusKey }}"
+                                             data-update-url="{{ route('projects.tasks.update-status', $task->id) }}"
+                                             @if($canEditStatus) draggable="true" @endif>
+                                            <div class="pts-kanban-card-top">
+                                                <div>
+                                                    <div class="pts-kanban-company">{{ $leadCompany }}</div>
+                                                    <div class="pts-meta" style="margin-top:2px;">{{ $leadCode }}</div>
+                                                </div>
+                                                <div style="display:flex; align-items:center; gap:4px; flex-wrap:wrap; justify-content:flex-end;">
+                                                    @if(($task->task_type ?? '') === 'support')
+                                                        <span class="pts-badge" style="background:#fef3c7; color:#b45309; border:1px solid #fde68a; font-size:10px; padding:2px 7px;">Support</span>
+                                                    @endif
+                                                    @if($attCount > 0)
+                                                        <span class="pts-badge" style="background:#eff6ff; color:#1d4ed8; border:1px solid #bfdbfe; font-size:10px; padding:2px 7px;" title="{{ $attCount }} attachment(s)">📎 {{ $attCount }}</span>
+                                                    @endif
+                                                </div>
+                                            </div>
+
+                                            <div class="pts-kanban-product">
+                                                <span>{{ $productName }}</span>
+                                            </div>
+
+                                            <div class="pts-kanban-desc" title="{{ $task->task_description }}">{{ $task->task_description }}</div>
+
+                                            <div class="pts-kanban-card-foot">
+                                                <div class="pts-kanban-assignee">
+                                                    <div class="pts-kanban-avatar">{{ strtoupper(substr($assigneeName, 0, 2)) }}</div>
+                                                    <div style="min-width:0;">
+                                                        <div style="font-size:11.5px; font-weight:800; color:#0f172a; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">{{ $assigneeName }}</div>
+                                                        <div style="font-size:10.5px; color:#64748b;">{{ $taskDateFormatted }}</div>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    @empty
+                                        <div class="pts-kanban-empty">No {{ strtolower($statusLabel) }} tasks</div>
+                                    @endforelse
+                                </div>
+                            </div>
+                        @endforeach
+
+                        @if($canManageKanban)
+                            <div class="pts-kanban-add-col" id="ptsKanbanAddCol">
+                                <button type="button" class="pts-kanban-add-trigger" id="ptsKanbanAddTrigger">
+                                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>
+                                    <span>Add Status</span>
+                                </button>
+                                <form class="pts-kanban-add-form" id="ptsKanbanAddForm" data-store-url="{{ route('projects.tasks.statuses.store') }}">
+                                    <div style="font-size:13px; font-weight:900; color:#0f172a;">New Kanban Status</div>
+                                    <div>
+                                        <label class="pts-label" for="ptsNewStatusName" style="margin-bottom:5px;">Status Name</label>
+                                        <input type="text" id="ptsNewStatusName" class="pts-input" placeholder="e.g. Testing, On Hold" maxlength="60" required style="min-height:38px; padding:8px 10px;">
+                                    </div>
+                                    <div>
+                                        <div class="pts-label" style="margin-bottom:6px;">Select Color</div>
+                                        <div class="pts-color-swatches" id="ptsNewStatusSwatches">
+                                            @foreach($zohoPalette as $idx => $hex)
+                                                <button type="button"
+                                                        class="pts-color-swatch {{ $idx === 3 ? 'is-selected' : '' }}"
+                                                        data-new-color="{{ $hex }}"
+                                                        style="background:{{ $hex }};"
+                                                        title="{{ $hex }}"></button>
+                                            @endforeach
+                                        </div>
+                                        <div class="pts-color-custom-row">
+                                            <span>Custom Hex</span>
+                                            <input type="color" id="ptsNewStatusColor" class="pts-color-native" value="#7c3aed">
+                                        </div>
+                                    </div>
+                                    <div style="display:flex; align-items:center; gap:8px; justify-content:flex-end; margin-top:4px;">
+                                        <button type="button" class="pts-reset-btn" id="ptsKanbanAddCancel" style="min-height:36px; padding:6px 12px; font-size:12px;">Cancel</button>
+                                        <button type="submit" class="pts-btn pts-btn-primary" id="ptsKanbanAddSubmit" style="padding:7px 14px; font-size:12px;">Add Status</button>
+                                    </div>
+                                </form>
+                            </div>
+                        @endif
+                    </div>
+
+                    <div id="ptsKanbanToast" class="pts-kanban-toast" role="status" aria-live="polite"></div>
 
                     @if($groupedTasks->hasPages())
                         @include('partials.table-pagination', ['paginator' => $groupedTasks])
@@ -1450,6 +1665,562 @@ document.addEventListener('DOMContentLoaded', function () {
     const urlParams = new URLSearchParams(window.location.search);
     if (urlParams.get('open_support_task') === '1' || @json(session('open_support_task') ? true : false)) {
         setTimeout(openSupportTaskModal, 300);
+    }
+
+    // ─────────────────────────────────────────────────────────────
+    //  Table / Kanban View Toggle & Kanban Status Interactions
+    // ─────────────────────────────────────────────────────────────
+    const viewButtons = document.querySelectorAll('[data-pts-view-btn]');
+    const tableViewEl = document.getElementById('ptsTableView');
+    const kanbanViewEl = document.getElementById('ptsKanbanView');
+    const kanbanToastEl = document.getElementById('ptsKanbanToast');
+    let kanbanToastTimer = null;
+
+    function showKanbanToast(message, type = 'success') {
+        if (!kanbanToastEl) return;
+        kanbanToastEl.textContent = message;
+        kanbanToastEl.className = `pts-kanban-toast is-visible is-${type}`;
+        if (kanbanToastTimer) clearTimeout(kanbanToastTimer);
+        kanbanToastTimer = setTimeout(() => {
+            kanbanToastEl.classList.remove('is-visible');
+        }, 2600);
+    }
+
+    function switchTasksView(view) {
+        viewButtons.forEach(btn => {
+            const isActive = btn.getAttribute('data-pts-view-btn') === view;
+            btn.classList.toggle('is-active', isActive);
+            btn.setAttribute('aria-pressed', isActive ? 'true' : 'false');
+        });
+        if (tableViewEl) {
+            tableViewEl.style.display = view === 'table' ? '' : 'none';
+        }
+        if (kanbanViewEl) {
+            kanbanViewEl.classList.toggle('is-active', view === 'kanban');
+        }
+    }
+
+    viewButtons.forEach(btn => {
+        btn.addEventListener('click', function () {
+            const targetView = this.getAttribute('data-pts-view-btn') || 'table';
+            switchTasksView(targetView);
+        });
+    });
+
+    const csrfToken = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || @json(csrf_token());
+    const zohoPalette = ['#ea580c', '#2563eb', '#16a34a', '#7c3aed', '#db2777', '#0891b2', '#d97706', '#dc2626', '#4f46e5', '#475569'];
+
+    function refreshKanbanColumnMeta() {
+        document.querySelectorAll('[data-kanban-col]').forEach(col => {
+            const titleText = col.querySelector('.pts-kanban-col-title span:last-child')?.textContent?.trim() || 'tasks';
+            const dropzone = col.querySelector('[data-kanban-dropzone]');
+            const countEl = col.querySelector('[data-kanban-count]');
+            if (!dropzone) return;
+
+            const cards = dropzone.querySelectorAll('[data-kanban-card]');
+            if (countEl) countEl.textContent = String(cards.length);
+
+            const existingEmpty = dropzone.querySelector('.pts-kanban-empty');
+            if (cards.length === 0) {
+                if (!existingEmpty) {
+                    const emptyDiv = document.createElement('div');
+                    emptyDiv.className = 'pts-kanban-empty';
+                    emptyDiv.textContent = `No ${titleText.toLowerCase()} tasks`;
+                    dropzone.appendChild(emptyDiv);
+                }
+            } else if (existingEmpty) {
+                existingEmpty.remove();
+            }
+        });
+    }
+
+    async function updateKanbanTaskStatus(card, newStatus) {
+        if (!card) return;
+        const oldStatus = card.getAttribute('data-status');
+        if (!newStatus || oldStatus === newStatus) return;
+
+        const updateUrl = card.getAttribute('data-update-url');
+        const targetDropzone = document.querySelector(`[data-kanban-dropzone="${newStatus}"]`);
+        const oldDropzone = document.querySelector(`[data-kanban-dropzone="${oldStatus}"]`);
+        const selectEl = card.querySelector('.pts-kanban-status-select');
+
+        if (!updateUrl || !targetDropzone) return;
+
+        // Optimistically move card
+        targetDropzone.prepend(card);
+        card.setAttribute('data-status', newStatus);
+        if (selectEl) {
+            selectEl.value = newStatus;
+            selectEl.classList.remove('pending', 'in_progress', 'completed');
+            if (['pending', 'in_progress', 'completed'].includes(newStatus)) {
+                selectEl.classList.add(newStatus);
+            }
+        }
+        refreshKanbanColumnMeta();
+
+        try {
+            const res = await fetch(updateUrl, {
+                method: 'PATCH',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'Accept': 'application/json',
+                    'X-CSRF-TOKEN': csrfToken
+                },
+                body: JSON.stringify({ status: newStatus })
+            });
+
+            if (!res.ok) {
+                throw new Error('Failed to update task status');
+            }
+            showKanbanToast('Task status updated', 'success');
+        } catch (err) {
+            if (oldDropzone) {
+                oldDropzone.prepend(card);
+            }
+            card.setAttribute('data-status', oldStatus);
+            if (selectEl) {
+                selectEl.value = oldStatus;
+                selectEl.classList.remove('pending', 'in_progress', 'completed');
+                if (['pending', 'in_progress', 'completed'].includes(oldStatus)) {
+                    selectEl.classList.add(oldStatus);
+                }
+            }
+            refreshKanbanColumnMeta();
+            showKanbanToast('Could not update status', 'error');
+        }
+    }
+
+    let draggedKanbanCard = null;
+    function bindKanbanCardEvents(card) {
+        if (!card || card.dataset.kanbanBound === '1') return;
+        card.dataset.kanbanBound = '1';
+
+        const select = card.querySelector('.pts-kanban-status-select');
+        if (select) {
+            select.addEventListener('change', function () {
+                updateKanbanTaskStatus(card, this.value);
+            });
+        }
+
+        if (card.getAttribute('draggable') === 'true') {
+            card.addEventListener('dragstart', function (e) {
+                draggedKanbanCard = this;
+                this.classList.add('is-dragging');
+                if (e.dataTransfer) {
+                    e.dataTransfer.effectAllowed = 'move';
+                    e.dataTransfer.setData('text/plain', this.getAttribute('data-task-id') || '');
+                }
+            });
+            card.addEventListener('dragend', function () {
+                this.classList.remove('is-dragging');
+                draggedKanbanCard = null;
+                document.querySelectorAll('[data-kanban-dropzone]').forEach(dz => dz.classList.remove('is-drag-over'));
+            });
+        }
+    }
+
+    function bindKanbanDropzoneEvents(dropzone) {
+        if (!dropzone || dropzone.dataset.dzBound === '1') return;
+        dropzone.dataset.dzBound = '1';
+
+        dropzone.addEventListener('dragover', function (e) {
+            if (!draggedKanbanCard) return;
+            e.preventDefault();
+            if (e.dataTransfer) e.dataTransfer.dropEffect = 'move';
+            this.classList.add('is-drag-over');
+        });
+        dropzone.addEventListener('dragleave', function () {
+            this.classList.remove('is-drag-over');
+        });
+        dropzone.addEventListener('drop', function (e) {
+            if (!draggedKanbanCard) return;
+            e.preventDefault();
+            this.classList.remove('is-drag-over');
+            const newStatus = this.getAttribute('data-kanban-dropzone');
+            updateKanbanTaskStatus(draggedKanbanCard, newStatus);
+        });
+    }
+
+    function closeAllColorPopovers(except = null) {
+        document.querySelectorAll('[data-color-popover].is-open').forEach(pop => {
+            if (pop !== except) pop.classList.remove('is-open');
+        });
+    }
+
+    async function saveColumnColor(col, newColor) {
+        const statusUrl = col.getAttribute('data-status-url');
+        if (!statusUrl || !newColor) return;
+
+        const prevColor = col.style.getPropertyValue('--col-color') || '#ea580c';
+        col.style.setProperty('--col-color', newColor);
+
+        col.querySelectorAll('[data-pick-color]').forEach(sw => {
+            sw.classList.toggle('is-selected', sw.getAttribute('data-pick-color').toLowerCase() === newColor.toLowerCase());
+        });
+        const nativeInput = col.querySelector('[data-custom-color]');
+        if (nativeInput) nativeInput.value = newColor;
+
+        try {
+            const res = await fetch(statusUrl, {
+                method: 'PATCH',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'Accept': 'application/json',
+                    'X-CSRF-TOKEN': csrfToken
+                },
+                body: JSON.stringify({ color: newColor })
+            });
+            if (!res.ok) throw new Error('Failed');
+            showKanbanToast('Column color updated', 'success');
+        } catch (e) {
+            col.style.setProperty('--col-color', prevColor);
+            showKanbanToast('Could not update color', 'error');
+        }
+    }
+
+    let draggedKanbanCol = null;
+
+    function refreshKanbanMoveButtons() {
+        const cols = Array.from(document.querySelectorAll('#ptsKanbanView [data-kanban-col]'));
+        cols.forEach((col, idx) => {
+            const leftBtn = col.querySelector('[data-move-col="left"]');
+            const rightBtn = col.querySelector('[data-move-col="right"]');
+            if (leftBtn) leftBtn.disabled = idx === 0;
+            if (rightBtn) rightBtn.disabled = idx === cols.length - 1;
+        });
+    }
+
+    function syncCardStatusDropdownOrder() {
+        const cols = Array.from(document.querySelectorAll('#ptsKanbanView [data-kanban-col]'));
+        const orderedMeta = cols.map(c => ({
+            slug: c.getAttribute('data-kanban-col'),
+            name: c.querySelector('.pts-kanban-col-title span:last-child')?.textContent?.trim() || ''
+        }));
+
+        document.querySelectorAll('.pts-kanban-status-select').forEach(sel => {
+            const currentVal = sel.value;
+            sel.innerHTML = '';
+            orderedMeta.forEach(item => {
+                const opt = document.createElement('option');
+                opt.value = item.slug;
+                opt.textContent = item.name;
+                if (item.slug === currentVal) opt.selected = true;
+                sel.appendChild(opt);
+            });
+        });
+    }
+
+    async function persistKanbanColumnOrder() {
+        refreshKanbanMoveButtons();
+        syncCardStatusDropdownOrder();
+
+        const reorderUrl = kanbanViewEl?.getAttribute('data-reorder-url');
+        if (!reorderUrl) return;
+
+        const orderIds = Array.from(document.querySelectorAll('#ptsKanbanView [data-kanban-col]'))
+            .map(c => parseInt(c.getAttribute('data-status-id'), 10))
+            .filter(id => !Number.isNaN(id));
+
+        try {
+            const res = await fetch(reorderUrl, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'Accept': 'application/json',
+                    'X-CSRF-TOKEN': csrfToken
+                },
+                body: JSON.stringify({ order: orderIds })
+            });
+            if (!res.ok) throw new Error('Failed');
+            showKanbanToast('Status sequence updated', 'success');
+        } catch (e) {
+            showKanbanToast('Could not save status sequence', 'error');
+        }
+    }
+
+    function bindKanbanColumnControls(col) {
+        if (!col || col.dataset.colBound === '1') return;
+        col.dataset.colBound = '1';
+
+        const colHead = col.querySelector('.pts-kanban-col-head');
+        if (colHead && colHead.getAttribute('draggable') === 'true') {
+            colHead.addEventListener('dragstart', function (e) {
+                if (e.target.closest('button, input, [data-color-popover]')) {
+                    e.preventDefault();
+                    return;
+                }
+                draggedKanbanCol = col;
+                col.classList.add('is-col-dragging');
+                if (e.dataTransfer) {
+                    e.dataTransfer.effectAllowed = 'move';
+                    e.dataTransfer.setData('text/plain', 'col:' + (col.getAttribute('data-status-id') || ''));
+                }
+            });
+            colHead.addEventListener('dragend', function () {
+                col.classList.remove('is-col-dragging');
+                draggedKanbanCol = null;
+                document.querySelectorAll('[data-kanban-col]').forEach(c => c.classList.remove('is-col-drag-over'));
+            });
+        }
+
+        col.addEventListener('dragover', function (e) {
+            if (!draggedKanbanCol || draggedKanbanCol === col) return;
+            e.preventDefault();
+            if (e.dataTransfer) e.dataTransfer.dropEffect = 'move';
+            col.classList.add('is-col-drag-over');
+        });
+        col.addEventListener('dragleave', function (e) {
+            if (!col.contains(e.relatedTarget)) {
+                col.classList.remove('is-col-drag-over');
+            }
+        });
+        col.addEventListener('drop', function (e) {
+            if (!draggedKanbanCol || draggedKanbanCol === col) return;
+            e.preventDefault();
+            col.classList.remove('is-col-drag-over');
+            if (!kanbanViewEl) return;
+
+            const cols = Array.from(kanbanViewEl.querySelectorAll('[data-kanban-col]'));
+            const fromIdx = cols.indexOf(draggedKanbanCol);
+            const toIdx = cols.indexOf(col);
+            if (fromIdx < 0 || toIdx < 0) return;
+
+            if (fromIdx < toIdx) {
+                col.after(draggedKanbanCol);
+            } else {
+                col.before(draggedKanbanCol);
+            }
+            persistKanbanColumnOrder();
+        });
+
+        col.querySelectorAll('[data-move-col]').forEach(moveBtn => {
+            moveBtn.addEventListener('click', function () {
+                const dir = this.getAttribute('data-move-col');
+                if (dir === 'left') {
+                    const prev = col.previousElementSibling;
+                    if (prev && prev.hasAttribute('data-kanban-col')) {
+                        prev.before(col);
+                        persistKanbanColumnOrder();
+                    }
+                } else if (dir === 'right') {
+                    const next = col.nextElementSibling;
+                    if (next && next.hasAttribute('data-kanban-col')) {
+                        next.after(col);
+                        persistKanbanColumnOrder();
+                    }
+                }
+            });
+        });
+
+        const colorBtn = col.querySelector('[data-open-color-popover]');
+        const popover = col.querySelector('[data-color-popover]');
+        if (colorBtn && popover) {
+            colorBtn.addEventListener('click', function (e) {
+                e.stopPropagation();
+                const willOpen = !popover.classList.contains('is-open');
+                closeAllColorPopovers(popover);
+                popover.classList.toggle('is-open', willOpen);
+            });
+            popover.addEventListener('click', e => e.stopPropagation());
+        }
+
+        col.querySelectorAll('[data-pick-color]').forEach(sw => {
+            sw.addEventListener('click', function () {
+                const picked = this.getAttribute('data-pick-color');
+                saveColumnColor(col, picked);
+                if (popover) popover.classList.remove('is-open');
+            });
+        });
+
+        const nativeInput = col.querySelector('[data-custom-color]');
+        if (nativeInput) {
+            nativeInput.addEventListener('change', function () {
+                saveColumnColor(col, this.value);
+            });
+        }
+
+        const delBtn = col.querySelector('[data-delete-kanban-status]');
+        if (delBtn) {
+            delBtn.addEventListener('click', async function () {
+                const statusName = col.querySelector('.pts-kanban-col-title span:last-child')?.textContent?.trim() || 'this status';
+                if (!confirm(`Delete "${statusName}"? Tasks in this column will move to Pending.`)) return;
+
+                const deleteUrl = col.getAttribute('data-delete-url');
+                const statusSlug = col.getAttribute('data-kanban-col');
+                try {
+                    const res = await fetch(deleteUrl, {
+                        method: 'DELETE',
+                        headers: {
+                            'Accept': 'application/json',
+                            'X-CSRF-TOKEN': csrfToken
+                        }
+                    });
+                    if (!res.ok) throw new Error('Failed');
+
+                    const pendingDropzone = document.querySelector('[data-kanban-dropzone="pending"]');
+                    if (pendingDropzone) {
+                        col.querySelectorAll('[data-kanban-card]').forEach(card => {
+                            card.setAttribute('data-status', 'pending');
+                            const sel = card.querySelector('.pts-kanban-status-select');
+                            if (sel) {
+                                sel.value = 'pending';
+                                sel.classList.remove('in_progress', 'completed');
+                                sel.classList.add('pending');
+                            }
+                            pendingDropzone.appendChild(card);
+                        });
+                    }
+                    document.querySelectorAll(`.pts-kanban-status-select option[value="${statusSlug}"]`).forEach(opt => opt.remove());
+                    col.remove();
+                    refreshKanbanColumnMeta();
+                    refreshKanbanMoveButtons();
+                    showKanbanToast('Status removed', 'success');
+                } catch (err) {
+                    showKanbanToast('Could not delete status', 'error');
+                }
+            });
+        }
+
+        const dz = col.querySelector('[data-kanban-dropzone]');
+        if (dz) bindKanbanDropzoneEvents(dz);
+    }
+
+    document.addEventListener('click', () => closeAllColorPopovers());
+    document.querySelectorAll('[data-kanban-card]').forEach(bindKanbanCardEvents);
+    document.querySelectorAll('[data-kanban-col]').forEach(bindKanbanColumnControls);
+    refreshKanbanMoveButtons();
+
+    // Add Status Inline Form (Zoho Projects style)
+    const addTriggerBtn = document.getElementById('ptsKanbanAddTrigger');
+    const addFormEl = document.getElementById('ptsKanbanAddForm');
+    const addCancelBtn = document.getElementById('ptsKanbanAddCancel');
+    const newNameInput = document.getElementById('ptsNewStatusName');
+    const newColorInput = document.getElementById('ptsNewStatusColor');
+    const newSwatches = document.querySelectorAll('[data-new-color]');
+    const addColEl = document.getElementById('ptsKanbanAddCol');
+
+    newSwatches.forEach(sw => {
+        sw.addEventListener('click', function () {
+            const c = this.getAttribute('data-new-color');
+            if (newColorInput) newColorInput.value = c;
+            newSwatches.forEach(s => s.classList.toggle('is-selected', s === this));
+        });
+    });
+    if (newColorInput) {
+        newColorInput.addEventListener('input', function () {
+            newSwatches.forEach(s => s.classList.toggle('is-selected', s.getAttribute('data-new-color').toLowerCase() === this.value.toLowerCase()));
+        });
+    }
+
+    function toggleAddStatusForm(open) {
+        if (!addTriggerBtn || !addFormEl) return;
+        addTriggerBtn.style.display = open ? 'none' : 'flex';
+        addFormEl.classList.toggle('is-open', open);
+        if (open && newNameInput) {
+            newNameInput.value = '';
+            setTimeout(() => newNameInput.focus(), 50);
+        }
+    }
+
+    if (addTriggerBtn) addTriggerBtn.addEventListener('click', () => toggleAddStatusForm(true));
+    if (addCancelBtn) addCancelBtn.addEventListener('click', () => toggleAddStatusForm(false));
+
+    if (addFormEl) {
+        addFormEl.addEventListener('submit', async function (e) {
+            e.preventDefault();
+            const name = (newNameInput?.value || '').trim();
+            const color = newColorInput?.value || '#7c3aed';
+            if (!name) return;
+
+            const submitBtn = document.getElementById('ptsKanbanAddSubmit');
+            if (submitBtn) submitBtn.disabled = true;
+
+            try {
+                const res = await fetch(this.getAttribute('data-store-url'), {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'Accept': 'application/json',
+                        'X-CSRF-TOKEN': csrfToken
+                    },
+                    body: JSON.stringify({ name, color })
+                });
+                const data = await res.json();
+                if (!res.ok || !data.status) {
+                    throw new Error(data.message || 'Failed to add status');
+                }
+
+                const st = data.status;
+                const updateBase = @json(url('/projects/tasks/statuses'));
+                const swatchesHtml = zohoPalette.map(hex =>
+                    `<button type="button" class="pts-color-swatch ${st.color.toLowerCase() === hex ? 'is-selected' : ''}" data-pick-color="${hex}" style="background:${hex};" title="${hex}"></button>`
+                ).join('');
+
+                const newCol = document.createElement('div');
+                newCol.className = 'pts-kanban-col';
+                newCol.setAttribute('data-kanban-col', st.slug);
+                newCol.setAttribute('data-status-id', st.id);
+                newCol.setAttribute('data-status-url', `${updateBase}/${st.id}`);
+                newCol.setAttribute('data-delete-url', `${updateBase}/${st.id}`);
+                newCol.style.setProperty('--col-color', st.color);
+                newCol.innerHTML = `
+                    <div class="pts-kanban-col-head" draggable="true" title="Drag column to reorder">
+                        <div class="pts-kanban-col-title">
+                            <span class="pts-kanban-col-grip" aria-hidden="true">
+                                <svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor"><circle cx="9" cy="5" r="2"></circle><circle cx="15" cy="5" r="2"></circle><circle cx="9" cy="12" r="2"></circle><circle cx="15" cy="12" r="2"></circle><circle cx="9" cy="19" r="2"></circle><circle cx="15" cy="19" r="2"></circle></svg>
+                            </span>
+                            <span class="pts-kanban-dot"></span>
+                            <span>${escapeHtml(st.name)}</span>
+                        </div>
+                        <div class="pts-kanban-col-actions">
+                            <span class="pts-kanban-col-count" data-kanban-count="${escapeHtml(st.slug)}">0</span>
+                            <button type="button" class="pts-kanban-color-btn" data-open-color-popover title="Change column color" aria-label="Change column color">
+                                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="13.5" cy="6.5" r=".5" fill="currentColor"></circle><circle cx="17.5" cy="10.5" r=".5" fill="currentColor"></circle><circle cx="8.5" cy="7.5" r=".5" fill="currentColor"></circle><circle cx="6.5" cy="12.5" r=".5" fill="currentColor"></circle><path d="M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10c.926 0 1.648-.746 1.648-1.688 0-.437-.18-.835-.437-1.125-.29-.289-.438-.652-.438-1.125a1.64 1.64 0 0 1 1.668-1.668h1.996c3.051 0 5.555-2.503 5.555-5.554C21.965 6.012 17.461 2 12 2z"></path></svg>
+                            </button>
+                            <button type="button" class="pts-kanban-del-btn" data-delete-kanban-status title="Delete status" aria-label="Delete status">
+                                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+                            </button>
+                        </div>
+                        <div class="pts-color-popover" data-color-popover>
+                            <div class="pts-color-popover-title">Column Color</div>
+                            <div class="pts-color-swatches">${swatchesHtml}</div>
+                            <div class="pts-color-custom-row">
+                                <span>Custom Color</span>
+                                <input type="color" class="pts-color-native" data-custom-color value="${escapeHtml(st.color)}">
+                            </div>
+                            <div class="pts-col-move-row">
+                                <button type="button" class="pts-col-move-btn" data-move-col="left" title="Move column left">← Left</button>
+                                <button type="button" class="pts-col-move-btn" data-move-col="right" title="Move column right">Right →</button>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="pts-kanban-col-body" data-kanban-dropzone="${escapeHtml(st.slug)}">
+                        <div class="pts-kanban-empty">No ${escapeHtml(st.name.toLowerCase())} tasks</div>
+                    </div>
+                `;
+
+                if (kanbanViewEl && addColEl) {
+                    kanbanViewEl.insertBefore(newCol, addColEl);
+                    bindKanbanColumnControls(newCol);
+                    refreshKanbanMoveButtons();
+                }
+
+                // Append new status option to all card dropdowns
+                document.querySelectorAll('.pts-kanban-status-select').forEach(sel => {
+                    const opt = document.createElement('option');
+                    opt.value = st.slug;
+                    opt.textContent = st.name;
+                    sel.appendChild(opt);
+                });
+
+                toggleAddStatusForm(false);
+                showKanbanToast(`Status "${st.name}" added`, 'success');
+            } catch (err) {
+                showKanbanToast(err.message || 'Could not add status', 'error');
+            } finally {
+                if (submitBtn) submitBtn.disabled = false;
+            }
+        });
     }
 });
 </script>
