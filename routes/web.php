@@ -698,6 +698,18 @@ Route::middleware(['auth'])->group(function () {
         Route::patch('/projects/tasks/{task}/status', [ProductionTaskController::class, 'updateStatus'])
             ->middleware('can:tasks.edit')
             ->name('projects.tasks.update-status');
+        Route::post('/projects/tasks/statuses', [ProductionTaskController::class, 'storeStatus'])
+            ->middleware('can:tasks.edit')
+            ->name('projects.tasks.statuses.store');
+        Route::post('/projects/tasks/statuses/reorder', [ProductionTaskController::class, 'reorderStatuses'])
+            ->middleware('can:tasks.edit')
+            ->name('projects.tasks.statuses.reorder');
+        Route::patch('/projects/tasks/statuses/{taskStatus}', [ProductionTaskController::class, 'updateKanbanStatus'])
+            ->middleware('can:tasks.edit')
+            ->name('projects.tasks.statuses.update');
+        Route::delete('/projects/tasks/statuses/{taskStatus}', [ProductionTaskController::class, 'destroyStatus'])
+            ->middleware('can:tasks.edit')
+            ->name('projects.tasks.statuses.destroy');
         Route::delete('/projects/tasks/{task}', [ProductionTaskController::class, 'destroy'])
             ->middleware('can:tasks.delete')
             ->name('projects.tasks.destroy');
@@ -733,6 +745,10 @@ Route::middleware(['auth'])->group(function () {
             ->name('projects.move-to-testing');
         Route::post('/projects-details/{productionInitiation}/bugs', [ProjectController::class, 'storeBug'])
             ->name('projects.bugs.store');
+        Route::post('/projects-details/{productionInitiation}/documents', [ProjectController::class, 'storeDocument'])
+            ->name('projects.documents.store');
+        Route::delete('/projects-details/{productionInitiation}/documents/{document}', [ProjectController::class, 'destroyDocument'])
+            ->name('projects.documents.destroy');
         Route::get('/testing-details/{productionInitiation}', [ProjectController::class, 'testingDetails'])
             ->name('projects.testing-details');
         Route::get('/testing-details/{productionInitiation}/summary-report', [ProjectController::class, 'testingSummaryReport'])
@@ -801,11 +817,12 @@ Route::middleware(['auth'])->group(function () {
 });
 
     Route::get('/companies', [CompanyController::class, 'index'])->middleware('can:companies.view')->name('companies.index');
-    Route::get('/companies/create', [CompanyController::class, 'create'])->middleware('can:companies.manage')->name('companies.create');
-    Route::post('/companies', [CompanyController::class, 'store'])->middleware('can:companies.manage')->name('companies.store');
+    Route::get('/companies/create', [CompanyController::class, 'create'])->middleware('can:companies.create')->name('companies.create');
+    Route::post('/companies', [CompanyController::class, 'store'])->middleware('can:companies.create')->name('companies.store');
     Route::get('/companies/{company}', [CompanyController::class, 'show'])->middleware('can:companies.view')->name('companies.show');
     Route::get('/companies/{company}/edit', [CompanyController::class, 'edit'])->middleware('can:companies.manage')->name('companies.edit');
     Route::put('/companies/{company}', [CompanyController::class, 'update'])->middleware('can:companies.manage')->name('companies.update');
+    Route::post('/companies/{company}/extend-trial', [CompanyController::class, 'extendTrial'])->middleware('can:companies.view')->name('companies.extend-trial');
     Route::delete('/companies/{company}', [CompanyController::class, 'destroy'])->middleware('can:companies.manage')->name('companies.destroy');
     Route::get('/hrms/dashboard', [App\Http\Controllers\HRMS\DashboardController::class, 'index'])->name('hrms.dashboard');
     Route::get('/hrms/calendar', [\App\Http\Controllers\HRMS\HrmsCalendarController::class, 'index'])->name('hrms.calendar.index');

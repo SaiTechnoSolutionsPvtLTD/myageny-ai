@@ -25,6 +25,22 @@
 .cform-input:focus, .cform-select:focus, .cform-textarea:focus { border-color:#fe5f04; box-shadow:0 0 0 3px rgba(254,95,4,.1); }
 .cform-error { font-size:12px; color:#dc2626; }
 .cform-foot { padding:18px 22px; border-top:1px solid #f0eef2; display:flex; justify-content:flex-end; gap:10px; }
+.module-select-grid { display:grid; grid-template-columns:repeat(auto-fit, minmax(260px, 1fr)); gap:12px; }
+.module-select-card { display:flex; align-items:flex-start; gap:12px; padding:14px; border:1.5px solid #e1dee3; border-radius:12px; background:#fff; cursor:pointer; transition:all .2s ease; position:relative; }
+.module-select-card:hover { border-color:#fe5f04; background:#fffbf8; }
+.module-select-card.selected { border-color:#fe5f04; background:#fff8f4; box-shadow:0 0 0 1px #fe5f04; }
+.module-checkbox { width:18px; height:18px; accent-color:#fe5f04; margin-top:3px; flex-shrink:0; cursor:pointer; }
+.module-select-icon { width:38px; height:38px; border-radius:10px; display:inline-flex; align-items:center; justify-content:center; font-size:18px; flex-shrink:0; }
+.module-select-icon--crm { background:#e0f2fe; color:#0284c7; }
+.module-select-icon--hrms { background:#dcfce7; color:#16a34a; }
+.module-select-icon--projects { background:#fef3c7; color:#d97706; }
+.module-select-icon--accounts { background:#ede9fe; color:#7c3aed; }
+.module-select-icon--cst { background:#fce7f3; color:#db2777; }
+.module-select-info { display:flex; flex-direction:column; gap:2px; flex:1; min-width:0; }
+.module-select-title { font-size:14px; font-weight:700; color:#121212; }
+.module-select-desc { font-size:12px; color:#6b7280; line-height:1.4; }
+.module-quick-btn { background:#f4f5f7; border:1px solid #e1dee3; color:#444; padding:5px 12px; border-radius:7px; font-size:12px; font-weight:600; cursor:pointer; transition:all .15s ease; font-family:inherit; }
+.module-quick-btn:hover { background:#e5e7eb; color:#121212; }
 @media (max-width: 768px) {
     .cform-topbar { height:auto; padding:16px 20px; flex-direction:column; align-items:flex-start; gap:10px; }
     .cform-body { padding:16px 20px 24px; }
@@ -79,8 +95,18 @@
                     </div>
 
                     <div class="cform-group">
+                        <label class="cform-label">Plan Type</label>
+                        <select name="plan_type" id="plan_type_select" class="cform-select" required>
+                            <option value="trial" @selected(old('plan_type', 'trial') === 'trial')>Trial Version (7 Days)</option>
+                            <option value="production" @selected(old('plan_type') === 'production')>Production</option>
+                        </select>
+                        @error('plan_type')<div class="cform-error">{{ $message }}</div>@enderror
+                        <div id="plan_help_text" style="font-size:12px; margin-top:4px; color:#666;"></div>
+                    </div>
+
+                    <div class="cform-group">
                         <label class="cform-label">Expiry Date</label>
-                        <input type="date" name="expiry_date" id="expiry_date_input" class="cform-input" value="{{ old('expiry_date') }}" required>
+                        <input type="date" name="expiry_date" id="expiry_date_input" class="cform-input" value="{{ old('expiry_date', now()->addDays(7)->format('Y-m-d')) }}" required>
                         @error('expiry_date')<div class="cform-error">{{ $message }}</div>@enderror
                     </div>
 
@@ -141,28 +167,73 @@
                     </div>
 
                     <div class="cform-group full" style="margin-top:12px; padding-top:16px; border-top:1px dashed #e1dee3;">
+                        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
+                            <div>
+                                <label class="cform-label" style="font-size:14px;color:#121212;margin-bottom:2px;">Company Modules</label>
+                                <div style="font-size:12px;color:#9e9e9e;">Select which modules should be enabled and accessible for this company.</div>
+                            </div>
+                            <div style="display:flex; gap:8px;">
+                                <button type="button" class="module-quick-btn" onclick="toggleAllModules(true)">Select All</button>
+                                <button type="button" class="module-quick-btn" onclick="toggleAllModules(false)">Deselect All</button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <input type="hidden" name="modules_submitted" value="1">
+
+                    <div class="cform-group full">
+                        <div class="module-select-grid">
+                            @php
+                                $selectedModules = old('enabled_modules', ['crm']);
+                                if (!is_array($selectedModules)) {
+                                    $selectedModules = [];
+                                }
+                            @endphp
+                            @foreach(\App\Models\Company::AVAILABLE_MODULES as $key => $module)
+                                @php
+                                    $isChecked = in_array($key, $selectedModules, true);
+                                @endphp
+                                <label class="module-select-card {{ $isChecked ? 'selected' : '' }}" id="module_card_{{ $key }}">
+                                    <input type="checkbox" name="enabled_modules[]" value="{{ $key }}"
+                                        class="module-checkbox"
+                                        {{ $isChecked ? 'checked' : '' }}
+                                        onchange="onModuleChange(this, '{{ $key }}')">
+                                    <div class="module-select-icon module-select-icon--{{ $key }}">
+                                        <i class="bi {{ $module['icon'] }}"></i>
+                                    </div>
+                                    <div class="module-select-info">
+                                        <div class="module-select-title">{{ $module['title'] }}</div>
+                                        <div class="module-select-desc">{{ $module['description'] }}</div>
+                                    </div>
+                                </label>
+                            @endforeach
+                        </div>
+                        @error('enabled_modules')<div class="cform-error" style="margin-top:6px;">{{ $message }}</div>@enderror
+                    </div>
+
+                    <div class="cform-group full" style="margin-top:12px; padding-top:16px; border-top:1px dashed #e1dee3;">
                         <label class="cform-label" style="font-size:14px;color:#121212;">Company Feature Settings</label>
                         <div style="font-size:12px;color:#9e9e9e;">Select which features/sections should be enabled and visible for this company.</div>
                     </div>
 
                     <div class="cform-group full" style="display:grid; grid-template-columns:repeat(2, minmax(0, 1fr)); gap:12px; background:#fafafa; padding:16px; border-radius:12px; border:1px solid #f0eef2;">
                         <label style="display:flex; align-items:center; gap:10px; cursor:pointer; font-size:13px; font-weight:600; color:#333;">
-                            <input type="checkbox" name="show_price_request" value="1" {{ old('show_price_request', 1) ? 'checked' : '' }} style="width:18px; height:18px; accent-color:#fe5f04;">
+                            <input type="checkbox" name="show_price_request" value="1" {{ old('show_price_request', 0) ? 'checked' : '' }} style="width:18px; height:18px; accent-color:#fe5f04;">
                             Price Request Option
                         </label>
 
                         <label style="display:flex; align-items:center; gap:10px; cursor:pointer; font-size:13px; font-weight:600; color:#333;">
-                            <input type="checkbox" name="show_production_update" value="1" {{ old('show_production_update', 1) ? 'checked' : '' }} style="width:18px; height:18px; accent-color:#fe5f04;">
+                            <input type="checkbox" name="show_production_update" value="1" {{ old('show_production_update', 0) ? 'checked' : '' }} style="width:18px; height:18px; accent-color:#fe5f04;">
                             Move to Production Option
                         </label>
 
                         <label style="display:flex; align-items:center; gap:10px; cursor:pointer; font-size:13px; font-weight:600; color:#333;">
-                            <input type="checkbox" name="show_approval_history" value="1" {{ old('show_approval_history', 1) ? 'checked' : '' }} style="width:18px; height:18px; accent-color:#fe5f04;">
+                            <input type="checkbox" name="show_approval_history" value="1" {{ old('show_approval_history', 0) ? 'checked' : '' }} style="width:18px; height:18px; accent-color:#fe5f04;">
                             Approval History
                         </label>
 
                         <label style="display:flex; align-items:center; gap:10px; cursor:pointer; font-size:13px; font-weight:600; color:#333;">
-                            <input type="checkbox" name="show_cst_updates" value="1" {{ old('show_cst_updates', 1) ? 'checked' : '' }} style="width:18px; height:18px; accent-color:#fe5f04;">
+                            <input type="checkbox" name="show_cst_updates" value="1" {{ old('show_cst_updates', 0) ? 'checked' : '' }} style="width:18px; height:18px; accent-color:#fe5f04;">
                             CST Updates
                         </label>
                     </div>
@@ -180,12 +251,69 @@
 
 @push('scripts')
 <script>
+function onModuleChange(checkbox, key) {
+    const card = document.getElementById('module_card_' + key);
+    if (!card) return;
+    if (checkbox.checked) {
+        card.classList.add('selected');
+    } else {
+        card.classList.remove('selected');
+    }
+}
+
+function toggleAllModules(select) {
+    document.querySelectorAll('.module-checkbox').forEach(cb => {
+        cb.checked = select;
+        const key = cb.value;
+        const card = document.getElementById('module_card_' + key);
+        if (card) {
+            if (select) {
+                card.classList.add('selected');
+            } else {
+                card.classList.remove('selected');
+            }
+        }
+    });
+}
+
 document.addEventListener('DOMContentLoaded', function () {
+    const planSelect = document.getElementById('plan_type_select');
+    const planHelp = document.getElementById('plan_help_text');
     const expiryInput = document.getElementById('expiry_date_input');
     const statusSelect = document.getElementById('company_status_select');
     const statusHelp = document.getElementById('status_help_text');
 
     if (!expiryInput || !statusSelect) return;
+
+    function getTrialExpiryDate() {
+        const d = new Date();
+        d.setDate(d.getDate() + 7);
+        return d.toISOString().split('T')[0];
+    }
+
+    function evaluatePlanType() {
+        if (!planSelect) return;
+
+        if (planSelect.value === 'trial') {
+            const trialDate = getTrialExpiryDate();
+            expiryInput.value = trialDate;
+            expiryInput.readOnly = true;
+            expiryInput.style.backgroundColor = '#f9fafb';
+            if (statusSelect.value !== 'active') {
+                statusSelect.value = 'active';
+            }
+            if (planHelp) {
+                planHelp.innerHTML = '<span style="color:#d97706; font-weight:600;">7-day Trial Period: expires on ' + trialDate + '. Can be extended manually later.</span>';
+            }
+        } else {
+            expiryInput.readOnly = false;
+            expiryInput.style.backgroundColor = '#fff';
+            if (planHelp) {
+                planHelp.innerHTML = '<span style="color:#666;">Production plan: set a custom expiry date.</span>';
+            }
+        }
+        evaluateDate();
+    }
 
     function evaluateDate() {
         if (!expiryInput.value) {
@@ -223,7 +351,12 @@ document.addEventListener('DOMContentLoaded', function () {
         evaluateDate();
     });
 
-    evaluateDate();
+    if (planSelect) {
+        planSelect.addEventListener('change', evaluatePlanType);
+        evaluatePlanType();
+    } else {
+        evaluateDate();
+    }
 });
 </script>
 @endpush

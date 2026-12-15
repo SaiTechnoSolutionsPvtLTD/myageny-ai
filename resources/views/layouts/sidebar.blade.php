@@ -1303,6 +1303,26 @@
                 </a>
                 @endcan
 
+                @can('companies.view')
+                <a href="{{ route('companies.index') }}" class="nav-item {{ request()->routeIs('companies.*') ? 'active' : '' }}">
+                    @if(request()->routeIs('companies.*'))
+                        <div class="active-indicator"></div>
+                    @endif
+                    <div class="nav-content">
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <path d="M3 21h18"></path>
+                            <path d="M5 21V7l8-4v18"></path>
+                            <path d="M19 21V11l-6-4"></path>
+                            <path d="M9 9v.01"></path>
+                            <path d="M9 12v.01"></path>
+                            <path d="M9 15v.01"></path>
+                            <path d="M9 18v.01"></path>
+                        </svg>
+                        <span>Companies</span>
+                    </div>
+                </a>
+                @endcan
+
                 @can('settings.menuview')
                 <a href="{{ url('/settings') }}" class="nav-item {{ request()->is('settings') || request()->is('settings/*') ? 'active' : '' }}">
                     @if(request()->is('settings') || request()->is('settings/*'))
