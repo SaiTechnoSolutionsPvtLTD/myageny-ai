@@ -13,6 +13,9 @@ use App\Models\User;
 use App\Services\DataVisibilityService;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
+use Illuminate\Pagination\LengthAwarePaginator;
+use Illuminate\Pagination\Paginator;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
@@ -44,39 +47,61 @@ class CompanyController extends Controller
         $monthStart = $now->copy()->startOfMonth()->toDateString();
         $monthEnd = $now->copy()->endOfMonth()->toDateString();
 
+        $mainCompanies = (clone $baseQuery)
+            ->with(['creator', 'superAdminUser'])
+            ->get()
+            ->each(fn (Company $company) => $company->setAttribute('is_go_only', false));
+
+        $goCompanies = $this->fetchGoOnlyCompanies($mainCompanies, $visibleCreatorIds);
+
+        $allCompanies = $mainCompanies
+            ->concat($goCompanies)
+            ->sortByDesc(fn (Company $company) => $company->created_at?->getTimestamp() ?? 0)
+            ->values();
+
         $stats = [
-            'total' => (clone $baseQuery)->count(),
-            'active' => (clone $baseQuery)->where('company_status', 'active')->count(),
-            'inactive' => (clone $baseQuery)->where('company_status', 'inactive')->count(),
-            'current_month_renewal' => (clone $baseQuery)
-                ->whereBetween('expiry_date', [$monthStart, $monthEnd])
+            'total' => $allCompanies->count(),
+            'active' => $allCompanies->where('company_status', 'active')->count(),
+            'inactive' => $allCompanies->where('company_status', 'inactive')->count(),
+            'current_month_renewal' => $allCompanies
+                ->filter(fn (Company $company) => $company->expiry_date
+                    && $company->expiry_date->toDateString() >= $monthStart
+                    && $company->expiry_date->toDateString() <= $monthEnd)
                 ->count(),
-            'trial' => (clone $baseQuery)->where('plan_type', 'trial')->count(),
+            'trial' => $allCompanies->filter(fn (Company $company) => $company->isTrial())->count(),
         ];
 
-        $companies = (clone $baseQuery)
-            ->with(['creator', 'superAdminUser'])
-            ->when($request->search, function ($query) use ($request) {
-                $search = $request->search;
+        $filteredCompanies = $allCompanies
+            ->when($request->search, function (Collection $collection) use ($request) {
+                $search = mb_strtolower(trim((string) $request->search));
 
-                $query->where(function ($subQuery) use ($search) {
-                    $subQuery->where('company_name', 'like', '%' . $search . '%')
-                        ->orWhere('email', 'like', '%' . $search . '%')
-                        ->orWhere('mobile_number', 'like', '%' . $search . '%');
+                return $collection->filter(function (Company $company) use ($search) {
+                    return str_contains(mb_strtolower((string) $company->company_name), $search)
+                        || str_contains(mb_strtolower((string) $company->email), $search)
+                        || str_contains(mb_strtolower((string) $company->mobile_number), $search);
                 });
             })
-            ->when($request->status, function ($query) use ($request) {
-                $query->where('company_status', $request->status);
+            ->when($request->status, fn (Collection $collection) => $collection->where('company_status', $request->status))
+            ->when($request->plan_type, fn (Collection $collection) => $collection->where('plan_type', $request->plan_type))
+            ->when($request->renewal === 'current_month', function (Collection $collection) use ($monthStart, $monthEnd) {
+                return $collection->filter(fn (Company $company) => $company->expiry_date
+                    && $company->expiry_date->toDateString() >= $monthStart
+                    && $company->expiry_date->toDateString() <= $monthEnd);
             })
-            ->when($request->plan_type, function ($query) use ($request) {
-                $query->where('plan_type', $request->plan_type);
-            })
-            ->when($request->renewal === 'current_month', function ($query) use ($monthStart, $monthEnd) {
-                $query->whereBetween('expiry_date', [$monthStart, $monthEnd]);
-            })
-            ->latest()
-            ->paginate(12)
-            ->withQueryString();
+            ->values();
+
+        $perPage = 12;
+        $currentPage = Paginator::resolveCurrentPage();
+        $companies = new LengthAwarePaginator(
+            $filteredCompanies->forPage($currentPage, $perPage)->values(),
+            $filteredCompanies->count(),
+            $perPage,
+            $currentPage,
+            [
+                'path' => $request->url(),
+                'query' => $request->query(),
+            ]
+        );
 
         $monthlyQuota = $this->monthlyCreationQuotaFor($user);
 
@@ -193,9 +218,25 @@ class CompanyController extends Controller
         return view('pages.company.show', compact('company'));
     }
 
+    public function showGo(int $goId)
+    {
+        $company = $this->findGoCompanyOrFail($goId);
+        $this->ensureGoCompanyAccess($company);
+
+        return view('pages.company.show', compact('company'));
+    }
+
     public function edit(Company $company)
     {
         $this->ensureMainSuperAdmin();
+
+        return view('pages.company.edit', compact('company'));
+    }
+
+    public function editGo(int $goId)
+    {
+        $this->ensureMainSuperAdmin();
+        $company = $this->findGoCompanyOrFail($goId);
 
         return view('pages.company.edit', compact('company'));
     }
@@ -205,6 +246,7 @@ class CompanyController extends Controller
         $this->ensureMainSuperAdmin();
 
         $data = $request->validated();
+        $previousEmail = $company->email;
 
         $wasExpired = $company->isExpired();
         $newExpiryDate = ! empty($data['expiry_date']) ? Carbon::parse($data['expiry_date']) : null;
@@ -228,11 +270,57 @@ class CompanyController extends Controller
             $company->activateCompanyAndUsers();
         }
 
-        $this->syncCompanyToGoDatabase($company, $company->creator?->name);
+        $this->syncCompanyToGoDatabase($company, $company->creator?->name, $previousEmail);
 
         return redirect()
             ->route('companies.show', $company)
             ->with('success', "Company <strong>{$company->company_name}</strong> updated successfully.");
+    }
+
+    public function updateGo(UpdateCompanyRequest $request, int $goId)
+    {
+        $this->ensureMainSuperAdmin();
+
+        $company = $this->findGoCompanyOrFail($goId);
+        $data = $request->validated();
+
+        $wasExpired = $company->isExpired();
+        $newExpiryDate = ! empty($data['expiry_date']) ? Carbon::parse($data['expiry_date']) : null;
+        $isNowExpired = $newExpiryDate ? $newExpiryDate->endOfDay()->isPast() : false;
+
+        if ($isNowExpired) {
+            $data['company_status'] = 'inactive';
+        } elseif ($wasExpired && ! $isNowExpired && $request->input('company_status') !== 'inactive') {
+            $data['company_status'] = 'active';
+        }
+
+        $goDb = DB::connection('go_myagenci');
+        $payload = [
+            'company_name' => $data['company_name'],
+            'email' => $data['email'],
+            'mobile_number' => $data['mobile_number'],
+            'address' => $data['address'],
+            'number_of_accounts' => $data['number_of_accounts'],
+            'expiry_date' => $data['expiry_date'],
+            'company_status' => $data['company_status'],
+            'facebook_client_id' => $data['facebook_client_id'],
+            'facebook_client_secret' => $data['facebook_client_secret'],
+            'show_price_request' => (bool) ($data['show_price_request'] ?? false),
+            'show_production_update' => (bool) ($data['show_production_update'] ?? false),
+            'show_approval_history' => (bool) ($data['show_approval_history'] ?? false),
+            'show_cst_updates' => (bool) ($data['show_cst_updates'] ?? false),
+            'updated_at' => now(),
+        ];
+
+        if (Schema::connection('go_myagenci')->hasColumn('companies', 'plan_type')) {
+            $payload['plan_type'] = $data['plan_type'];
+        }
+
+        $goDb->table('companies')->where('id', $goId)->update($payload);
+
+        return redirect()
+            ->route('companies.go.show', $goId)
+            ->with('success', "Company <strong>{$data['company_name']}</strong> updated successfully.");
     }
 
     public function destroy(Company $company)
@@ -240,7 +328,10 @@ class CompanyController extends Controller
         $this->ensureMainSuperAdmin();
 
         $companyName = $company->company_name;
+        $companyEmail = $company->email;
         $company->delete();
+
+        $this->softDeleteCompanyInGoDatabase($companyEmail);
 
         return redirect()
             ->route('companies.index')
@@ -407,9 +498,175 @@ class CompanyController extends Controller
     }
 
     /**
-     * Mirror newly created company details and the creator's name into the go_myagenci database.
+     * Fetch companies that exist only in go_myagenci (not already in the main database).
+     *
+     * @param  array<int, int>|null  $visibleCreatorIds
      */
-    private function syncCompanyToGoDatabase(Company $company, ?string $creatorName): void
+    private function fetchGoOnlyCompanies(Collection $mainCompanies, ?array $visibleCreatorIds): Collection
+    {
+        try {
+            if (! Schema::connection('go_myagenci')->hasTable('companies')) {
+                return collect();
+            }
+
+            $existingEmails = Company::withTrashed()
+                ->whereNotNull('email')
+                ->pluck('email')
+                ->merge($mainCompanies->pluck('email'))
+                ->filter()
+                ->map(fn ($email) => mb_strtolower(trim((string) $email)))
+                ->flip();
+
+            $visibleCreatorNames = null;
+            if ($visibleCreatorIds !== null) {
+                $visibleCreatorNames = User::whereIn('id', $visibleCreatorIds ?: [0])
+                    ->pluck('name')
+                    ->filter()
+                    ->map(fn ($name) => mb_strtolower(trim((string) $name)))
+                    ->flip();
+            }
+
+            $goQuery = DB::connection('go_myagenci')->table('companies');
+            if (Schema::connection('go_myagenci')->hasColumn('companies', 'deleted_at')) {
+                $goQuery->whereNull('deleted_at');
+            }
+            $rows = $goQuery->get();
+
+            return $rows
+                ->filter(function ($row) use ($existingEmails, $visibleCreatorNames) {
+                    $email = mb_strtolower(trim((string) ($row->email ?? '')));
+                    if ($email !== '' && $existingEmails->has($email)) {
+                        return false;
+                    }
+
+                    if ($visibleCreatorNames !== null) {
+                        $creatorName = mb_strtolower(trim((string) ($row->created_by_name ?? '')));
+                        if ($creatorName === '' || ! $visibleCreatorNames->has($creatorName)) {
+                            return false;
+                        }
+                    }
+
+                    return true;
+                })
+                ->map(fn ($row) => $this->hydrateGoCompany($row))
+                ->values();
+        } catch (\Throwable $e) {
+            Log::warning('Failed to fetch companies from go_myagenci database', [
+                'error' => $e->getMessage(),
+            ]);
+
+            return collect();
+        }
+    }
+
+    /**
+     * Hydrate an in-memory Company model from a go_myagenci.companies row.
+     */
+    private function hydrateGoCompany(object $row): Company
+    {
+        $company = new Company();
+        $company->forceFill([
+            'id' => $row->id ?? null,
+            'company_name' => $row->company_name ?? '',
+            'email' => $row->email ?? '',
+            'mobile_number' => $row->mobile_number ?? null,
+            'address' => $row->address ?? null,
+            'number_of_accounts' => (int) ($row->number_of_accounts ?? 0),
+            'expiry_date' => $row->expiry_date ?? null,
+            'company_status' => $row->company_status ?? 'active',
+            'plan_type' => $row->plan_type ?? 'production',
+            'facebook_client_id' => $row->facebook_client_id ?? null,
+            'facebook_client_secret' => $row->facebook_client_secret ?? null,
+            'show_price_request' => $row->show_price_request ?? true,
+            'show_production_update' => $row->show_production_update ?? true,
+            'show_approval_history' => $row->show_approval_history ?? true,
+            'show_cst_updates' => $row->show_cst_updates ?? true,
+            'created_at' => $row->created_at ?? null,
+            'updated_at' => $row->updated_at ?? null,
+        ]);
+        $company->setAttribute('is_go_only', true);
+        $company->setAttribute('go_creator_name', $row->created_by_name ?? null);
+        $company->setRelation('creator', null);
+        $company->setRelation('superAdminUser', null);
+
+        return $company;
+    }
+
+    private function findGoCompanyOrFail(int $goId): Company
+    {
+        $query = DB::connection('go_myagenci')
+            ->table('companies')
+            ->where('id', $goId);
+
+        if (Schema::connection('go_myagenci')->hasColumn('companies', 'deleted_at')) {
+            $query->whereNull('deleted_at');
+        }
+
+        $row = $query->first();
+
+        abort_if(! $row, 404);
+
+        return $this->hydrateGoCompany($row);
+    }
+
+    /**
+     * Soft-delete the mirrored company record in go_myagenci if the column exists.
+     */
+    private function softDeleteCompanyInGoDatabase(?string $email): void
+    {
+        $normalizedEmail = trim((string) $email);
+        if ($normalizedEmail === '') {
+            return;
+        }
+
+        try {
+            if (! Schema::connection('go_myagenci')->hasTable('companies')
+                || ! Schema::connection('go_myagenci')->hasColumn('companies', 'deleted_at')) {
+                return;
+            }
+
+            DB::connection('go_myagenci')
+                ->table('companies')
+                ->where('email', $normalizedEmail)
+                ->whereNull('deleted_at')
+                ->update(['deleted_at' => now()]);
+        } catch (\Throwable $e) {
+            Log::warning('Failed to soft-delete company in go_myagenci database', [
+                'email' => $normalizedEmail,
+                'error' => $e->getMessage(),
+            ]);
+        }
+    }
+
+    private function ensureGoCompanyAccess(Company $company): void
+    {
+        $user = auth()->user();
+
+        if ($user->isSystemAdmin() || $user->isCompanyAdmin() || $user->isCompanyAdminRole()) {
+            return;
+        }
+
+        $visibleCreatorIds = $this->visibleCompanyCreatorIds($user);
+        if ($visibleCreatorIds !== null) {
+            $visibleCreatorNames = User::whereIn('id', $visibleCreatorIds ?: [0])
+                ->pluck('name')
+                ->filter()
+                ->map(fn ($name) => mb_strtolower(trim((string) $name)))
+                ->all();
+
+            $creatorName = mb_strtolower(trim((string) ($company->go_creator_name ?? '')));
+            if ($creatorName !== '' && in_array($creatorName, $visibleCreatorNames, true)) {
+                return;
+            }
+        }
+
+        abort(403);
+    }
+
+    /**
+     * Mirror newly created or updated company details and the creator's name into the go_myagenci database.
+     */
+    private function syncCompanyToGoDatabase(Company $company, ?string $creatorName, ?string $previousEmail = null): void
     {
         try {
             $goDb = DB::connection('go_myagenci');
@@ -447,14 +704,242 @@ class CompanyController extends Controller
                 $payload['enabled_modules'] = json_encode($company->enabled_modules ?? Company::defaultModules());
             }
 
-            $goDb->table('companies')->updateOrInsert(
-                ['email' => $company->email],
-                $payload
-            );
+            $lookupEmail = $previousEmail ?: $company->email;
+            $existingGo = $goDb->table('companies')->where('email', $lookupEmail)->first();
+
+            if ($existingGo) {
+                $goCompanyId = (int) $existingGo->id;
+                $goDb->table('companies')
+                    ->where('id', $goCompanyId)
+                    ->update(array_merge($payload, ['email' => $company->email]));
+            } else {
+                $goDb->table('companies')->updateOrInsert(
+                    ['email' => $company->email],
+                    $payload
+                );
+                $goCompanyId = (int) $goDb->table('companies')
+                    ->where('email', $company->email)
+                    ->value('id');
+            }
+
+            if ($goCompanyId > 0) {
+                $this->syncSuperAdminToGoDatabase($goDb, $company, $goCompanyId, $now);
+            }
         } catch (\Throwable $e) {
             Log::error('Failed to sync company to go_myagenci database', [
                 'company_id' => $company->id,
                 'error' => $e->getMessage(),
+            ]);
+        }
+    }
+
+    private function syncSuperAdminToGoDatabase($goDb, Company $company, int $goCompanyId, Carbon $now): void
+    {
+        $superAdmin = $company->superAdminUser()->first();
+        if (! $superAdmin || ! Schema::connection('go_myagenci')->hasTable('users')) {
+            return;
+        }
+
+        $isActive = (bool) $superAdmin->is_active;
+        $userPayload = [
+            'company_id'  => $goCompanyId,
+            'name'        => $superAdmin->name,
+            'password'    => $superAdmin->password,
+            'is_active'   => $isActive,
+            'user_status' => $superAdmin->user_status ?: ($isActive ? 'active' : 'inactive'),
+            'updated_at'  => $now,
+        ];
+
+        $existingGoUser = $goDb->table('users')->where('email', $superAdmin->email)->first();
+        if ($existingGoUser) {
+            $goUserId = (int) $existingGoUser->id;
+            $goDb->table('users')->where('id', $goUserId)->update($userPayload);
+        } else {
+            $goUserId = (int) $goDb->table('users')->insertGetId(array_merge($userPayload, [
+                'email'      => $superAdmin->email,
+                'created_at' => $superAdmin->created_at ?? $now,
+            ]));
+        }
+
+        $goDb->table('companies')
+            ->where('id', $goCompanyId)
+            ->update(['super_admin_user_id' => $goUserId]);
+
+        if (Schema::connection('go_myagenci')->hasTable('branches')) {
+            $hasBranch = $goDb->table('branches')->where('company_id', $goCompanyId)->exists();
+            if (! $hasBranch) {
+                $goDb->table('branches')->insert([
+                    'company_id' => $goCompanyId,
+                    'name'       => 'Default Branch',
+                    'code'       => 'CMP' . $goCompanyId . '-MAIN',
+                    'address'    => $company->address,
+                    'email'      => $company->email,
+                    'phone'      => $company->mobile_number,
+                    'is_active'  => $isActive,
+                    'is_default' => true,
+                    'created_at' => $now,
+                    'updated_at' => $now,
+                ]);
+            }
+        }
+
+        if (! Schema::connection('go_myagenci')->hasTable('roles')
+            || ! Schema::connection('go_myagenci')->hasTable('model_has_roles')) {
+            return;
+        }
+
+        $mainRoles = Role::withoutGlobalScopes()
+            ->where('company_id', $company->id)
+            ->with(['permissions' => fn ($query) => $query->withoutGlobalScopes()])
+            ->get();
+
+        $companyAdminGoRoleId = null;
+        $canSyncPermissions = Schema::connection('go_myagenci')->hasTable('permissions')
+            && Schema::connection('go_myagenci')->hasTable('role_has_permissions');
+        $goRoleIdByMainRoleId = [];
+
+        if ($mainRoles->isEmpty()) {
+            $roleName = 'company_' . $goCompanyId . '__company_admin';
+            $goRole = $goDb->table('roles')
+                ->where('company_id', $goCompanyId)
+                ->where('name', $roleName)
+                ->first();
+
+            $companyAdminGoRoleId = $goRole
+                ? (int) $goRole->id
+                : (int) $goDb->table('roles')->insertGetId([
+                    'company_id'   => $goCompanyId,
+                    'name'         => $roleName,
+                    'display_name' => 'Company Admin',
+                    'description'  => 'Full access inside the company workspace.',
+                    'guard_name'   => 'web',
+                    'created_at'   => $now,
+                    'updated_at'   => $now,
+                ]);
+
+            if ($canSyncPermissions) {
+                $fallbackPermissions = Permission::withoutGlobalScopes()->whereNull('company_id')->get();
+                if ($fallbackPermissions->isEmpty()) {
+                    $fallbackPermissions = Permission::ensureCrmPermissions($company->id);
+                }
+                $this->syncRolePermissionsToGoDatabase($goDb, $company->id, $companyAdminGoRoleId, $fallbackPermissions, $now);
+            }
+        } else {
+            foreach ($mainRoles as $mainRole) {
+                $goRoleName = str_replace(
+                    'company_' . $company->id . '__',
+                    'company_' . $goCompanyId . '__',
+                    (string) $mainRole->name
+                );
+                $guardName = $mainRole->guard_name ?: 'web';
+
+                $existingGoRole = $goDb->table('roles')
+                    ->where('company_id', $goCompanyId)
+                    ->where('name', $goRoleName)
+                    ->first();
+
+                if ($existingGoRole) {
+                    $goRoleId = (int) $existingGoRole->id;
+                    $goDb->table('roles')
+                        ->where('id', $goRoleId)
+                        ->update([
+                            'display_name' => $mainRole->display_name,
+                            'description'  => $mainRole->description,
+                            'guard_name'   => $guardName,
+                            'updated_at'   => $now,
+                        ]);
+                } else {
+                    $goRoleId = (int) $goDb->table('roles')->insertGetId([
+                        'company_id'   => $goCompanyId,
+                        'name'         => $goRoleName,
+                        'display_name' => $mainRole->display_name,
+                        'description'  => $mainRole->description,
+                        'guard_name'   => $guardName,
+                        'created_at'   => $mainRole->created_at ?? $now,
+                        'updated_at'   => $now,
+                    ]);
+                }
+
+                $goRoleIdByMainRoleId[(int) $mainRole->id] = $goRoleId;
+
+                if ($goRoleName === 'company_' . $goCompanyId . '__company_admin') {
+                    $companyAdminGoRoleId = $goRoleId;
+                }
+
+                if ($canSyncPermissions) {
+                    $this->syncRolePermissionsToGoDatabase($goDb, $company->id, $goRoleId, $mainRole->permissions, $now);
+                }
+            }
+
+            if (Schema::connection('go_myagenci')->hasTable('role_hierarchy_mappings')) {
+                $mappings = RoleHierarchyMapping::where('company_id', $company->id)->get();
+                foreach ($mappings as $mapping) {
+                    $childGoRoleId = $goRoleIdByMainRoleId[(int) $mapping->child_role_id] ?? null;
+                    $parentGoRoleId = $goRoleIdByMainRoleId[(int) $mapping->parent_role_id] ?? null;
+
+                    if ($childGoRoleId && $parentGoRoleId) {
+                        $goDb->table('role_hierarchy_mappings')->updateOrInsert(
+                            [
+                                'company_id'    => $goCompanyId,
+                                'child_role_id' => $childGoRoleId,
+                            ],
+                            [
+                                'parent_role_id' => $parentGoRoleId,
+                                'created_at'     => $now,
+                                'updated_at'     => $now,
+                            ]
+                        );
+                    }
+                }
+            }
+        }
+
+        if ($companyAdminGoRoleId) {
+            $goDb->table('model_has_roles')->updateOrInsert([
+                'role_id'    => $companyAdminGoRoleId,
+                'model_type' => User::class,
+                'model_id'   => $goUserId,
+            ]);
+        }
+    }
+
+    private function syncRolePermissionsToGoDatabase($goDb, int $mainCompanyId, int $goRoleId, Collection $permissions, Carbon $now): void
+    {
+        $goPermissionIds = collect();
+
+        foreach ($permissions as $perm) {
+            $permName = str_replace(
+                'company_' . $mainCompanyId . '__',
+                '',
+                (string) $perm->name
+            );
+            $guardName = $perm->guard_name ?: 'web';
+
+            $permId = $goDb->table('permissions')
+                ->where('name', $permName)
+                ->where('guard_name', $guardName)
+                ->value('id');
+
+            if (! $permId) {
+                $permId = $goDb->table('permissions')->insertGetId([
+                    'company_id'   => null,
+                    'name'         => $permName,
+                    'display_name' => $perm->display_name,
+                    'module'       => $perm->module,
+                    'description'  => $perm->description,
+                    'guard_name'   => $guardName,
+                    'created_at'   => $now,
+                    'updated_at'   => $now,
+                ]);
+            }
+
+            $goPermissionIds->push((int) $permId);
+        }
+
+        foreach ($goPermissionIds->unique() as $permId) {
+            $goDb->table('role_has_permissions')->updateOrInsert([
+                'permission_id' => $permId,
+                'role_id'       => $goRoleId,
             ]);
         }
     }

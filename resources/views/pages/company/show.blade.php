@@ -57,14 +57,14 @@
             <div class="cshow-breadcrumb">Companies > {{ $company->company_name }}</div>
         </div>
         <div class="cshow-actions">
-            @if($company->isTrial() && (auth()->user()->isSystemAdmin() || auth()->user()->isCompanyAdmin() || auth()->user()->isCompanyAdminRole() || auth()->user()->isBranchAdmin() || auth()->user()->isSalesTl() || (auth()->user()->isSalesExecutive() && (int) $company->created_by === (int) auth()->id())))
+            @if(!$company->is_go_only && $company->isTrial() && (auth()->user()->isSystemAdmin() || auth()->user()->isCompanyAdmin() || auth()->user()->isCompanyAdminRole() || auth()->user()->isBranchAdmin() || auth()->user()->isSalesTl() || (auth()->user()->isSalesExecutive() && (int) $company->created_by === (int) auth()->id())))
             <form action="{{ route('companies.extend-trial', $company) }}" method="POST" onsubmit="return confirm('Extend trial period by 7 days?')">
                 @csrf
                 <button type="submit" class="cshow-btn" style="background:#fffbeb;color:#d97706;border:1px solid #fde68a;">Extend +7 Days</button>
             </form>
             @endif
             @if(auth()->user()->isSystemAdmin())
-            <a href="{{ route('companies.edit', $company) }}" class="cshow-btn cshow-btn-primary">Edit Company</a>
+            <a href="{{ $company->is_go_only ? route('companies.go.edit', $company->id) : route('companies.edit', $company) }}" class="cshow-btn cshow-btn-primary">Edit Company</a>
             @endif
             <a href="{{ route('companies.index') }}" class="cshow-btn cshow-btn-ghost">Back</a>
         </div>
@@ -106,11 +106,11 @@
                         </div>
                         <div class="cshow-side-item">
                             <div class="cshow-side-label">Created On</div>
-                            <div class="cshow-side-value">{{ $company->created_at->format('d M Y') }}</div>
+                            <div class="cshow-side-value">{{ $company->created_at ? $company->created_at->format('d M Y') : 'N/A' }}</div>
                         </div>
                         <div class="cshow-side-item">
                             <div class="cshow-side-label">Created By</div>
-                            <div class="cshow-side-value">{{ $company->creator?->name ?? 'System Admin' }}</div>
+                            <div class="cshow-side-value">{{ $company->creator?->name ?? ($company->go_creator_name ?: 'System Admin') }}</div>
                         </div>
                     </div>
                 </div>

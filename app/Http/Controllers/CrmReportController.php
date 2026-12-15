@@ -97,17 +97,19 @@ class CrmReportController extends Controller
             DB::raw('COUNT(DISTINCT leads.id) as total_leads'),
             DB::raw('SUM(COALESCE(lead_products.total_price, 0)) as total_cost'),
             DB::raw('SUM(COALESCE(payment_totals.total_received, lead_products.amount_paid, 0)) as total_paid'),
+            DB::raw('SUM(GREATEST(0, COALESCE(lead_products.total_price, 0) - COALESCE(payment_totals.total_received, lead_products.amount_paid, 0))) as total_pending'),
         ]);
 
         $totalCost = (float) ($summaryStats->total_cost ?? 0);
         $totalPaid = (float) ($summaryStats->total_paid ?? 0);
+        $totalPending = (float) ($summaryStats->total_pending ?? 0);
 
         $summary = [
             'rows'          => (int) ($summaryStats->total_rows ?? 0),
             'total_leads'   => (int) ($summaryStats->total_leads ?? 0),
             'total_cost'    => $totalCost,
             'received_cost' => $totalPaid,
-            'pending_cost'  => max(0, $totalCost - $totalPaid),
+            'pending_cost'  => $totalPending,
         ];
 
         // 2. Fetch lightweight stdClass rows for analytics using toBase() to bypass Eloquent Model memory overhead
@@ -172,28 +174,9 @@ class CrmReportController extends Controller
 
     public function exportLeadsSummary(Request $request): Response
     {
-        $defaultFromDate = now()->startOfMonth()->toDateString();
-        $defaultToDate = now()->endOfMonth()->toDateString();
-
-        $request->merge([
-            'date_from' => $request->input('date_from', $defaultFromDate),
-            'date_to'   => $request->input('date_to', $defaultToDate),
-        ]);
-
         $allRows = $this->buildLeadsSummaryQuery($request)->get();
-        // Get all payments for these products
-        $productIds = $allRows->pluck('lead_product_id')->filter()->unique()->toArray();
-        $paymentsMap = [];
-        if (!empty($productIds)) {
-            $paymentsMap = DB::table('lead_product_payments')
-                ->whereIn('lead_product_id', $productIds)
-                ->groupBy('lead_product_id')
-                ->selectRaw('lead_product_id, SUM(amount) as total_paid')
-                ->pluck('total_paid', 'lead_product_id')
-                ->toArray();
-        }
 
-        $rows = $allRows->map(function ($row) use ($paymentsMap) {
+        $rows = $allRows->map(function ($row) {
             $entryDate = !empty($row->lead_date) ? $row->lead_date : optional($row->lead_created_at)?->toDateString();
             $entryCarbon = $entryDate ? \Illuminate\Support\Carbon::parse($entryDate)->startOfDay() : null;
             $convertedCarbon = $row->converted_at ? \Illuminate\Support\Carbon::parse($row->converted_at) : null;
@@ -201,7 +184,7 @@ class CrmReportController extends Controller
             if ($leadStatus === '' || $leadStatus === '-') {
                 $leadStatus = 'New';
             }
-            $receivedAmount = (float) ($paymentsMap[$row->lead_product_id] ?? 0);
+            $receivedAmount = (float) ($row->amount_paid ?? 0);
             $pendingCost = max(0, (float) ($row->total_price ?? 0) - $receivedAmount);
 
             if ($entryCarbon) {
@@ -758,11 +741,15 @@ class CrmReportController extends Controller
             ->groupBy('lead_product_id');
 
         $paymentsSubquery = DB::table('lead_product_payments')
+            ->whereNull('deleted_at')
             ->selectRaw('lead_product_id, SUM(amount) as total_received')
             ->groupBy('lead_product_id');
 
         $query = Lead::query()
-            ->leftJoin('lead_products', 'lead_products.lead_id', '=', 'leads.id')
+            ->leftJoin('lead_products', function ($join) {
+                $join->on('lead_products.lead_id', '=', 'leads.id')
+                    ->whereNull('lead_products.deleted_at');
+            })
             ->leftJoin('lead_sources as lead_source_table', 'lead_source_table.id', '=', 'leads.lead_source_id')
             ->leftJoin('lead_statuses as lead_status_table', 'lead_status_table.id', '=', 'leads.lead_status_id')
             ->leftJoin('lead_statuses as product_lead_statuses', 'product_lead_statuses.id', '=', 'lead_products.lead_status_id')
@@ -816,7 +803,7 @@ class CrmReportController extends Controller
             if (is_numeric($val)) {
                 $query->where('leads.lead_source_id', (int) $val);
             } else {
-                $query->where('lead_source_table.name', $val);
+                $query->whereRaw('COALESCE(lead_source_table.name, leads.lead_source) = ?', [$val]);
             }
         }
 
@@ -831,8 +818,9 @@ class CrmReportController extends Controller
             } else {
                 $query->where(function ($statusQuery) use ($val) {
                     $statusQuery
-                        ->where('lead_status_table.name', $val)
-                        ->orWhere('product_lead_statuses.name', $val);
+                        ->where('product_lead_statuses.name', $val)
+                        ->orWhere('lead_status_table.name', $val)
+                        ->orWhere('leads.lead_status', $val);
                 });
             }
         }
@@ -850,11 +838,11 @@ class CrmReportController extends Controller
         }
 
         if ($request->filled('date_from')) {
-            $query->whereDate('leads.lead_date', '>=', $request->date_from);
+            $query->whereRaw('DATE(COALESCE(leads.lead_date, leads.created_at)) >= ?', [$request->date_from]);
         }
 
         if ($request->filled('date_to')) {
-            $query->whereDate('leads.lead_date', '<=', $request->date_to);
+            $query->whereRaw('DATE(COALESCE(leads.lead_date, leads.created_at)) <= ?', [$request->date_to]);
         }
 
         return $query;
@@ -2845,9 +2833,20 @@ class CrmReportController extends Controller
 
     private function buildOutstandingQuery(Request $request)
     {
+        $convertedStatusIds = LeadProduct::convertedStatusIds();
+        $applyConvertedFilter = static function ($q) use ($convertedStatusIds): void {
+            $q->where(function ($sub) use ($convertedStatusIds) {
+                $sub->whereIn(DB::raw("LOWER(TRIM(COALESCE(lead_products.product_status, '')))"), ['converted', 'won']);
+                if (!empty($convertedStatusIds)) {
+                    $sub->orWhereIn('lead_products.lead_status_id', $convertedStatusIds);
+                }
+            });
+        };
+
         $productTotalsSubquery = DB::table('lead_products')
             ->leftJoin('products', 'products.id', '=', 'lead_products.product_id')
             ->whereNull('lead_products.deleted_at')
+            ->tap($applyConvertedFilter)
             ->select([
                 'lead_products.lead_id',
                 DB::raw('COUNT(lead_products.id) as total_products_count'),
@@ -2932,8 +2931,11 @@ class CrmReportController extends Controller
             });
         }
 
-        if ($request->filled('payment_status')) {
-            $status = $request->payment_status;
+        $status = $request->has('payment_status')
+            ? $request->input('payment_status')
+            : 'outstanding';
+
+        if (!empty($status)) {
             if ($status === 'outstanding') {
                 $query->whereRaw('GREATEST(0, COALESCE(product_totals.total_deal_value, 0) - COALESCE(product_totals.total_paid_value, 0)) > 0');
             } elseif ($status === 'unpaid') {
@@ -2947,12 +2949,13 @@ class CrmReportController extends Controller
 
         if ($request->filled('product_id')) {
             $productId = (int) $request->product_id;
-            $query->whereExists(function ($sub) use ($productId) {
+            $query->whereExists(function ($sub) use ($productId, $applyConvertedFilter) {
                 $sub->select(DB::raw(1))
                     ->from('lead_products')
                     ->whereColumn('lead_products.lead_id', 'leads.id')
                     ->where('lead_products.product_id', $productId)
-                    ->whereNull('lead_products.deleted_at');
+                    ->whereNull('lead_products.deleted_at')
+                    ->tap($applyConvertedFilter);
             });
         }
 
