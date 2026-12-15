@@ -100,7 +100,8 @@ class LeadController extends Controller
             $dateTo   = $request->date_to;
         }
 
-        $query = Lead::with(['branch:id,name', 'assignedTo:id,name', 'createdBy:id,name', 'product:id,product_name', 'products', 'leadSource:id,name', 'leadStatus:id,name']);
+        $query = Lead::with(['branch:id,name', 'assignedTo:id,name', 'createdBy:id,name', 'product:id,product_name', 'products', 'leadSource:id,name', 'leadStatus:id,name'])
+            ->withMax('callUpdates as last_call_update_at', 'called_at');
 
         $sortBy = $request->input('sort_by', $request->input('sort', 'recent'));
         switch ($sortBy) {
@@ -1005,9 +1006,47 @@ class LeadController extends Controller
 
         $paginated = $assignableUsers->slice(($page - 1) * $perPage, $perPage)->values();
 
+        $allBranchIds = $paginated
+            ->flatMap(function ($u) {
+                $ids = method_exists($u, 'getMyBranchIds') ? $u->getMyBranchIds() : [];
+                if (empty($ids) && $u->branch_id) {
+                    $ids = [(int) $u->branch_id];
+                }
+                return $ids;
+            })
+            ->map(fn ($id) => (int) $id)
+            ->filter()
+            ->unique()
+            ->values();
+
+        $branchNames = $allBranchIds->isNotEmpty()
+            ? Branch::withoutGlobalScope('company')->whereIn('id', $allBranchIds)->pluck('name', 'id')
+            : collect();
+
         return response()->json([
             'status' => true,
-            'data'   => $paginated->map(fn ($u) => ['id' => $u->id, 'name' => $u->name])->values(),
+            'data'   => $paginated->map(function ($u) use ($branchNames) {
+                $branchIds = method_exists($u, 'getMyBranchIds')
+                    ? array_values(array_map('intval', $u->getMyBranchIds()))
+                    : [];
+                if (empty($branchIds) && $u->branch_id) {
+                    $branchIds = [(int) $u->branch_id];
+                }
+                $primaryBranchId = !empty($branchIds) ? $branchIds[0] : null;
+                $isCompanyWide = (method_exists($u, 'isSystemAdmin') && $u->isSystemAdmin())
+                    || (method_exists($u, 'isCompanyAdmin') && $u->isCompanyAdmin());
+
+                return [
+                    'id'    => $u->id,
+                    'name'  => $u->name,
+                    'extra' => [
+                        'branch_id'       => $primaryBranchId,
+                        'branch_ids'      => $branchIds,
+                        'branch_name'     => $primaryBranchId ? ($branchNames[$primaryBranchId] ?? null) : null,
+                        'is_company_wide' => $isCompanyWide,
+                    ],
+                ];
+            })->values(),
             'meta'   => [
                 'current_page' => $page,
                 'last_page'    => $lastPage,
@@ -1208,6 +1247,9 @@ class LeadController extends Controller
                 ? ['id' => $lead->preSaleExecutive->id, 'name' => $lead->preSaleExecutive->name]
                 : null,
             'created_at'           => $lead->created_at?->toIso8601String(),
+            'last_call_update_at'  => $lead->last_call_update_at
+                ? \Carbon\Carbon::parse($lead->last_call_update_at)->toIso8601String()
+                : ($lead->relationLoaded('callUpdates') ? $lead->callUpdates->first()?->called_at?->toIso8601String() : null),
         ];
     }
 

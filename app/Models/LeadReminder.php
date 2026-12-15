@@ -41,9 +41,16 @@ class LeadReminder extends Model
     public function lead() { return $this->belongsTo(Lead::class); }
     public function user() { return $this->belongsTo(User::class); }
 
+    public static function businessToday(): \Carbon\Carbon
+    {
+        return \Carbon\Carbon::today('Asia/Kolkata');
+    }
+
     public function getIsOverdueAttribute(): bool
     {
-        return !$this->is_completed && $this->remind_at && $this->remind_at->startOfDay()->lt(today());
+        return !$this->is_completed
+            && $this->remind_at
+            && $this->remind_at->copy()->timezone('Asia/Kolkata')->startOfDay()->lt(self::businessToday());
     }
 
     public function getTypeLabelAttribute(): string
@@ -61,8 +68,27 @@ class LeadReminder extends Model
         return $query->where('is_completed', false);
     }
 
+    public function scopeDueToday($query)
+    {
+        return $query->where('is_completed', false)->whereDate('remind_at', self::businessToday());
+    }
+
     public function scopeOverdue($query)
     {
-        return $query->where('is_completed', false)->whereDate('remind_at', '<', today());
+        return $query->where('is_completed', false)->whereDate('remind_at', '<', self::businessToday());
+    }
+
+    public function scopeFilterByUserAndBranch($query, ?int $userId, ?int $branchId)
+    {
+        return $query
+            ->when($userId, function ($q) use ($userId) {
+                $q->where(function ($sub) use ($userId) {
+                    $sub->where('user_id', $userId)
+                        ->orWhereHas('lead', fn ($lq) => $lq->where('assigned_to', $userId));
+                });
+            })
+            ->when($branchId, function ($q) use ($branchId) {
+                $q->whereHas('lead', fn ($lq) => $lq->where('branch_id', $branchId));
+            });
     }
 }

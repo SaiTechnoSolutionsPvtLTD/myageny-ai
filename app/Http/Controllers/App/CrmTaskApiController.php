@@ -73,31 +73,21 @@ class CrmTaskApiController extends Controller
             });
         }
 
-        if ($request->filled('user_id')) {
-            $targetUser = (int) $request->user_id;
-            $baseQuery->where(function ($q) use ($targetUser) {
-                $q->where('user_id', $targetUser)
-                    ->orWhereHas('lead', fn ($lq) => $lq->where('assigned_to', $targetUser));
-            });
-        }
-
-        if ($request->filled('branch_id')) {
-            $baseQuery->whereHas('lead', function ($lq) use ($request) {
-                $lq->where('branch_id', $request->branch_id);
-            });
-        }
+        $baseQuery->filterByUserAndBranch(
+            $request->filled('user_id') ? (int) $request->user_id : null,
+            $request->filled('branch_id') ? (int) $request->branch_id : null
+        );
 
         // Tab Counts — same three counts the web page's tab badges show,
         // computed against the same filtered/visibility-scoped base query.
-        $todayCount     = (clone $baseQuery)->where('is_completed', false)->whereDate('remind_at', today())->count();
-        $overdueCount   = (clone $baseQuery)->where('is_completed', false)->whereDate('remind_at', '<', today())->count();
+        $todayCount     = (clone $baseQuery)->dueToday()->count();
+        $overdueCount   = (clone $baseQuery)->overdue()->count();
         $completedCount = (clone $baseQuery)->where('is_completed', true)->count();
 
         $query = clone $baseQuery;
 
         if ($activeTab === 'overdue') {
-            $tasks = $query->where('is_completed', false)
-                ->whereDate('remind_at', '<', today())
+            $tasks = $query->overdue()
                 ->orderBy('remind_at', 'asc')
                 ->paginate($request->integer('per_page', 25));
         } elseif ($activeTab === 'completed') {
@@ -106,8 +96,7 @@ class CrmTaskApiController extends Controller
                 ->paginate($request->integer('per_page', 25));
         } else {
             $activeTab = 'today';
-            $tasks = $query->where('is_completed', false)
-                ->whereDate('remind_at', today())
+            $tasks = $query->dueToday()
                 ->orderBy('remind_at', 'asc')
                 ->paginate($request->integer('per_page', 25));
         }

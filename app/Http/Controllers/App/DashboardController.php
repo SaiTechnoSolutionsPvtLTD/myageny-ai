@@ -341,33 +341,27 @@ class DashboardController extends Controller
             ]);
 
         // ── 6. Pending reminders today ────────────────────────────
-        $currentUser = $request->user();
-        $isUserAdmin = $currentUser->isSuperAdmin() || $currentUser->isCompanyAdmin() || $currentUser->hasAdminLikeRole();
-        $effectiveUserId = $request->filled('user_id') ? (int) $request->user_id : ($isUserAdmin ? null : (int) $currentUser->id);
-
-        $reminderQuery = fn() => LeadReminder::where('is_completed', false)
-            ->whereHas('lead', function ($q) use ($request, $branchId, $effectiveUserId, $stage, $source) {
-                $this->visibility->applyLeadVisibility($q, $request->user());
-                $q->when($branchId, fn($q2) => $q2->where('branch_id', $branchId))
-                  ->when($effectiveUserId, fn($q2) => $q2->where('assigned_to', $effectiveUserId))
-                  ->when($stage, fn($q2) => $q2->where('lead_status', $stage))
-                  ->when($source, fn($q2) => $q2->where('lead_source', $source));
-            })
-            ->when($effectiveUserId, function ($q) use ($effectiveUserId) {
-                $q->where(function ($sub) use ($effectiveUserId) {
-                    $sub->where('user_id', $effectiveUserId)
-                        ->orWhereHas('lead', fn($lq) => $lq->where('assigned_to', $effectiveUserId));
+        $reminderQuery = fn() => LeadReminder::query()
+            ->tap(fn($q) => $this->visibility->applyLeadRelationVisibility($q, 'lead', $request->user()))
+            ->filterByUserAndBranch(
+                $request->filled('user_id') ? (int) $request->user_id : null,
+                $branchId ? (int) $branchId : null
+            )
+            ->when($stage || $source, function ($q) use ($stage, $source) {
+                $q->whereHas('lead', function ($lq) use ($stage, $source) {
+                    $lq->when($stage, fn($q2) => $q2->where('lead_status', $stage))
+                       ->when($source, fn($q2) => $q2->where('lead_source', $source));
                 });
             });
 
-        $overdueCount = (clone $reminderQuery())
-            ->whereDate('remind_at', '<', today())
-            ->count();
+        $todayCount = (clone $reminderQuery())->dueToday()->count();
+
+        $overdueCount = (clone $reminderQuery())->overdue()->count();
 
         $todayReminders = (clone $reminderQuery())
-            ->whereDate('remind_at', today())
-            ->with(['lead:id,company_name', 'user:id,name'])
-            ->orderBy('remind_at')
+            ->dueToday()
+            ->with(['lead:id,company_name,contact_name', 'user:id,name'])
+            ->orderBy('remind_at', 'asc')
             ->take(8)
             ->get()
             ->map(fn($r) => [
@@ -388,13 +382,17 @@ class DashboardController extends Controller
                 'priority'    => $r->priority,
                 'is_overdue'  => $r->is_overdue,
                 'user'        => ['id' => $r->user?->id, 'name' => $r->user?->name],
-                'lead'        => ['id' => $r->lead?->id, 'company_name' => $r->lead?->company_name],
+                'lead'        => [
+                    'id'           => $r->lead?->id,
+                    'company_name' => $r->lead?->company_name,
+                    'contact_name' => $r->lead?->contact_name,
+                ],
             ]);
 
         $overdueReminders = (clone $reminderQuery())
-            ->whereDate('remind_at', '<', today())
-            ->with(['lead:id,company_name', 'user:id,name'])
-            ->orderBy('remind_at', 'desc')
+            ->overdue()
+            ->with(['lead:id,company_name,contact_name', 'user:id,name'])
+            ->orderBy('remind_at', 'asc')
             ->take(15)
             ->get()
             ->map(fn($r) => [
@@ -412,7 +410,11 @@ class DashboardController extends Controller
                 'priority'    => $r->priority,
                 'is_overdue'  => true,
                 'user'        => ['id' => $r->user?->id, 'name' => $r->user?->name],
-                'lead'        => ['id' => $r->lead?->id, 'company_name' => $r->lead?->company_name],
+                'lead'        => [
+                    'id'           => $r->lead?->id,
+                    'company_name' => $r->lead?->company_name,
+                    'contact_name' => $r->lead?->contact_name,
+                ],
             ]);
 
         // ── 7. Recent leads ───────────────────────────────────────
@@ -640,12 +642,13 @@ class DashboardController extends Controller
             : (clone $completedCallsQuery)->whereDate('called_at', today())->count();
 
         $periodRemindersQuery = (clone $reminderQuery())
+            ->where('is_completed', false)
             ->when($dateFrom, fn($q) => $q->whereDate('remind_at', '>=', $dateFrom))
             ->when($dateTo,   fn($q) => $q->whereDate('remind_at', '<=', $dateTo));
 
         $scheduledRemindersCount = $hasDateFilter
             ? $periodRemindersQuery->count()
-            : (clone $reminderQuery())->whereDate('remind_at', today())->count();
+            : $todayCount;
 
         // ── Forecasting / Total Prospects (Current Month Hot Products by Closure Date) ──
         $parsedMonth = $this->parseTargetMonth($request);
@@ -872,7 +875,7 @@ class DashboardController extends Controller
 
                 'reminders' => [
                     'overdue_count' => $overdueCount,
-                    'today_count'   => $todayReminders->count(),
+                    'today_count'   => $todayCount,
                     'items'         => $todayReminders,
                     'overdue_items' => $overdueReminders,
                 ],

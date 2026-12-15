@@ -59,4 +59,20 @@ return [
     |
     */
     'standard_checkout_time' => env('HRMS_STANDARD_CHECKOUT_TIME', '18:30:00'),
+
+    /*
+    |--------------------------------------------------------------------------
+    | HRMS Daily Local Reminder Flags & Times (Mobile App)
+    |--------------------------------------------------------------------------
+    |
+    | Controls whether the mobile app schedules local check-in, check-out, and
+    | timesheet reminder notifications, along with their trigger times (HH:mm).
+    |
+    */
+    'checkin_reminder_enabled' => (bool) env('HRMS_CHECKIN_REMINDER_ENABLED', true),
+    'checkout_reminder_enabled' => (bool) env('HRMS_CHECKOUT_REMINDER_ENABLED', true),
+    'timesheet_reminder_enabled' => (bool) env('HRMS_TIMESHEET_REMINDER_ENABLED', true),
+    'checkin_reminder_time' => env('HRMS_CHECKIN_REMINDER_TIME', '09:30'),
+    'checkout_reminder_time' => env('HRMS_CHECKOUT_REMINDER_TIME', '18:30'),
+    'timesheet_reminder_time' => env('HRMS_TIMESHEET_REMINDER_TIME', '10:30'),
 ];

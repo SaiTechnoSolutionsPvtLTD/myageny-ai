@@ -38,6 +38,7 @@ use App\Http\Controllers\App\HRMS\TimesheetLopApiController;
 use App\Http\Controllers\App\HRMS\AnnouncementApiController;
 use App\Http\Controllers\App\HRMS\HouseKeepingApiController;
 use App\Http\Controllers\App\HRMS\PayrollApiController;
+use App\Http\Controllers\App\HRMS\ReminderStatusApiController;
 use App\Http\Controllers\App\OvpModuleApiController;
 use App\Http\Controllers\App\ProductionApprovalApiController;
 use App\Http\Controllers\App\ProductionInitiationApiController;
@@ -188,6 +189,7 @@ Route::middleware('auth:sanctum')->prefix('mobile')->name('mobile.')->group(func
     Route::get('modules', [AppMenuController::class, 'modules'])->name('modules');
     Route::get('hrms/pending-counts', [AppMenuController::class, 'hrmsPendingCounts'])->name('hrms.pending-counts');
     Route::prefix('hrms')->name('hrms.')->group(function () {
+        Route::get('reminders/status',  [ReminderStatusApiController::class, 'status'])->name('reminders.status');
         Route::get('dashboard',         [DashboardApiController::class,  'index'])->name('dashboard');
         Route::get('employees/meta',    [EmployeeApiController::class,    'meta'])->name('employees.meta');
         Route::get('employees',         [EmployeeApiController::class,    'index'])->name('employees.index');
@@ -350,6 +352,16 @@ Route::middleware('auth:sanctum')->prefix('mobile')->name('mobile.')->group(func
         // FaceRegistrationApiController's class doc comment.
         Route::get('face-registration/employees', [FaceRegistrationApiController::class, 'index'])->name('face-registration.employees');
         Route::post('face-registration/register', [FaceRegistrationApiController::class, 'register'])->name('face-registration.register');
+
+        // ── Self-service Face Registration & HR Face Update Approval ──────────
+        Route::get('face-registration/self/status', [\App\Http\Controllers\App\HRMS\SelfFaceRegistrationApiController::class, 'selfStatus'])->name('face-registration.self.status');
+        Route::post('face-registration/self/register', [\App\Http\Controllers\App\HRMS\SelfFaceRegistrationApiController::class, 'selfRegister'])->name('face-registration.self.register');
+        Route::post('face-registration/self/verify', [\App\Http\Controllers\App\HRMS\SelfFaceRegistrationApiController::class, 'selfVerify'])->name('face-registration.self.verify');
+        Route::get('face-update-requests/mine', [\App\Http\Controllers\App\HRMS\SelfFaceRegistrationApiController::class, 'myRequests'])->name('face-update-requests.mine');
+        Route::post('face-update-requests', [\App\Http\Controllers\App\HRMS\SelfFaceRegistrationApiController::class, 'storeRequest'])->name('face-update-requests.store');
+        Route::get('face-update-requests', [\App\Http\Controllers\App\HRMS\SelfFaceRegistrationApiController::class, 'hrIndex'])->name('face-update-requests.index');
+        Route::post('face-update-requests/{faceUpdateRequest}/approve', [\App\Http\Controllers\App\HRMS\SelfFaceRegistrationApiController::class, 'approve'])->name('face-update-requests.approve');
+        Route::post('face-update-requests/{faceUpdateRequest}/reject', [\App\Http\Controllers\App\HRMS\SelfFaceRegistrationApiController::class, 'reject'])->name('face-update-requests.reject');
 
         // ── Timesheet LOP (HR/Admin only) ─────────────────────────────────────
         Route::get('timesheet-lop/meta', [TimesheetLopApiController::class, 'meta'])->name('timesheet-lop.meta');
@@ -835,6 +847,12 @@ Route::middleware('auth:sanctum')->prefix('mobile/accounts')->name('mobile.accou
 
     // Ad Budget - Allocation Vs Spent
     Route::get('/ad-budget/allocation-vs-spent', [AccountsApiController::class, 'allocationVsSpent'])->name('ad-budget.allocation-vs-spent');
+
+    // Ad Budget - Spending Meta & Meta Payments
+    Route::get('/ad-budget/spending-meta', [\App\Http\Controllers\App\MetaAdApiController::class, 'spendingMeta'])->name('ad-budget.spending-meta');
+    Route::get('/ad-budget/meta-payments', [\App\Http\Controllers\App\MetaAdApiController::class, 'metaPayments'])->name('ad-budget.meta-payments');
+    Route::post('/ad-budget/meta-settings', [\App\Http\Controllers\App\MetaAdApiController::class, 'saveSettings'])->name('ad-budget.meta-settings.save');
+    Route::delete('/ad-budget/meta-settings/{id}', [\App\Http\Controllers\App\MetaAdApiController::class, 'deleteAccount'])->name('ad-budget.meta-settings.delete');
 
     // Domains & Hosting
     Route::get('/domains', [AccountsApiController::class, 'domains'])->name('domains.index');

@@ -267,6 +267,21 @@ return [
                     'isBranchManager',
                 ],
             ],
+            [
+                'key' => 'hrms.face_update_approvals',
+                'label' => 'Face Update Requests',
+                'section' => 'HRMS',
+                'order' => 98,
+                'require_any_method' => [
+                    'isSuperAdmin',
+                    'isSystemAdmin',
+                    'belongsToHrDepartment',
+                    'hasHrLikeRole',
+                    'isCompanyAdmin',
+                    'isBranchAdmin',
+                    'isHrOrAdmin',
+                ],
+            ],
             // HR/Admin-only, same gate pattern as outside_office_approval
             // above — employees must never see or reach this item (ticket
             // section 2: "Employees should not have access to register or
@@ -374,6 +389,24 @@ return [
                 'order' => 50,
                 'permission' => 'accounts_ad_budget.view',
                 'permission_aliases' => ['accounts_ad_budget.menuview', 'ad_budget.menuview', 'accounts_allocation_vs_spent.menuview', 'accounts_ad_budget_allocation.menuview'],
+                'keep_static_label' => true,
+            ],
+            [
+                'key' => 'accounts.spending_meta',
+                'label' => 'Spending Meta',
+                'section' => 'AD BUDGET',
+                'order' => 52,
+                'permission' => 'accounts_ad_budget.view',
+                'permission_aliases' => ['accounts_ad_budget.menuview', 'ad_budget.menuview', 'accounts_spending_meta.menuview'],
+                'keep_static_label' => true,
+            ],
+            [
+                'key' => 'accounts.meta_payments',
+                'label' => 'Meta Payments',
+                'section' => 'AD BUDGET',
+                'order' => 54,
+                'permission' => 'accounts_ad_budget.view',
+                'permission_aliases' => ['accounts_ad_budget.menuview', 'ad_budget.menuview', 'accounts_meta_payments.menuview'],
                 'keep_static_label' => true,
             ],
             [
