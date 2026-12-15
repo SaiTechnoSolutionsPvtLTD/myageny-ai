@@ -28,6 +28,7 @@ use App\Http\Controllers\HouseKeepingEmployeeController;
 use App\Http\Controllers\HouseKeepingManagementController;
 use App\Http\Controllers\HouseKeepingWorkController;
 use App\Http\Controllers\HrmsAnnouncementController;
+use App\Http\Controllers\LagManagementController;
 use App\Http\Controllers\InternJoiningFormController;
 use App\Http\Controllers\LeadCallUpdateController;
 use App\Http\Controllers\LeadController;
@@ -620,6 +621,10 @@ Route::middleware(['auth'])->group(function () {
         ->name('reports.crm.outstanding');
     Route::get('/reports/crm/outstanding/export', [CrmReportController::class, 'exportOutstandingReport'])
         ->name('reports.crm.outstanding.export');
+    Route::get('/lag-management', [LagManagementController::class, 'index'])
+        ->name('lag-management.index');
+    Route::post('/lag-management/quick-resolve', [LagManagementController::class, 'quickResolve'])
+        ->name('lag-management.quick-resolve');
     Route::post('/ovp-module/{productionInitiation}/allocate', [OvpModuleController::class, 'allocate'])
         ->middleware('can:ovp_module.menuview')
         ->name('ovp-module.allocate');
@@ -819,6 +824,9 @@ Route::middleware(['auth'])->group(function () {
     Route::get('/companies', [CompanyController::class, 'index'])->middleware('can:companies.view')->name('companies.index');
     Route::get('/companies/create', [CompanyController::class, 'create'])->middleware('can:companies.create')->name('companies.create');
     Route::post('/companies', [CompanyController::class, 'store'])->middleware('can:companies.create')->name('companies.store');
+    Route::get('/companies/go/{goId}', [CompanyController::class, 'showGo'])->middleware('can:companies.view')->name('companies.go.show');
+    Route::get('/companies/go/{goId}/edit', [CompanyController::class, 'editGo'])->middleware('can:companies.manage')->name('companies.go.edit');
+    Route::put('/companies/go/{goId}', [CompanyController::class, 'updateGo'])->middleware('can:companies.manage')->name('companies.go.update');
     Route::get('/companies/{company}', [CompanyController::class, 'show'])->middleware('can:companies.view')->name('companies.show');
     Route::get('/companies/{company}/edit', [CompanyController::class, 'edit'])->middleware('can:companies.manage')->name('companies.edit');
     Route::put('/companies/{company}', [CompanyController::class, 'update'])->middleware('can:companies.manage')->name('companies.update');

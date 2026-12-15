@@ -87,12 +87,24 @@
 /* Modals */
 .sdc-modal-overlay { position:fixed; inset:0; background:rgba(15,23,42,0.52); z-index:1200; display:none; backdrop-filter:blur(2px); }
 .sdc-modal-overlay.is-open { display:block; }
-.sdc-modal { position:fixed; top:50%; left:50%; transform:translate(-50%, -50%); width:min(780px, calc(100vw - 32px)); max-height:calc(100vh - 40px); overflow-y:auto; background:#fff; border:1px solid #e2e8f0; border-radius:16px; box-shadow:0 24px 60px rgba(15,23,42,0.22); z-index:1210; display:none; }
-.sdc-modal.is-open { display:block; }
-.sdc-modal-head { display:flex; align-items:flex-start; justify-content:space-between; gap:16px; padding:18px 22px; border-bottom:1px solid #e2e8f0; background:#fbfdff; }
+.sdc-modal { position:fixed; top:50%; left:50%; transform:translate(-50%, -50%); width:min(780px, calc(100vw - 32px)); max-height:calc(100vh - 32px); overflow:hidden; background:#fff; border:1px solid #e2e8f0; border-radius:16px; box-shadow:0 24px 60px rgba(15,23,42,0.22); z-index:1210; display:none; flex-direction:column; }
+.sdc-modal[data-closing-modal] { width:min(1180px, calc(100vw - 32px)); height:min(820px, calc(100vh - 32px)); }
+.sdc-modal-foot { display:flex; align-items:center; justify-content:flex-end; gap:10px; padding:14px 22px; border-top:1px solid #e2e8f0; background:#fbfdff; flex-shrink:0; }
+.sdc-closing-split { display:grid; grid-template-columns:1.18fr 0.82fr; gap:20px; align-items:start; }
+.sdc-demo-card { background:#f8fafc; border:1px solid #e2e8f0; border-radius:12px; padding:12px 14px; }
+.sdc-demo-table-wrap { border:1px solid #e2e8f0; border-radius:10px; overflow-y:auto; max-height:220px; background:#fff; }
+.sdc-demo-table { width:100%; border-collapse:collapse; font-size:12.5px; }
+.sdc-demo-table th { background:#f8fafc; padding:7px 10px; text-align:left; font-size:10.5px; font-weight:800; text-transform:uppercase; letter-spacing:0.05em; color:#64748b; border-bottom:1px solid #e2e8f0; position:sticky; top:0; z-index:2; }
+.sdc-demo-table td { padding:6px 8px; border-bottom:1px solid #f1f5f9; vertical-align:middle; }
+.sdc-demo-table tbody tr:last-child td { border-bottom:none; }
+@media (max-width: 960px) {
+    .sdc-closing-split { grid-template-columns:1fr; }
+}
+.sdc-modal.is-open { display:flex; }
+.sdc-modal-head { display:flex; align-items:flex-start; justify-content:space-between; gap:16px; padding:18px 22px; border-bottom:1px solid #e2e8f0; background:#fbfdff; flex-shrink:0; }
 .sdc-modal-close { width:36px; height:36px; border-radius:9px; border:1px solid #cbd5e1; background:#fff; color:#475569; font-size:16px; cursor:pointer; display:inline-flex; align-items:center; justify-content:center; transition:all 0.15s; }
 .sdc-modal-close:hover { background:#f1f5f9; color:#0f172a; }
-.sdc-modal-body { padding:22px; }
+.sdc-modal-body { padding:22px; overflow-y:auto; flex:1; min-height:0; position:relative; overscroll-behavior:contain; -webkit-overflow-scrolling:touch; }
 
 /* Tomorrow Plans Grid */
 .sdc-tomorrow-plan-row { display:grid; grid-template-columns:1.2fr 1.2fr 140px 36px; gap:8px; align-items:center; background:#fff; padding:8px 10px; border:1px solid #e2e8f0; border-radius:8px; transition:border-color 0.15s; }
@@ -332,6 +344,7 @@
                                     'closing_notes' => $closing->closing_notes ?? '',
                                     'is_on_leave_tomorrow' => (bool) $closing->is_on_leave_tomorrow,
                                     'tomorrow_plans' => $closing->tomorrow_plans ?: [],
+                                    'demo_completed' => $closing->demo_completed ?: [],
                                     'total_expected_value' => (float) $closing->total_expected_value,
                                     'plan_for_tomorrow' => $closing->plan_for_tomorrow ?? '',
                                     'status' => $closing->status,
@@ -463,7 +476,9 @@
             <input type="hidden" name="_method" id="closingFormMethod" value="POST">
             <input type="hidden" id="closingFormActionUrl" value="{{ route('crm.day-closing.store') }}">
 
-            <div style="display:grid; grid-template-columns:1fr 1fr; gap:16px; margin-bottom:16px;">
+            <div class="sdc-closing-split">
+                <div class="sdc-closing-left">
+                    <div style="display:grid; grid-template-columns:1fr 1fr; gap:16px; margin-bottom:16px;">
                 <!-- Closing Date -->
                 <div>
                     <label class="sdc-label">Closing Date <span style="color:#ef4444;">*</span></label>
@@ -574,16 +589,52 @@
                     </div>
                 </div>
             </div>
+                </div>
 
-            <!-- Submit Buttons -->
-            <div style="display:flex; align-items:center; justify-content:flex-end; gap:10px; border-top:1px solid #e2e8f0; padding-top:16px;">
-                <button type="button" class="sdc-btn" data-close-closing-modal>Cancel</button>
-                <button type="submit" id="closingSubmitBtn" class="sdc-btn sdc-btn-primary">
-                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"></polyline></svg>
-                    <span>Save Day Closing Update</span>
-                </button>
+                <!-- Right Side: Today Demo Completed -->
+                <div class="sdc-closing-right">
+                    <div class="sdc-demo-card">
+                        <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; margin-bottom:8px; flex-wrap:wrap;">
+                            <div>
+                                <label class="sdc-label" style="margin-bottom:2px; color:#0f172a; font-size:12px;">Today Demo Completed</label>
+                                <div style="font-size:11px; color:#64748b;">Select products and enter completed demo counts</div>
+                            </div>
+                            <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+                                <span style="padding:4px 10px; border-radius:999px; background:#eff6ff; border:1px solid #bfdbfe; color:#1d4ed8; font-size:11.5px; font-weight:800;">
+                                    Total: <span id="modalDemoTotalCount">0</span>
+                                </span>
+                                <button type="button" id="modalAddDemoCompletedBtn" class="sdc-btn" style="padding:5px 11px; font-size:11.5px; border-color:#bfdbfe; color:#1d4ed8; background:#eff6ff;">
+                                    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>
+                                    <span>Add Product</span>
+                                </button>
+                            </div>
+                        </div>
+
+                        <div class="sdc-demo-table-wrap">
+                            <table class="sdc-demo-table">
+                                <thead>
+                                    <tr>
+                                        <th>Product Name</th>
+                                        <th style="width:95px;">Count</th>
+                                        <th style="width:42px; text-align:center;"></th>
+                                    </tr>
+                                </thead>
+                                <tbody id="modalDemoCompletedBody">
+                                    <!-- Dynamic demo rows inserted here via JS -->
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
             </div>
         </form>
+    </div>
+    <div class="sdc-modal-foot">
+        <button type="button" class="sdc-btn" data-close-closing-modal>Cancel</button>
+        <button type="submit" form="dayClosingForm" id="closingSubmitBtn" class="sdc-btn sdc-btn-primary">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"></polyline></svg>
+            <span>Save Day Closing Update</span>
+        </button>
     </div>
 </div>
 
@@ -669,6 +720,29 @@
 
             <!-- Fallback text for legacy plain text -->
             <div id="viewPlanTomorrowLegacy" style="display:none; font-size:13px; line-height:1.6; color:#334155; background:#fffaf5; padding:12px 14px; border-radius:10px; border:1px solid #fed7aa; white-space:pre-wrap;"></div>
+        </div>
+
+        <!-- Today Demo Completed (View Modal) -->
+        <div id="viewDemoCompletedSection" style="display:none; margin-top:18px;">
+            <div style="font-size:11px; font-weight:800; color:#1d4ed8; text-transform:uppercase; letter-spacing:0.06em; margin-bottom:8px;">Today Demo Completed</div>
+            <div style="border:1px solid #bfdbfe; border-radius:10px; overflow:hidden; background:#fff;">
+                <table style="width:100%; border-collapse:collapse; font-size:12.5px;">
+                    <thead>
+                        <tr style="background:#eff6ff; border-bottom:1px solid #bfdbfe;">
+                            <th style="width:40px; text-align:center; padding:8px 12px; font-size:11px; font-weight:800; color:#1e40af; text-transform:uppercase;">#</th>
+                            <th style="text-align:left; padding:8px 12px; font-size:11px; font-weight:800; color:#1e40af; text-transform:uppercase;">Product Name</th>
+                            <th style="text-align:right; padding:8px 12px; font-size:11px; font-weight:800; color:#1e40af; text-transform:uppercase;">Count</th>
+                        </tr>
+                    </thead>
+                    <tbody id="viewDemoCompletedBody"></tbody>
+                    <tfoot>
+                        <tr style="background:#f8fafc; border-top:1.5px solid #bfdbfe; font-weight:800;">
+                            <td colspan="2" style="padding:9px 12px; text-align:right; color:#0f172a; font-size:12.5px;">Total Demos Completed:</td>
+                            <td id="viewDemoCompletedTotal" style="padding:9px 12px; text-align:right; color:#1d4ed8; font-size:14px; font-weight:900;">0</td>
+                        </tr>
+                    </tfoot>
+                </table>
+            </div>
         </div>
 
         <!-- Modal Footer Actions -->
@@ -817,11 +891,40 @@ document.addEventListener('DOMContentLoaded', function () {
 
     let currentEditingClosing = null;
 
+    let isClosingSubmitting = false;
+
     function setModalState(isOpen) {
         if (!closingModal || !closingOverlay) return;
         closingModal.classList.toggle('is-open', isOpen);
         closingOverlay.classList.toggle('is-open', isOpen);
         document.body.style.overflow = isOpen ? 'hidden' : '';
+        if (isOpen) {
+            isClosingSubmitting = false;
+            if (closingSubmitBtn) {
+                closingSubmitBtn.disabled = false;
+                closingSubmitBtn.style.opacity = '';
+                closingSubmitBtn.style.cursor = '';
+                const span = closingSubmitBtn.querySelector('span');
+                if (span) span.textContent = 'Save Day Closing Update';
+            }
+        }
+    }
+
+    if (dayClosingForm) {
+        dayClosingForm.addEventListener('submit', function (e) {
+            if (isClosingSubmitting) {
+                e.preventDefault();
+                return;
+            }
+            isClosingSubmitting = true;
+            if (closingSubmitBtn) {
+                closingSubmitBtn.disabled = true;
+                closingSubmitBtn.style.opacity = '0.65';
+                closingSubmitBtn.style.cursor = 'not-allowed';
+                const span = closingSubmitBtn.querySelector('span');
+                if (span) span.textContent = 'Saving...';
+            }
+        });
     }
 
     function setViewModalState(isOpen) {
@@ -951,6 +1054,110 @@ document.addEventListener('DOMContentLoaded', function () {
         updateTomorrowPlansTotal();
     }
 
+    // ── Today Demo Completed Builder ──
+    const demoProductsList = @json(($demoProducts ?? collect())->map(fn ($p) => ['id' => $p->id, 'name' => $p->product_name])->values());
+    const modalDemoCompletedBody = document.getElementById('modalDemoCompletedBody');
+    const modalAddDemoCompletedBtn = document.getElementById('modalAddDemoCompletedBtn');
+    const modalDemoTotalCount = document.getElementById('modalDemoTotalCount');
+
+    function updateDemoTotalCount() {
+        if (!modalDemoCompletedBody || !modalDemoTotalCount) return;
+        let total = 0;
+        modalDemoCompletedBody.querySelectorAll('.demo-count-input').forEach(inp => {
+            total += Math.max(0, parseInt(inp.value, 10) || 0);
+        });
+        modalDemoTotalCount.textContent = total;
+    }
+
+    function reindexDemoRows() {
+        if (!modalDemoCompletedBody) return;
+        modalDemoCompletedBody.querySelectorAll('tr').forEach((row, idx) => {
+            const sel = row.querySelector('.demo-product-select');
+            const cnt = row.querySelector('.demo-count-input');
+            if (sel) sel.name = `demo_completed[${idx}][product_id]`;
+            if (cnt) cnt.name = `demo_completed[${idx}][count]`;
+        });
+    }
+
+    function addDemoCompletedRow(demoData = {}) {
+        if (!modalDemoCompletedBody) return;
+        const idx = modalDemoCompletedBody.querySelectorAll('tr').length;
+        const selectedId = demoData.product_id ? String(demoData.product_id) : '';
+        const countVal = (demoData.count !== undefined && demoData.count !== null) ? demoData.count : '';
+
+        const optionsHtml = ['<option value="">Select Product</option>'].concat(
+            demoProductsList.map(p => `<option value="${p.id}" ${String(p.id) === selectedId ? 'selected' : ''}>${escapeHtml(p.name)}</option>`)
+        ).join('');
+
+        const tr = document.createElement('tr');
+        tr.innerHTML = `
+            <td>
+                <select name="demo_completed[${idx}][product_id]" class="sdc-select demo-product-select" style="width:100%; min-width:150px;">
+                    ${optionsHtml}
+                </select>
+            </td>
+            <td>
+                <input type="number" min="0" step="1" name="demo_completed[${idx}][count]" value="${escapeHtml(String(countVal))}" placeholder="0" class="sdc-input demo-count-input" style="width:100%; text-align:right; font-weight:700;">
+            </td>
+            <td style="text-align:center;">
+                <button type="button" class="remove-demo-row-btn" title="Remove row" style="width:28px; height:28px; border-radius:7px; border:1px solid #fecaca; background:#fef2f2; color:#dc2626; cursor:pointer; font-weight:900; display:inline-flex; align-items:center; justify-content:center;">&times;</button>
+            </td>
+        `;
+
+        const countInput = tr.querySelector('.demo-count-input');
+        const removeBtn = tr.querySelector('.remove-demo-row-btn');
+        if (countInput) countInput.addEventListener('input', updateDemoTotalCount);
+        if (removeBtn) {
+            removeBtn.addEventListener('click', function () {
+                tr.remove();
+                if (modalDemoCompletedBody.querySelectorAll('tr').length === 0) {
+                    addDemoCompletedRow();
+                } else {
+                    reindexDemoRows();
+                }
+                updateDemoTotalCount();
+            });
+        }
+
+        modalDemoCompletedBody.appendChild(tr);
+
+        if (window.jQuery && window.jQuery.fn.select2) {
+            const $sel = window.jQuery(tr).find('.demo-product-select');
+            const $modalBody = window.jQuery('[data-closing-modal] .sdc-modal-body');
+            $sel.select2({
+                width: '100%',
+                placeholder: 'Select Product',
+                allowClear: true,
+                dropdownParent: $modalBody.length ? $modalBody : undefined
+            });
+        }
+
+        updateDemoTotalCount();
+    }
+
+    function populateDemoCompleted(demos = []) {
+        if (!modalDemoCompletedBody) return;
+        if (window.jQuery && window.jQuery.fn.select2) {
+            window.jQuery(modalDemoCompletedBody).find('.demo-product-select').each(function () {
+                const $el = window.jQuery(this);
+                if ($el.hasClass('select2-hidden-accessible')) {
+                    $el.select2('destroy');
+                }
+            });
+        }
+        modalDemoCompletedBody.innerHTML = '';
+        if (Array.isArray(demos) && demos.length > 0) {
+            demos.forEach(d => addDemoCompletedRow(d));
+        } else {
+            addDemoCompletedRow();
+        }
+        updateDemoTotalCount();
+    }
+
+    if (modalAddDemoCompletedBtn) {
+        modalAddDemoCompletedBtn.addEventListener('click', () => addDemoCompletedRow());
+    }
+
     // Dynamic stats fetch when date or user changes
     function fetchLiveStats() {
         const dateVal = modalClosingDate ? modalClosingDate.value : '';
@@ -982,6 +1189,7 @@ document.addEventListener('DOMContentLoaded', function () {
                     // Prepopulate with existing closing data
                     if (modalClosingNotes) modalClosingNotes.value = res.closing.closing_notes || '';
                     populateTomorrowPlans(res.closing.tomorrow_plans || [], res.closing.is_on_leave_tomorrow);
+                    populateDemoCompleted(res.closing.demo_completed || []);
                     if (closingModalTitle) closingModalTitle.textContent = 'Edit Day Closing Update';
                     if (closingFormMethod) closingFormMethod.value = 'PATCH';
                     if (dayClosingForm) dayClosingForm.action = res.closing.update_url;
@@ -990,6 +1198,7 @@ document.addEventListener('DOMContentLoaded', function () {
                     if (closingFormMethod) closingFormMethod.value = 'POST';
                     if (dayClosingForm) dayClosingForm.action = '{{ route("crm.day-closing.store") }}';
                     populateTomorrowPlans([], false);
+                    populateDemoCompleted([]);
                 }
             }
         })
@@ -1018,6 +1227,7 @@ document.addEventListener('DOMContentLoaded', function () {
             }
             if (modalClosingDate) modalClosingDate.value = '{{ $selectedDate ?: $today }}';
             populateTomorrowPlans([], false);
+            populateDemoCompleted([]);
             setModalState(true);
             fetchLiveStats();
         });
@@ -1102,6 +1312,34 @@ document.addEventListener('DOMContentLoaded', function () {
                 }
             }
 
+            // Populate Today Demo Completed in View Modal
+            const viewDemoSection = document.getElementById('viewDemoCompletedSection');
+            const viewDemoBody = document.getElementById('viewDemoCompletedBody');
+            const viewDemoTotal = document.getElementById('viewDemoCompletedTotal');
+            if (viewDemoSection && viewDemoBody) {
+                const demos = Array.isArray(data.demo_completed) ? data.demo_completed : [];
+                if (demos.length > 0) {
+                    viewDemoBody.innerHTML = '';
+                    let dSum = 0;
+                    demos.forEach((d, dIdx) => {
+                        const cnt = parseInt(d.count, 10) || 0;
+                        dSum += cnt;
+                        const dTr = document.createElement('tr');
+                        dTr.style.borderBottom = '1px solid #bfdbfe55';
+                        dTr.innerHTML = `
+                            <td style="text-align:center; padding:8px 12px; color:#94a3b8; font-weight:700;">${dIdx + 1}</td>
+                            <td style="padding:8px 12px; font-weight:800; color:#0f172a;">${escapeHtml(d.product_name || '—')}</td>
+                            <td style="text-align:right; padding:8px 12px; font-weight:800; color:#1d4ed8;">${cnt}</td>
+                        `;
+                        viewDemoBody.appendChild(dTr);
+                    });
+                    if (viewDemoTotal) viewDemoTotal.textContent = dSum;
+                    viewDemoSection.style.display = 'block';
+                } else {
+                    viewDemoSection.style.display = 'none';
+                }
+            }
+
             // Hook edit shortcut button
             const editShortcutBtn = document.getElementById('viewEditShortcutBtn');
             if (editShortcutBtn) {
@@ -1159,6 +1397,7 @@ document.addEventListener('DOMContentLoaded', function () {
             if (statsDateLabel) statsDateLabel.textContent = data.formatted_date || data.closing_date || '';
 
             populateTomorrowPlans(data.tomorrow_plans || [], data.is_on_leave_tomorrow);
+            populateDemoCompleted(data.demo_completed || []);
 
             setModalState(true);
             fetchLiveStats();

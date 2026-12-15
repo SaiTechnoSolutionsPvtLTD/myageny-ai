@@ -244,7 +244,12 @@
                             @foreach($companies as $company)
                                 <tr>
                                     <td>
-                                        <div class="cmp-cell-title">{{ $company->company_name }}</div>
+                                        <div class="cmp-cell-title">
+                                            {{ $company->company_name }}
+                                            @if($company->is_go_only)
+                                                <span class="cmp-badge" style="background:#f3f4f6;color:#4b5563;border-color:#d1d5db;margin-left:6px;">Go DB</span>
+                                            @endif
+                                        </div>
                                         <div class="cmp-cell-sub">{{ \Illuminate\Support\Str::limit($company->address, 50) }}</div>
                                     </td>
                                     <td>
@@ -268,11 +273,11 @@
                                             {{ $company->status_label }}
                                         </span>
                                     </td>
-                                    <td>{{ $company->creator?->name ?? 'System Admin' }}</td>
+                                    <td>{{ $company->creator?->name ?? ($company->go_creator_name ?: 'System Admin') }}</td>
                                     <td>{{ \Illuminate\Support\Str::limit($company->facebook_client_id, 18) }}</td>
                                     <td>
                                         <div class="cmp-actions-row">
-                                            <a href="{{ route('companies.show', $company) }}" class="cmp-icon-btn" title="View" aria-label="View company">
+                                            <a href="{{ $company->is_go_only ? route('companies.go.show', $company->id) : route('companies.show', $company) }}" class="cmp-icon-btn" title="View" aria-label="View company">
                                                 <svg width="15" height="15" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
                                                     <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/>
                                                     <circle cx="12" cy="12" r="3"/>
@@ -284,7 +289,7 @@
                                                 aria-label="Login Credentials"
                                                 onclick="openCredentialsModal(this)"
                                                 data-company-name="{{ $company->company_name }}"
-                                                data-login-link="{{ route('login') }}"
+                                                data-login-link="https://go.myagenci.ai/login"
                                                 data-username="{{ $company->superAdminUser?->email ?? $company->email }}"
                                                 data-password="{{ $company->decrypted_super_admin_password ?? '' }}"
                                                 data-user-count="{{ $company->number_of_accounts }}"
@@ -295,7 +300,7 @@
                                                     <path d="m15.5 7.5 3 3L22 7l-3-3"/>
                                                 </svg>
                                             </button>
-                                            @if($company->isTrial() && (auth()->user()->isSystemAdmin() || auth()->user()->isCompanyAdmin() || auth()->user()->isCompanyAdminRole() || auth()->user()->isBranchAdmin() || auth()->user()->isSalesTl() || (auth()->user()->isSalesExecutive() && (int) $company->created_by === (int) auth()->id())))
+                                            @if(!$company->is_go_only && $company->isTrial() && (auth()->user()->isSystemAdmin() || auth()->user()->isCompanyAdmin() || auth()->user()->isCompanyAdminRole() || auth()->user()->isBranchAdmin() || auth()->user()->isSalesTl() || (auth()->user()->isSalesExecutive() && (int) $company->created_by === (int) auth()->id())))
                                             <form action="{{ route('companies.extend-trial', $company) }}" method="POST" onsubmit="return confirm('Extend trial period by 7 days?')">
                                                 @csrf
                                                 <button type="submit" class="cmp-icon-btn" title="Extend +7 Days" aria-label="Extend trial by 7 days" style="width:auto;padding:0 8px;font-size:11px;font-weight:700;color:#d97706;border-color:#fde68a;background:#fffbeb;">
@@ -304,12 +309,13 @@
                                             </form>
                                             @endif
                                             @if(auth()->user()->isSystemAdmin())
-                                            <a href="{{ route('companies.edit', $company) }}" class="cmp-icon-btn" title="Edit" aria-label="Edit company">
+                                            <a href="{{ $company->is_go_only ? route('companies.go.edit', $company->id) : route('companies.edit', $company) }}" class="cmp-icon-btn" title="Edit" aria-label="Edit company">
                                                 <svg width="15" height="15" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
                                                     <path d="M12 20h9"/>
                                                     <path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4 12.5-12.5z"/>
                                                 </svg>
                                             </a>
+                                            @if(!$company->is_go_only)
                                             <form action="{{ route('companies.destroy', $company) }}" method="POST" onsubmit="return confirm('Delete this company?')">
                                                 @csrf
                                                 @method('DELETE')
@@ -323,6 +329,7 @@
                                                     </svg>
                                                 </button>
                                             </form>
+                                            @endif
                                             @endif
                                         </div>
                                     </td>

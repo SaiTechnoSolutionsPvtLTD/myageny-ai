@@ -163,6 +163,10 @@ class SalesDailyClosingController extends Controller
             ]);
         }
 
+        $demoProducts = \App\Models\Product::query()
+            ->orderBy('product_name')
+            ->get(['id', 'product_name']);
+
         return view('pages.crm.day_closing.index', compact(
             'closings',
             'kpiStats',
@@ -174,7 +178,8 @@ class SalesDailyClosingController extends Controller
             'branches',
             'isAdminLike',
             'isTlLike',
-            'myTodayClosing'
+            'myTodayClosing',
+            'demoProducts'
         ));
     }
 
@@ -216,6 +221,7 @@ class SalesDailyClosingController extends Controller
                 'closing_notes' => $existing->closing_notes,
                 'is_on_leave_tomorrow' => (bool) $existing->is_on_leave_tomorrow,
                 'tomorrow_plans' => is_array($existing->tomorrow_plans) ? $existing->tomorrow_plans : [],
+                'demo_completed' => is_array($existing->demo_completed) ? $existing->demo_completed : [],
                 'total_expected_value' => $existing->total_expected_value,
                 'plan_for_tomorrow' => $existing->plan_for_tomorrow,
                 'status' => $existing->status,
@@ -444,6 +450,10 @@ class SalesDailyClosingController extends Controller
             'tomorrow_plans.*.company_name'   => ['nullable', 'string', 'max:255'],
             'tomorrow_plans.*.product_name'   => ['nullable', 'string', 'max:255'],
             'tomorrow_plans.*.expected_value' => ['nullable', 'numeric', 'min:0'],
+            'demo_completed'                  => ['nullable', 'array'],
+            'demo_completed.*.product_id'     => ['nullable', 'integer', 'exists:products,id'],
+            'demo_completed.*.product_name'   => ['nullable', 'string', 'max:255'],
+            'demo_completed.*.count'          => ['nullable', 'integer', 'min:0'],
         ], [
             'closing_date.before_or_equal' => 'Cannot submit closing for future dates.',
             'closing_notes.required'       => 'Please enter your day closing update notes.',
@@ -482,6 +492,8 @@ class SalesDailyClosingController extends Controller
             }
         }
 
+        $cleanedDemos = $this->normalizeDemoCompleted($request->input('demo_completed', []));
+
         // Check if an existing record exists for this user and date
         $closing = SalesDailyClosing::where('user_id', $targetUserId)
             ->whereDate('closing_date', $closingDate)
@@ -499,6 +511,7 @@ class SalesDailyClosingController extends Controller
                 'closing_notes'        => $validated['closing_notes'],
                 'is_on_leave_tomorrow' => $isOnLeave,
                 'tomorrow_plans'       => $cleanedPlans,
+                'demo_completed'       => $cleanedDemos,
                 'plan_for_tomorrow'    => $planSummary,
             ]);
         } else {
@@ -517,6 +530,7 @@ class SalesDailyClosingController extends Controller
                 'closing_notes'        => $validated['closing_notes'],
                 'is_on_leave_tomorrow' => $isOnLeave,
                 'tomorrow_plans'       => $cleanedPlans,
+                'demo_completed'       => $cleanedDemos,
                 'plan_for_tomorrow'    => $planSummary,
                 'status'               => 'submitted',
             ]);
@@ -557,6 +571,10 @@ class SalesDailyClosingController extends Controller
             'tomorrow_plans.*.company_name'   => ['nullable', 'string', 'max:255'],
             'tomorrow_plans.*.product_name'   => ['nullable', 'string', 'max:255'],
             'tomorrow_plans.*.expected_value' => ['nullable', 'numeric', 'min:0'],
+            'demo_completed'                  => ['nullable', 'array'],
+            'demo_completed.*.product_id'     => ['nullable', 'integer', 'exists:products,id'],
+            'demo_completed.*.product_name'   => ['nullable', 'string', 'max:255'],
+            'demo_completed.*.count'          => ['nullable', 'integer', 'min:0'],
         ], [
             'closing_notes.required' => 'Please enter your day closing update notes.',
         ]);
@@ -581,6 +599,8 @@ class SalesDailyClosingController extends Controller
             }
         }
 
+        $cleanedDemos = $this->normalizeDemoCompleted($request->input('demo_completed', []));
+
         $closing->update([
             'total_calls'          => $stats['total_calls'],
             'unique_calls'         => $stats['unique_calls'],
@@ -592,6 +612,7 @@ class SalesDailyClosingController extends Controller
             'closing_notes'        => $validated['closing_notes'],
             'is_on_leave_tomorrow' => $isOnLeave,
             'tomorrow_plans'       => $cleanedPlans,
+            'demo_completed'       => $cleanedDemos,
             'plan_for_tomorrow'    => $planSummary,
         ]);
 
@@ -886,6 +907,43 @@ class SalesDailyClosingController extends Controller
 
         // 5. Sales Executive / Other: Only own data
         return [$user->id];
+    }
+
+    /**
+     * Normalize today's demo completed rows from request input.
+     */
+    protected function normalizeDemoCompleted(mixed $rawDemos): array
+    {
+        if (! is_array($rawDemos)) {
+            return [];
+        }
+
+        $productNamesById = \App\Models\Product::query()
+            ->pluck('product_name', 'id')
+            ->all();
+
+        $cleaned = [];
+        foreach ($rawDemos as $row) {
+            if (! is_array($row)) {
+                continue;
+            }
+            $productId = ! empty($row['product_id']) ? (int) $row['product_id'] : null;
+            $productName = trim((string) ($row['product_name'] ?? ''));
+            if ($productId && isset($productNamesById[$productId])) {
+                $productName = (string) $productNamesById[$productId];
+            }
+            $count = max(0, (int) ($row['count'] ?? 0));
+
+            if ($productId || $productName !== '') {
+                $cleaned[] = [
+                    'product_id'   => $productId,
+                    'product_name' => $productName,
+                    'count'        => $count,
+                ];
+            }
+        }
+
+        return $cleaned;
     }
 
     /**

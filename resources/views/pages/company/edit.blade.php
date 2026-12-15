@@ -42,13 +42,13 @@
             <div class="cform-breadcrumb">Companies > {{ $company->company_name }} > Edit</div>
         </div>
         <div style="display:flex; gap:10px;">
-            <a href="{{ route('companies.show', $company) }}" class="cform-btn cform-btn-ghost">View</a>
+            <a href="{{ $company->is_go_only ? route('companies.go.show', $company->id) : route('companies.show', $company) }}" class="cform-btn cform-btn-ghost">View</a>
             <a href="{{ route('companies.index') }}" class="cform-btn cform-btn-ghost">Back</a>
         </div>
     </div>
 
     <div class="cform-body">
-        <form method="POST" action="{{ route('companies.update', $company) }}">
+        <form method="POST" action="{{ $company->is_go_only ? route('companies.go.update', $company->id) : route('companies.update', $company) }}">
             @csrf
             @method('PUT')
             <div class="cform-card">
@@ -154,7 +154,7 @@
                 </div>
 
                 <div class="cform-foot">
-                    <a href="{{ route('companies.show', $company) }}" class="cform-btn cform-btn-ghost">Cancel</a>
+                    <a href="{{ $company->is_go_only ? route('companies.go.show', $company->id) : route('companies.show', $company) }}" class="cform-btn cform-btn-ghost">Cancel</a>
                     <button type="submit" class="cform-btn cform-btn-primary">Save Changes</button>
                 </div>
             </div>
