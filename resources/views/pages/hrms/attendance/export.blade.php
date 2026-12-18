@@ -1,37 +1,203 @@
-<table border="1">
-    <thead>
-        <tr>
-            <th colspan="14">Attendance Export - {{ $selectedFromDate->format('d M Y') }} to {{ $selectedToDate->format('d M Y') }}</th>
+<html xmlns:o="urn:schemas-microsoft-com:office:office"
+      xmlns:x="urn:schemas-microsoft-com:office:excel"
+      xmlns="http://www.w3.org/TR/REC-html40">
+<head>
+    <meta http-equiv="Content-Type" content="text/html; charset=UTF-8">
+    <title>Attendance Report - {{ $selectedFromDate->format('d M Y') }} to {{ $selectedToDate->format('d M Y') }}</title>
+    @php
+        $excelXml = str_replace('__X__', 'x:', '<xml><__X__ExcelWorkbook><__X__ExcelWorksheets><__X__ExcelWorksheet><__X__Name>Attendance Report</__X__Name><__X__WorksheetOptions><__X__DisplayGridlines/><__X__FreezePanes/><__X__FrozenNoSplit/><__X__SplitHorizontal>8</__X__SplitHorizontal><__X__TopRowBottomPane>8</__X__TopRowBottomPane><__X__ActivePane>2</__X__ActivePane></__X__WorksheetOptions></__X__ExcelWorksheet></__X__ExcelWorksheets></__X__ExcelWorkbook></xml>');
+    @endphp
+    <!--[if gte mso 9]>{!! $excelXml !!}<![endif]-->
+    <style>
+        body { font-family: Calibri, Arial, sans-serif; font-size: 10pt; color: #1e293b; }
+        table { border-collapse: collapse; table-layout: fixed; }
+        .banner-title { background-color: #0f172a; color: #ffffff; font-size: 15pt; font-weight: bold; padding: 10px 14px; border: 1px solid #0f172a; }
+        .banner-accent { color: #fe5f04; }
+        .banner-meta { background-color: #fff7ed; color: #7c2d12; font-size: 9.5pt; padding: 7px 14px; border: 1px solid #fed7aa; }
+        .kpi-head { background-color: #f1f5f9; color: #475569; font-size: 8.5pt; font-weight: bold; text-align: center; text-transform: uppercase; border: 1px solid #cbd5e1; padding: 6px 8px; }
+        .kpi-val { font-size: 13pt; font-weight: bold; text-align: center; border: 1px solid #cbd5e1; padding: 8px; }
+        .tbl-th { background-color: #1e293b; color: #ffffff; font-weight: bold; font-size: 9.5pt; border: 1px solid #334155; padding: 8px 8px; text-align: left; }
+        .tbl-td { border: 1px solid #cbd5e1; padding: 6px 8px; font-size: 9.5pt; vertical-align: middle; }
+        .zebra { background-color: #f8fafc; }
+        .text-center { text-align: center; }
+        .txt-cell { mso-number-format: "\@"; }
+        .tfoot-cell { background-color: #f1f5f9; color: #0f172a; font-weight: bold; font-size: 9.5pt; border-top: 2px solid #334155; border-bottom: 2px solid #334155; border-left: 1px solid #cbd5e1; border-right: 1px solid #cbd5e1; padding: 8px; }
+        a { color: #2563eb; text-decoration: underline; font-weight: bold; }
+    </style>
+</head>
+<body>
+    <table>
+        <colgroup>
+            <col width="48">   {{-- S.No --}}
+            <col width="85">   {{-- Attendee Type --}}
+            <col width="95">   {{-- Attendee ID --}}
+            <col width="175">  {{-- Attendee Name --}}
+            <col width="120">  {{-- Branch --}}
+            <col width="130">  {{-- Department --}}
+            <col width="100">  {{-- Attendance Date --}}
+            <col width="85">   {{-- Status --}}
+            <col width="110">  {{-- Leave Category --}}
+            <col width="90">   {{-- Login Time --}}
+            <col width="90">   {{-- Logout Time --}}
+            <col width="100">  {{-- Working Hours --}}
+            <col width="95">   {{-- Login Timing --}}
+            <col width="210">  {{-- Login Location --}}
+            <col width="210">  {{-- Logout Location --}}
+            <col width="100">  {{-- Check-in Photo --}}
+            <col width="100">  {{-- Checkout Photo --}}
+        </colgroup>
+
+        {{-- Row 1: Top Company & Report Banner --}}
+        <tr height="34">
+            <td colspan="17" class="banner-title">
+                <span class="banner-accent">{{ strtoupper($companyName ?? config('app.name', 'My Agency')) }}</span>
+                &nbsp;—&nbsp; HRMS ATTENDANCE REPORT
+            </td>
         </tr>
-        <tr>
-            @foreach(array_keys($rows->first() ?? [
-                'Employee ID' => '',
-                'Employee Name' => '',
-                'Attendance Date' => '',
-                'Status' => '',
-                'Login Time' => '',
-                'Logout Time' => '',
-                'Working Hours' => '',
-                'Login Timing' => '',
-                'Login Location' => '',
-                'Logout Location' => '',
-                'Attendance Photo URL' => '',
-            ]) as $heading)
-                <th>{{ $heading }}</th>
-            @endforeach
+
+        {{-- Row 2: Period & Metadata --}}
+        <tr height="24">
+            <td colspan="17" class="banner-meta">
+                <strong>Period:</strong> {{ $selectedFromDate->format('d M Y') }} to {{ $selectedToDate->format('d M Y') }}
+                &nbsp;&nbsp;|&nbsp;&nbsp;
+                <strong>Total Records:</strong> {{ $rows->count() }}
+                &nbsp;&nbsp;|&nbsp;&nbsp;
+                <strong>Generated By:</strong> {{ $generatedBy ?? 'System' }}
+                &nbsp;&nbsp;|&nbsp;&nbsp;
+                <strong>Generated On:</strong> {{ now()->format('d M Y, h:i A') }}
+            </td>
         </tr>
-    </thead>
-    <tbody>
+
+        {{-- Row 3: Spacer --}}
+        <tr height="8"><td colspan="17"></td></tr>
+
+        {{-- Rows 4-5: Summary KPI Cards --}}
+        @if(!empty($stats))
+        <tr height="22">
+            <th colspan="3" class="kpi-head">Total Workforce</th>
+            <th colspan="3" class="kpi-head" style="background-color:#dcfce7; color:#15803d;">Present</th>
+            <th colspan="3" class="kpi-head" style="background-color:#fef3c7; color:#b45309;">On Leave</th>
+            <th colspan="3" class="kpi-head" style="background-color:#fee2e2; color:#dc2626;">Absent</th>
+            <th colspan="3" class="kpi-head" style="background-color:#dbeafe; color:#1d4ed8;">Early Logins</th>
+            <th colspan="2" class="kpi-head" style="background-color:#fee2e2; color:#b91c1c;">Late Logins</th>
+        </tr>
+        <tr height="28">
+            <td colspan="3" class="kpi-val" style="color:#0f172a; background-color:#ffffff;">{{ $stats['total_employees'] ?? 0 }}</td>
+            <td colspan="3" class="kpi-val" style="color:#15803d; background-color:#f0fdf4;">{{ $stats['present_count'] ?? 0 }}</td>
+            <td colspan="3" class="kpi-val" style="color:#b45309; background-color:#fffbeb;">{{ $stats['leave_count'] ?? 0 }}</td>
+            <td colspan="3" class="kpi-val" style="color:#dc2626; background-color:#fef2f2;">{{ $stats['absent_count'] ?? 0 }}</td>
+            <td colspan="3" class="kpi-val" style="color:#1d4ed8; background-color:#eff6ff;">{{ $stats['early_count'] ?? 0 }}</td>
+            <td colspan="2" class="kpi-val" style="color:#b91c1c; background-color:#fef2f2;">{{ $stats['late_count'] ?? 0 }}</td>
+        </tr>
+        @else
+        <tr height="22"><td colspan="17"></td></tr>
+        <tr height="28"><td colspan="17"></td></tr>
+        @endif
+
+        {{-- Row 6: Spacer --}}
+        <tr height="10"><td colspan="17"></td></tr>
+
+        {{-- Row 7-8: Table Header --}}
+        <tr height="28">
+            <th class="tbl-th text-center">S.No</th>
+            <th class="tbl-th text-center">Type</th>
+            <th class="tbl-th">Employee ID</th>
+            <th class="tbl-th">Employee Name</th>
+            <th class="tbl-th">Branch</th>
+            <th class="tbl-th">Department</th>
+            <th class="tbl-th text-center">Date</th>
+            <th class="tbl-th text-center">Status</th>
+            <th class="tbl-th">Leave Type</th>
+            <th class="tbl-th text-center">Login Time</th>
+            <th class="tbl-th text-center">Logout Time</th>
+            <th class="tbl-th text-center">Working Hours</th>
+            <th class="tbl-th text-center">Login Timing</th>
+            <th class="tbl-th">Login Location</th>
+            <th class="tbl-th">Logout Location</th>
+            <th class="tbl-th text-center">Check-in Photo</th>
+            <th class="tbl-th text-center">Checkout Photo</th>
+        </tr>
+
+        {{-- Data Rows --}}
         @forelse($rows as $row)
-            <tr>
-                @foreach($row as $value)
-                    <td>{{ $value }}</td>
-                @endforeach
+            @php
+                $cleanVal = fn ($v) => ($v === null || $v === '' || $v === 'N/A') ? '—' : $v;
+
+                $statusLower = strtolower((string) ($row['Status'] ?? ''));
+                $statusStyle = match ($statusLower) {
+                    'present' => 'background-color:#dcfce7; color:#15803d; font-weight:bold;',
+                    'leave'   => 'background-color:#fef3c7; color:#b45309; font-weight:bold;',
+                    'absent'  => 'background-color:#fee2e2; color:#dc2626; font-weight:bold;',
+                    'od'      => 'background-color:#dbeafe; color:#1d4ed8; font-weight:bold;',
+                    default   => 'font-weight:bold;',
+                };
+
+                $timingLower = strtolower((string) ($row['Login Timing'] ?? ''));
+                $timingStyle = str_contains($timingLower, 'late')
+                    ? 'color:#dc2626; font-weight:bold;'
+                    : (str_contains($timingLower, 'early') ? 'color:#15803d; font-weight:bold;' : 'color:#475569;');
+
+                $typeLower = strtolower((string) ($row['Attendee Type'] ?? ''));
+                $typeStyle = $typeLower === 'intern'
+                    ? 'color:#7c3aed; font-weight:bold;'
+                    : 'color:#0369a1; font-weight:bold;';
+
+                $inPhoto = $row['Check-in Photo URL'] ?? null;
+                $outPhoto = $row['Checkout Photo URL'] ?? null;
+                $rowClass = $loop->even ? 'zebra' : '';
+            @endphp
+            <tr height="22" class="{{ $rowClass }}">
+                <td class="tbl-td text-center">{{ $loop->iteration }}</td>
+                <td class="tbl-td text-center" style="{{ $typeStyle }}">{{ $cleanVal($row['Attendee Type']) }}</td>
+                <td class="tbl-td txt-cell">{{ $cleanVal($row['Attendee ID']) }}</td>
+                <td class="tbl-td"><strong>{{ $cleanVal($row['Attendee Name']) }}</strong></td>
+                <td class="tbl-td">{{ $cleanVal($row['Branch']) }}</td>
+                <td class="tbl-td">{{ $cleanVal($row['Department']) }}</td>
+                <td class="tbl-td text-center txt-cell">{{ $cleanVal($row['Attendance Date']) }}</td>
+                <td class="tbl-td text-center" style="{{ $statusStyle }}">{{ $cleanVal($row['Status']) }}</td>
+                <td class="tbl-td">{{ $cleanVal($row['Leave Category']) }}</td>
+                <td class="tbl-td text-center txt-cell">{{ $cleanVal($row['Login Time']) }}</td>
+                <td class="tbl-td text-center txt-cell">{{ $cleanVal($row['Logout Time']) }}</td>
+                <td class="tbl-td text-center txt-cell"><strong>{{ $cleanVal($row['Working Hours']) }}</strong></td>
+                <td class="tbl-td text-center" style="{{ $timingStyle }}">{{ $cleanVal($row['Login Timing']) }}</td>
+                <td class="tbl-td">{{ $cleanVal($row['Login Location']) }}</td>
+                <td class="tbl-td">{{ $cleanVal($row['Logout Location']) }}</td>
+                <td class="tbl-td text-center">
+                    @if($inPhoto && $inPhoto !== 'N/A')
+                        <a href="{{ $inPhoto }}">View Photo</a>
+                    @else
+                        —
+                    @endif
+                </td>
+                <td class="tbl-td text-center">
+                    @if($outPhoto && $outPhoto !== 'N/A')
+                        <a href="{{ $outPhoto }}">View Photo</a>
+                    @else
+                        —
+                    @endif
+                </td>
             </tr>
         @empty
-            <tr>
-                <td colspan="14">No attendance records found for the selected filters.</td>
+            <tr height="32">
+                <td colspan="17" class="tbl-td text-center" style="color:#64748b;">
+                    No attendance records found for the selected filters.
+                </td>
             </tr>
         @endforelse
-    </tbody>
-</table>
+
+        {{-- Footer Summary Row --}}
+        <tr height="26">
+            <td colspan="7" class="tfoot-cell">TOTAL RECORDS: {{ $rows->count() }}</td>
+            <td colspan="10" class="tfoot-cell" style="text-align:right;">
+                @if(!empty($stats))
+                    Present: {{ $stats['present_count'] ?? 0 }}
+                    &nbsp;|&nbsp; Leave: {{ $stats['leave_count'] ?? 0 }}
+                    &nbsp;|&nbsp; Absent: {{ $stats['absent_count'] ?? 0 }}
+                    &nbsp;|&nbsp; Early: {{ $stats['early_count'] ?? 0 }}
+                    &nbsp;|&nbsp; Late: {{ $stats['late_count'] ?? 0 }}
+                @endif
+            </td>
+        </tr>
+    </table>
+</body>
+</html>

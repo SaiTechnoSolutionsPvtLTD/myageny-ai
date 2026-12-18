@@ -591,6 +591,10 @@ details[open] summary.att-accordion-header {
                 <a href="{{ route('attendance.create', ['attendance_status' => 'leave']) }}" class="att-btn att-btn-ghost">Mark Leave</a>
                 <a href="{{ route('attendance.checkout.create') }}" class="att-btn att-btn-ghost">Checkout</a>
             @endif
+            <a href="{{ route('attendance.export', request()->query()) }}" class="att-btn" style="background:#ecfdf5; color:#15803d; border-color:#bbf7d0; font-weight:700;">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" style="margin-right:4px; vertical-align:-2px;"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+                Export Excel
+            </a>
             <a href="{{ route('hrms.dashboard') }}" class="att-btn att-btn-ghost">Back</a>
         </div>
     </div>
@@ -737,7 +741,10 @@ details[open] summary.att-accordion-header {
             <div class="att-actions">
                 <button type="submit" class="att-btn att-btn-primary">Apply Filter</button>
                 @if($managerAttendanceView)
-                    <button type="submit" formaction="{{ route('attendance.export') }}" class="att-btn">Export Excel</button>
+                    <button type="submit" formaction="{{ route('attendance.export') }}" class="att-btn" style="background:#ecfdf5; color:#15803d; border-color:#bbf7d0; font-weight:700;">
+                    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" style="margin-right:4px; vertical-align:-2px;"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+                    Export Excel
+                </button>
                 @endif
                 @php($isFiltered = request()->hasAny(['employee_name', 'department_id', 'from_date', 'to_date', 'status', 'login_timing', 'attendee_type']) || (request()->has('branch_id') && (string) request('branch_id') !== (string) ($defaultBranchId ?? '')))
                 @if($isFiltered)

@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\Branch;
+use App\Models\BranchShift;
 use App\Models\Company;
 use App\Models\CstDailyClosing;
 use App\Models\DailyAttendance;
@@ -624,7 +625,7 @@ class PayrollController extends Controller
                     $q->orWhereIn('employee_id', $portalUserIds);
                 }
             })
-            ->get(['id', 'employee_id', 'attendee_type', 'attendance_date', 'attendance_status', 'leave_category', 'leave_session', 'login_time']);
+            ->get(['id', 'branch_id', 'employee_id', 'attendee_type', 'attendance_date', 'attendance_status', 'leave_category', 'leave_session', 'login_time']);
 
         // 2. Fetch approved LeaveRequests with leaveType
         $approvedLeaves = LeaveRequest::query()
@@ -674,6 +675,9 @@ class PayrollController extends Controller
         $summary = [];
 
         foreach ($employees as $employee) {
+            $employeeBranchId = BranchShift::resolveBranchIdFromEmployee($employee);
+            $employeeCompanyId = $employee->company_id ?? auth()->user()?->company_id;
+
             $empAttendance = $attendanceRows->filter(fn ($r) =>
                 (int) $r->employee_id === (int) $employee->id ||
                 ($employee->portal_user_id && (int) $r->employee_id === (int) $employee->portal_user_id)
@@ -725,7 +729,8 @@ class PayrollController extends Controller
 
                     $attendedByDate[$d] = $isHalf ? 0.5 : 1.0;
 
-                    if ($r->login_time && $r->login_time > $graceLoginTime) {
+                    $rowTagTime = BranchShift::resolveForBranch($r->branch_id ?: $employeeBranchId, $employeeCompanyId)['tag_time'];
+                    if ($r->login_time && $r->login_time > $rowTagTime) {
                         $lateLoginsByDate[$d] = true;
                     }
                 } elseif ($r->attendance_status === 'leave') {

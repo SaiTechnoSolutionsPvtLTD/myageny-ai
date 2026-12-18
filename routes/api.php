@@ -642,6 +642,8 @@ Route::middleware('auth:sanctum')->prefix('mobile')->name('mobile.')->group(func
     Route::get('notifications/unread-count', [MobileNotificationApiController::class, 'unreadCount']);
     Route::post('notifications/{notificationId}/read', [MobileNotificationApiController::class, 'markAsRead']);
     Route::post('notifications/read-all', [MobileNotificationApiController::class, 'markAllAsRead']);
+    Route::post('device-tokens', [MobileNotificationApiController::class, 'registerDeviceToken']);
+    Route::delete('device-tokens', [MobileNotificationApiController::class, 'removeDeviceToken']);
 });
 
 /*

@@ -391,12 +391,8 @@ class DaySalesTrackerApiController extends Controller
             || $roleKey === 'company_admin'
             || $roleKeys->contains('company_admin');
 
-        // CBO and all other non-company-admin roles are strictly view-only
-        if ($user->isCbo() && !$isCompanyAdmin) {
-            return false;
-        }
-
-        return (bool) $isCompanyAdmin;
+        // Company Admin and CBO can edit Category and Sales Type
+        return (bool) ($isCompanyAdmin || $user->isCbo());
     }
 
     /**

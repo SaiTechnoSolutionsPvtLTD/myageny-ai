@@ -58,5 +58,23 @@ return [
         'ad_account_id' => env('FACEBOOK_AD_ACCOUNT_ID'),
     ],
 
+    'google' => [
+        'client_id'     => env('GOOGLE_CLIENT_ID'),
+        'client_secret' => env('GOOGLE_CLIENT_SECRET'),
+        'redirect'      => env('GOOGLE_REDIRECT_URI', rtrim((string) env('APP_URL', 'http://localhost'), '/') . '/leads/google/auth/callback'),
+    ],
+
+    'fcm' => [
+        'enabled'     => filter_var(env('FCM_ENABLED', true), FILTER_VALIDATE_BOOLEAN),
+        'project_id'  => env('FCM_PROJECT_ID', 'myagenci-20aa8'),
+        'credentials' => env('FCM_CREDENTIALS_PATH'),
+    ],
+
+    'webpush' => [
+        'enabled'     => filter_var(env('WEBPUSH_ENABLED', true), FILTER_VALIDATE_BOOLEAN),
+        'subject'     => env('VAPID_SUBJECT', env('APP_URL', 'mailto:admin@myagenci.ai')),
+        'public_key'  => env('VAPID_PUBLIC_KEY'),
+        'private_key' => env('VAPID_PRIVATE_KEY'),
+    ],
 
 ];

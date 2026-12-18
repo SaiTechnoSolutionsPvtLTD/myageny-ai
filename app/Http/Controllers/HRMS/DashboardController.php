@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\HRMS;
 
 use App\Http\Controllers\Controller;
+use App\Models\BranchShift;
 use App\Models\DailyAttendance;
 use App\Models\Department;
 use App\Models\EmployeeExitRequest;
@@ -636,11 +637,11 @@ class DashboardController extends Controller
             'absent_count' => max(0, $totalPeople - $presentKeys->count()),
             'late_count' => $attendanceRows
                 ->where('attendance_status', 'present')
-                ->filter(fn (DailyAttendance $attendance) => $this->resolveLoginTiming($attendance->login_time) === 'late')
+                ->filter(fn (DailyAttendance $attendance) => $this->resolveLoginTiming($attendance->login_time, BranchShift::resolveBranchIdForAttendance($attendance)) === 'late')
                 ->count(),
             'early_count' => $attendanceRows
                 ->where('attendance_status', 'present')
-                ->filter(fn (DailyAttendance $attendance) => $this->resolveLoginTiming($attendance->login_time) === 'early')
+                ->filter(fn (DailyAttendance $attendance) => $this->resolveLoginTiming($attendance->login_time, BranchShift::resolveBranchIdForAttendance($attendance)) === 'early')
                 ->count(),
         ];
     }
@@ -875,34 +876,31 @@ class DashboardController extends Controller
 
     private function lateAttendanceCount(Collection $attendanceRows): int
     {
-        $graceLoginTime = (string) (PayrollSetting::forCompany(auth()->user()?->company_id)->grace_login_time ?: '09:30:00');
+        $companyId = auth()->user()?->company_id;
 
         return $attendanceRows
             ->where('attendance_status', 'present')
-            ->filter(fn (DailyAttendance $attendance) => filled($attendance->login_time) && $attendance->login_time > $graceLoginTime)
+            ->filter(function (DailyAttendance $attendance) use ($companyId) {
+                if (! filled($attendance->login_time)) {
+                    return false;
+                }
+
+                $branchId = BranchShift::resolveBranchIdForAttendance($attendance);
+                $tagTime = BranchShift::resolveForBranch($branchId, $companyId)['tag_time'];
+
+                return $attendance->login_time > $tagTime;
+            })
             ->count();
     }
 
-    private function resolveLoginTiming(?string $loginTime): ?string
+    private function resolveLoginTiming(?string $loginTime, ?int $branchId = null): ?string
     {
-        if (! $loginTime) {
-            return null;
-        }
-
-        if ($loginTime <= self::EARLY_LOGIN_BEFORE) {
-            return 'early';
-        }
-
-        if ($loginTime > $this->graceLoginTime()) {
-            return 'late';
-        }
-
-        return 'on-time';
+        return BranchShift::resolveLoginTiming($loginTime, $branchId, auth()->user()?->company_id);
     }
 
-    private function graceLoginTime(): string
+    private function graceLoginTime(?int $branchId = null): string
     {
-        return (string) (PayrollSetting::forCompany(auth()->user()?->company_id)->grace_login_time ?: '09:30:00');
+        return BranchShift::resolveForBranch($branchId, auth()->user()?->company_id)['tag_time'];
     }
 
     private function assignedInterviewsForUser(): Collection

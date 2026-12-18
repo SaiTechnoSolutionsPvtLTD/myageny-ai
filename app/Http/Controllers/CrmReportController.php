@@ -227,6 +227,7 @@ class CrmReportController extends Controller
         ]);
     }
 
+
     public function productWise(Request $request): View
     {
         $query = $this->buildProductWiseQuery($request);
@@ -305,6 +306,7 @@ class CrmReportController extends Controller
         ]);
     }
 
+
     public function revenueComparison(Request $request): View
     {
         $filterOptions = $this->revenueComparisonFilterOptions();
@@ -348,6 +350,7 @@ class CrmReportController extends Controller
             'Content-Disposition' => 'attachment; filename="' . $fileName . '"',
         ]);
     }
+
 
     public function paymentCollection(Request $request): View
     {
@@ -717,6 +720,34 @@ class CrmReportController extends Controller
         return response($html, 200, [
             'Content-Type' => 'application/vnd.ms-excel; charset=UTF-8',
             'Content-Disposition' => 'attachment; filename="' . $fileName . '"',
+        ]);
+    }
+
+    public function previewPaymentCollection(Request $request): Response
+    {
+        $defaultFromDate = now()->startOfMonth()->toDateString();
+        $defaultToDate = now()->endOfMonth()->toDateString();
+
+        $this->resolveQuickDate($request, $defaultFromDate, $defaultToDate);
+
+        $rows = $this->buildPaymentCollectionQuery($request)->get();
+
+        $totalReceived = (float) $rows->sum('received_amount');
+        $totalTds = (float) $rows->sum('tds_amount');
+        $totalOutstanding = (float) $rows->unique('lead_product_id')->sum('outstanding_amount');
+
+        $html = view('pages.reports.crm.payment-collection-preview', [
+            'rows'             => $rows,
+            'totalReceived'    => $totalReceived,
+            'totalTds'         => $totalTds,
+            'totalOutstanding' => $totalOutstanding,
+            'fromDate'         => $request->input('date_from'),
+            'toDate'           => $request->input('date_to'),
+            'company'          => auth()->user()?->company,
+        ])->render();
+
+        return response($html, 200, [
+            'Content-Type' => 'text/html; charset=UTF-8',
         ]);
     }
 
@@ -1739,6 +1770,7 @@ class CrmReportController extends Controller
         ]);
     }
 
+
     private function resolvePeriodRange(Request $request): array
     {
         $now = now();
@@ -2673,6 +2705,7 @@ class CrmReportController extends Controller
         ]);
     }
 
+
     private function resolvePeriodDetails(string $periodType, string $periodValue): array
     {
         $start = null;
@@ -2828,6 +2861,34 @@ class CrmReportController extends Controller
         return response($html, 200, [
             'Content-Type'        => 'application/vnd.ms-excel; charset=UTF-8',
             'Content-Disposition' => 'attachment; filename="' . $fileName . '"',
+        ]);
+    }
+
+    public function previewOutstandingReport(Request $request): Response
+    {
+        $defaultFromDate = now()->startOfMonth()->toDateString();
+        $defaultToDate = now()->endOfMonth()->toDateString();
+
+        $this->resolveQuickDate($request, $defaultFromDate, $defaultToDate);
+
+        $rows = $this->buildOutstandingQuery($request)->get();
+        $totalDealValue = (float) $rows->sum('total_deal_value');
+        $totalPaidValue = (float) $rows->sum('total_paid_value');
+        $totalOutstandingValue = (float) $rows->sum('outstanding_balance');
+
+        $html = view('pages.reports.crm.outstanding-preview', [
+            'rows'                  => $rows,
+            'totalDealValue'        => $totalDealValue,
+            'totalPaidValue'        => $totalPaidValue,
+            'totalOutstandingValue' => $totalOutstandingValue,
+            'fromDate'              => $request->input('date_from'),
+            'toDate'                => $request->input('date_to'),
+            'paymentStatus'         => $request->input('payment_status', 'outstanding'),
+            'company'               => auth()->user()?->company,
+        ])->render();
+
+        return response($html, 200, [
+            'Content-Type' => 'text/html; charset=UTF-8',
         ]);
     }
 

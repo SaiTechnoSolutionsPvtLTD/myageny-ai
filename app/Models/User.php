@@ -1268,4 +1268,14 @@ class User extends Authenticatable
 
         return $this->company?->allowsCstUpdates() ?? true;
     }
+
+    public function pushSubscriptions(): HasMany
+    {
+        return $this->hasMany(PushSubscription::class);
+    }
+
+    public function deviceTokens(): HasMany
+    {
+        return $this->hasMany(DeviceToken::class);
+    }
 }

@@ -154,18 +154,6 @@
                         @error('address')<div class="cform-error">{{ $message }}</div>@enderror
                     </div>
 
-                    <div class="cform-group">
-                        <label class="cform-label">Facebook Client ID</label>
-                        <input type="text" name="facebook_client_id" class="cform-input" value="{{ old('facebook_client_id') }}" required>
-                        @error('facebook_client_id')<div class="cform-error">{{ $message }}</div>@enderror
-                    </div>
-
-                    <div class="cform-group">
-                        <label class="cform-label">Facebook Client Secret</label>
-                        <input type="text" name="facebook_client_secret" class="cform-input" value="{{ old('facebook_client_secret') }}" required>
-                        @error('facebook_client_secret')<div class="cform-error">{{ $message }}</div>@enderror
-                    </div>
-
                     <div class="cform-group full" style="margin-top:12px; padding-top:16px; border-top:1px dashed #e1dee3;">
                         <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
                             <div>

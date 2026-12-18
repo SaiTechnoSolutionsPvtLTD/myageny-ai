@@ -2,6 +2,7 @@
 
 namespace App\Notifications;
 
+use App\Notifications\Channels\PushChannel;
 use Illuminate\Bus\Queueable;
 use Illuminate\Notifications\Messages\MailMessage;
 use Illuminate\Notifications\Notification;
@@ -28,7 +29,7 @@ class AppNotification extends Notification
 
     public function via(object $notifiable): array
     {
-        $channels = ['database'];
+        $channels = ['database', PushChannel::class];
 
         $type = $this->payload['notification_type'] ?? null;
         if ($type && in_array($type, self::MAIL_ENABLED_TYPES, true) && ! empty($notifiable->email)) {
@@ -36,6 +37,20 @@ class AppNotification extends Notification
         }
 
         return $channels;
+    }
+
+    public function toPush(object $notifiable): array
+    {
+        return [
+            'title' => $this->payload['title'] ?? 'MyAgenci Notification',
+            'body' => $this->payload['message'] ?? 'You have a new update.',
+            'url' => $this->payload['action_url'] ?? url('/'),
+            'module' => $this->payload['module'] ?? null,
+            'notification_type' => $this->payload['notification_type'] ?? null,
+            'request_type' => $this->payload['request_type'] ?? null,
+            'request_id' => $this->payload['request_id'] ?? null,
+            'priority' => $this->payload['priority'] ?? 'medium',
+        ];
     }
 
     public function toMail(object $notifiable): MailMessage

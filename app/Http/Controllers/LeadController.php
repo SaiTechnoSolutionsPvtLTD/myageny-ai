@@ -1018,6 +1018,8 @@ class LeadController extends Controller
             'quotations',
             'cstUpdates.user',
             'cstUpdates.product.product',
+            'meetings.creator',
+            'meetings.updater',
             'domainRecords.renewals',
             'hostingRecords.renewals',
             'customFieldValues.field' => function ($query) {
@@ -1048,6 +1050,8 @@ class LeadController extends Controller
         $salesExecutives = $this->visibility->visibleAssignableUsers();
         $invoices = $lead->invoices;
         $duplicateLeads = $lead->duplicateLeads();
+        $googleIntegration = \App\Models\GoogleIntegration::where('user_id', auth()->id())->first();
+        $googleMeetConfigured = app(\App\Services\GoogleMeetService::class)->isConfigured();
 
         return view('pages.leads.show', compact(
             'lead',
@@ -1061,7 +1065,9 @@ class LeadController extends Controller
             'convertedProducts',
             'salesExecutives',
             'invoices',
-            'duplicateLeads'
+            'duplicateLeads',
+            'googleIntegration',
+            'googleMeetConfigured'
         ));
     }
 

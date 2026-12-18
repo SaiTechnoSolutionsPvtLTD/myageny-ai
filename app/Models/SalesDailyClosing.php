@@ -25,6 +25,7 @@ class SalesDailyClosing extends Model
         'onetime_calls',
         'converted_count',
         'quotations_count',
+        'scheduled_meetings_count',
         'closing_notes',
         'is_on_leave_tomorrow',
         'tomorrow_plans',
@@ -48,8 +49,9 @@ class SalesDailyClosing extends Model
         'new_calls'            => 'integer',
         'followup_calls'       => 'integer',
         'onetime_calls'        => 'integer',
-        'converted_count'      => 'integer',
-        'quotations_count'     => 'integer',
+        'converted_count'          => 'integer',
+        'quotations_count'         => 'integer',
+        'scheduled_meetings_count' => 'integer',
     ];
 
     public function user(): BelongsTo
