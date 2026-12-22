@@ -1189,7 +1189,7 @@
                 </a>
                 @endcan
 
-                {{--  <a href="{{ route('lag-management.index') }}" class="nav-item {{ request()->routeIs('lag-management.*') ? 'active' : '' }}">
+                <a href="{{ route('lag-management.index') }}" class="nav-item {{ request()->routeIs('lag-management.*') ? 'active' : '' }}">
                     @if(request()->routeIs('lag-management.*'))
                         <div class="active-indicator"></div>
                     @endif
@@ -1200,7 +1200,7 @@
                         </svg>
                         <span>Lag Management</span>
                     </div>
-                </a>  --}}
+                </a>
 
                 @if(auth()->user()?->allowsPriceRequests())
                 @can('price_requests.menuview')

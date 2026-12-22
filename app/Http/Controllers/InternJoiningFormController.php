@@ -222,7 +222,7 @@ class InternJoiningFormController extends Controller
             $portalUser = null;
 
             if (! empty($validated['create_portal_account'])) {
-                $portalUser = $this->syncPortalAccount($intern->portalUser, $validated);
+                $portalUser = $this->syncPortalAccount($intern->portalUser, $validated, ! $intern->convertedEmployee()->exists());
                 $attributes['portal_user_id'] = $portalUser->id;
                 $attributes['role_id'] = $validated['role_id'];
                 $attributes['department_id'] = $validated['department_id'];
@@ -266,10 +266,12 @@ class InternJoiningFormController extends Controller
             $intern->internship_status = $newStatus;
             $intern->save();
 
-            $portalUser = User::withoutGlobalScopes()->find($intern->portal_user_id);
-            if ($portalUser) {
-                $portalUser->is_active = ($newStatus === InternJoiningForm::STATUS_ACTIVE);
-                $portalUser->save();
+            if (! $intern->convertedEmployee()->exists()) {
+                $portalUser = User::withoutGlobalScopes()->find($intern->portal_user_id);
+                if ($portalUser) {
+                    $portalUser->is_active = ($newStatus === InternJoiningForm::STATUS_ACTIVE);
+                    $portalUser->save();
+                }
             }
         });
 
@@ -443,6 +445,10 @@ class InternJoiningFormController extends Controller
             }
 
             $this->syncPortalMapping($portalUser, $validated['tl_user_id']);
+
+            $intern->update([
+                'internship_status' => InternJoiningForm::STATUS_INACTIVE,
+            ]);
 
             return $employee;
         });
@@ -688,7 +694,7 @@ class InternJoiningFormController extends Controller
         return $user;
     }
 
-    private function syncPortalAccount(?User $user, array $validated): User
+    private function syncPortalAccount(?User $user, array $validated, bool $syncActiveStatus = true): User
     {
         $role = Role::withoutGlobalScopes()->findOrFail($validated['role_id']);
 
@@ -698,7 +704,7 @@ class InternJoiningFormController extends Controller
             'branch_id' => $validated['branch_id'],
         ];
 
-        if (array_key_exists('internship_status', $validated)) {
+        if ($syncActiveStatus && array_key_exists('internship_status', $validated)) {
             $attributes['is_active'] = ($validated['internship_status'] === InternJoiningForm::STATUS_ACTIVE);
         }
 

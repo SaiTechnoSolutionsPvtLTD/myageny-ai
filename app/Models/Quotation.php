@@ -161,6 +161,8 @@ class Quotation extends Model
         'approved_by',
         'approved_at',
         'notes',
+        'payment_terms',
+        'terms_conditions',
         'company_id',
         'created_by',
         'bill_to_address',

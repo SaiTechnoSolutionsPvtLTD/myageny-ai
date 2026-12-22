@@ -385,6 +385,19 @@ table.products-table tbody tr:last-child td{ border-bottom:none; }
         </div>
         </div>
 
+        {{-- ── Section 4: Terms & Conditions ── --}}
+        <div class="form-card" style="margin-bottom:16px">
+            <div class="form-card-title">
+                <i class="bi bi-file-earmark-text-fill"></i> Terms &amp; Conditions
+            </div>
+            <div class="form-group">
+                <textarea id="termsConditionsEditor" name="terms_conditions" class="form-control" rows="6" placeholder="Terms &amp; Conditions…">{{ old('terms_conditions', $defaults['terms_conditions'] ?? '') }}</textarea>
+                <small style="display:block; margin-top:6px; color:#64748b; font-size:12px;">
+                    Pre-filled from Quotation Settings. You can customize it for this quotation if needed.
+                </small>
+            </div>
+        </div>
+
 
         {{-- Footer --}}
         <div class="form-footer">
@@ -403,8 +416,32 @@ table.products-table tbody tr:last-child td{ border-bottom:none; }
 <script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
 {{-- Select2 --}}
 <script src="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/js/select2.min.js"></script>
+{{-- TinyMCE --}}
+<script src="https://cdn.jsdelivr.net/npm/tinymce@6.8.5/tinymce.min.js" referrerpolicy="origin"></script>
 
 <script>
+if (window.tinymce && document.getElementById('termsConditionsEditor')) {
+    tinymce.init({
+        selector: '#termsConditionsEditor',
+        base_url: 'https://cdn.jsdelivr.net/npm/tinymce@6.8.5',
+        suffix: '.min',
+        plugins: 'lists link table code autoresize',
+        toolbar: 'undo redo | blocks | bold italic underline | bullist numlist | alignleft aligncenter alignright | link table | removeformat code',
+        menubar: false,
+        branding: false,
+        promotion: false,
+        min_height: 220,
+        content_style: "body { font-family: Inter, Arial, sans-serif; font-size: 13px; color: #121212; }",
+        setup: function (editor) {
+            editor.on('change keyup input undo redo SetContent', function () {
+                editor.save();
+            });
+        },
+        init_instance_callback: function (editor) {
+            editor.save();
+        }
+    });
+}
 
 
 
@@ -733,6 +770,9 @@ $(function () {
 
     /* ── Form submit guard ───────────────────────────────────────────────── */
     $('#quotationForm').on('submit', function () {
+        if (window.tinymce) {
+            tinymce.triggerSave();
+        }
         if ($('#itemsBody tr').length === 0) {
             alert('Please add at least one product.');
             return false;
