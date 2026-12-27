@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\Branch;
 use App\Models\Lead;
 use App\Models\LeadCallUpdate;
+use App\Models\LeadMeeting;
 use App\Models\LeadStatus;
 use App\Models\Quotation;
 use App\Models\SalesDailyClosing;
@@ -222,6 +223,7 @@ class SalesDailyClosingController extends Controller
                 'is_on_leave_tomorrow' => (bool) $existing->is_on_leave_tomorrow,
                 'tomorrow_plans' => is_array($existing->tomorrow_plans) ? $existing->tomorrow_plans : [],
                 'demo_completed' => is_array($existing->demo_completed) ? $existing->demo_completed : [],
+                'scheduled_meetings_count' => (int) ($existing->scheduled_meetings_count ?? 0),
                 'total_expected_value' => $existing->total_expected_value,
                 'plan_for_tomorrow' => $existing->plan_for_tomorrow,
                 'status' => $existing->status,
@@ -508,6 +510,7 @@ class SalesDailyClosingController extends Controller
                 'onetime_calls'        => $stats['onetime_calls'],
                 'converted_count'      => $stats['converted_count'],
                 'quotations_count'     => $stats['quotations_count'],
+                'scheduled_meetings_count' => $stats['scheduled_meetings_count'],
                 'closing_notes'        => $validated['closing_notes'],
                 'is_on_leave_tomorrow' => $isOnLeave,
                 'tomorrow_plans'       => $cleanedPlans,
@@ -527,6 +530,7 @@ class SalesDailyClosingController extends Controller
                 'onetime_calls'        => $stats['onetime_calls'],
                 'converted_count'      => $stats['converted_count'],
                 'quotations_count'     => $stats['quotations_count'],
+                'scheduled_meetings_count' => $stats['scheduled_meetings_count'],
                 'closing_notes'        => $validated['closing_notes'],
                 'is_on_leave_tomorrow' => $isOnLeave,
                 'tomorrow_plans'       => $cleanedPlans,
@@ -602,14 +606,15 @@ class SalesDailyClosingController extends Controller
         $cleanedDemos = $this->normalizeDemoCompleted($request->input('demo_completed', []));
 
         $closing->update([
-            'total_calls'          => $stats['total_calls'],
-            'unique_calls'         => $stats['unique_calls'],
-            'new_calls'            => $stats['new_calls'],
-            'followup_calls'       => $stats['followup_calls'],
-            'onetime_calls'        => $stats['onetime_calls'],
-            'converted_count'      => $stats['converted_count'],
-            'quotations_count'     => $stats['quotations_count'],
-            'closing_notes'        => $validated['closing_notes'],
+            'total_calls'              => $stats['total_calls'],
+            'unique_calls'             => $stats['unique_calls'],
+            'new_calls'                => $stats['new_calls'],
+            'followup_calls'           => $stats['followup_calls'],
+            'onetime_calls'            => $stats['onetime_calls'],
+            'converted_count'          => $stats['converted_count'],
+            'quotations_count'         => $stats['quotations_count'],
+            'scheduled_meetings_count' => $stats['scheduled_meetings_count'],
+            'closing_notes'            => $validated['closing_notes'],
             'is_on_leave_tomorrow' => $isOnLeave,
             'tomorrow_plans'       => $cleanedPlans,
             'demo_completed'       => $cleanedDemos,
@@ -803,14 +808,22 @@ class SalesDailyClosingController extends Controller
         $applyBranch($quotationsQuery, 'lead');
         $quotationsCount = (int) $quotationsQuery->count();
 
+        // 8. Today Scheduled Google Meetings
+        $meetingsQuery = LeadMeeting::query();
+        $applyDate($meetingsQuery, 'scheduled_at');
+        $applyUser($meetingsQuery, 'created_by');
+        $applyBranch($meetingsQuery, 'lead');
+        $scheduledMeetingsCount = (int) $meetingsQuery->count();
+
         return [
-            'total_calls'      => $totalCalls,
-            'unique_calls'     => $uniqueCalls,
-            'new_calls'        => $newCalls,
-            'followup_calls'   => $followupCalls,
-            'onetime_calls'    => $onetimeCalls,
-            'converted_count'  => $convertedCount,
-            'quotations_count' => $quotationsCount,
+            'total_calls'              => $totalCalls,
+            'unique_calls'             => $uniqueCalls,
+            'new_calls'                => $newCalls,
+            'followup_calls'           => $followupCalls,
+            'onetime_calls'            => $onetimeCalls,
+            'converted_count'          => $convertedCount,
+            'quotations_count'         => $quotationsCount,
+            'scheduled_meetings_count' => $scheduledMeetingsCount,
         ];
     }
 

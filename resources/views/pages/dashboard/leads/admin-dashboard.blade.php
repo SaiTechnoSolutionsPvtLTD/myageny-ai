@@ -7796,7 +7796,7 @@
 
 
 
-                @if(($userRoleType ?? 'company_admin') === 'company_admin')
+                @if(in_array($userRoleType ?? 'company_admin', ['company_admin', 'cbo'], true))
 
 
 
@@ -13424,11 +13424,8 @@ window.renderDaySalesTrackerTable = function(items, categories) {
 
 
 
-    // Only Company Admin can edit Category and Sale Type
-
-
-
-    var canEdit = (typeof USER_ROLE_TYPE !== 'undefined' && USER_ROLE_TYPE === 'company_admin');
+    // Company Admin and CBO can edit Category and Sale Type
+    var canEdit = (typeof USER_ROLE_TYPE !== 'undefined' && (USER_ROLE_TYPE === 'company_admin' || USER_ROLE_TYPE === 'cbo'));
 
 
 
@@ -13541,14 +13538,9 @@ window.renderDaySalesTrackerTable = function(items, categories) {
 
 
                     '<option value="">Select Sale Type</option>' +
-
-
-
                     '<option value="NST" ' + (saleTypeVal === 'NST' ? 'selected' : '') + '>NST</option>' +
-
-
-
                     '<option value="CST" ' + (saleTypeVal === 'CST' ? 'selected' : '') + '>CST</option>' +
+                    '<option value="Balance Payment" ' + (saleTypeVal === 'BALANCE PAYMENT' ? 'selected' : '') + '>Balance Payment</option>' +
 
 
 
@@ -13569,13 +13561,8 @@ window.renderDaySalesTrackerTable = function(items, categories) {
 
 
             var stColor = saleTypeVal === 'NST' ? 'background:#ede9fe; color:#6d28d9; border-color:#ddd6fe;'
-
-
-
                         : saleTypeVal === 'CST' ? 'background:#dcfce7; color:#15803d; border-color:#bbf7d0;'
-
-
-
+                        : saleTypeVal === 'BALANCE PAYMENT' ? 'background:#fff7ed; color:#c2410c; border-color:#fed7aa;'
                         : 'background:#f1f5f9; color:#64748b; border-color:#e2e8f0;';
 
 

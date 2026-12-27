@@ -296,6 +296,7 @@ tbody tr:last-child td { border-bottom: none; }
         ->filter(fn ($product) => $product->latestProductionInitiation)
         ->values();
     $approvalHistoryCount = $approvalHistoryProducts->count();
+    $meetingCount = $lead->meetings->count();
 
     $convProds     = $convertedProducts ?? $lead->products->filter(fn ($p) => $p->isConvertedProduct());
     $totalValue    = (float) $convProds->sum('total_price');
@@ -315,6 +316,25 @@ tbody tr:last-child td { border-bottom: none; }
             </div>
         </div>
         <div class="lsp-topbar-right">
+            <div style="position:relative; display:inline-block;" id="topMeetingDropdownWrap">
+                <button type="button" class="lsp-btn lsp-btn-outline" onclick="toggleTopMeetingDropdown(event)" style="border-color:#fe5f04; color:#fe5f04; background:#fff7ed;">
+                    <svg width="13" height="13" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><polygon points="23 7 16 12 23 17 23 7"/><rect x="1" y="5" width="15" height="14" rx="2" ry="2"/></svg>
+                    Meeting
+                    @if($meetingCount > 0)
+                        <span style="background:#fe5f04; color:#fff; border-radius:999px; padding:1px 6px; font-size:10px; font-weight:800;">{{ $meetingCount }}</span>
+                    @endif
+                    <svg width="11" height="11" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5"><polyline points="6 9 12 15 18 9"/></svg>
+                </button>
+                <div id="topMeetingDropdownMenu" style="display:none; position:absolute; right:0; top:calc(100% + 6px); min-width:210px; background:#fff; border:1px solid #e2e8f0; border-radius:12px; box-shadow:0 12px 28px rgba(15,23,42,0.12); z-index:200; overflow:hidden; padding:6px;">
+                    <button type="button" onclick="closeTopMeetingDropdown(); openCreateMeetingModal();" style="width:100%; text-align:left; display:flex; align-items:center; gap:8px; padding:9px 12px; border:none; background:transparent; border-radius:8px; font-size:13px; font-weight:700; color:#0f172a; cursor:pointer;" onmouseover="this.style.background='#fff7ed';this.style.color='#fe5f04';" onmouseout="this.style.background='transparent';this.style.color='#0f172a';">
+                        <i class="bi bi-plus-circle-fill" style="color:#fe5f04;"></i> Create New Meeting
+                    </button>
+                    <button type="button" onclick="closeTopMeetingDropdown(); switchTab('meetings', document.querySelector('.lsp-tab[data-tab=\'meetings\']')); document.getElementById('panel-meetings')?.scrollIntoView({ behavior: 'smooth', block: 'start' });" style="width:100%; text-align:left; display:flex; align-items:center; justify-content:space-between; gap:8px; padding:9px 12px; border:none; background:transparent; border-radius:8px; font-size:13px; font-weight:600; color:#475569; cursor:pointer;" onmouseover="this.style.background='#f8fafc';this.style.color='#0f172a';" onmouseout="this.style.background='transparent';this.style.color='#475569';">
+                        <span style="display:inline-flex; align-items:center; gap:8px;"><i class="bi bi-camera-video"></i> View Meetings</span>
+                        <span style="background:#f1f5f9; color:#475569; border-radius:999px; padding:1px 7px; font-size:11px; font-weight:700;">{{ $meetingCount }}</span>
+                    </button>
+                </div>
+            </div>
             <a href="{{ route('leads.edit', $lead) }}" class="lsp-btn lsp-btn-primary">
                 <svg width="12" height="12" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
                 Edit Lead
@@ -391,12 +411,18 @@ tbody tr:last-child td { border-bottom: none; }
             @endif
 
             @if(auth()->user()?->allowsCstUpdates())
-            <button class="lsp-tab" onclick="switchTab('cst-updates', this)">
+            <button class="lsp-tab" data-tab="cst-updates" onclick="switchTab('cst-updates', this)">
                 <svg width="13" height="13" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
                 CST Updates
                 <span class="lsp-tab-count">{{ $cstUpdatesCount }}</span>
             </button>
             @endif
+
+            <button class="lsp-tab" data-tab="meetings" onclick="switchTab('meetings', this)">
+                <svg width="13" height="13" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><polygon points="23 7 16 12 23 17 23 7"/><rect x="1" y="5" width="15" height="14" rx="2" ry="2"/></svg>
+                Meetings
+                <span class="lsp-tab-count">{{ $meetingCount }}</span>
+            </button>
         </div>
     </div>
 
@@ -1355,6 +1381,132 @@ tbody tr:last-child td { border-bottom: none; }
         </div>
         @endif
 
+        {{-- PANEL: GOOGLE MEET MEETINGS --}}
+        <div class="lsp-panel" id="panel-meetings">
+            {{-- Meetings List --}}
+            <div class="lsp-card">
+                <div class="lsp-card-head" style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
+                    <div>
+                        <div class="lsp-card-title">Scheduled &amp; Past Google Meetings ({{ $meetingCount }})</div>
+                        <div class="lsp-card-sub">Share links with your client, join via Google Meet, and record post-meeting updates.</div>
+                    </div>
+                    <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+                        @if($googleIntegration)
+                            <span style="display:inline-flex; align-items:center; gap:6px; padding:5px 12px; border-radius:999px; background:#ecfdf5; color:#059669; border:1px solid #a7f3d0; font-size:12px; font-weight:700;">
+                                <i class="bi bi-check-circle-fill"></i> {{ $googleIntegration->google_email ?: 'Google Connected' }}
+                            </span>
+                            <form method="POST" action="{{ route('leads.google.auth.disconnect') }}" style="display:inline;" onsubmit="return confirm('Disconnect your Google account?')">
+                                @csrf
+                                <button type="submit" class="btn-outline-sm" style="color:#dc2626; border-color:#fecaca;">Disconnect</button>
+                            </form>
+                        @elseif($googleMeetConfigured)
+                            <a href="{{ route('leads.google.auth.redirect', ['return_to' => route('leads.show', ['lead' => $lead->id, 'tab' => 'meetings'])]) }}" class="btn-outline-sm" style="color:#0f172a;">
+                                <i class="bi bi-google"></i> Connect Google
+                            </a>
+                        @endif
+                        <button type="button" class="lsp-btn lsp-btn-primary" onclick="openCreateMeetingModal()">
+                            <i class="bi bi-plus-lg"></i> Create New Meeting
+                        </button>
+                    </div>
+                </div>
+                <div class="lsp-card-body">
+                    <div style="display:flex; flex-direction:column; gap:14px;">
+                        @php
+                            $clientPhoneDigits = preg_replace('/\D+/', '', (string) $lead->mobile_number);
+                            $displayUserName = auth()->user()?->name ?? 'Sales Executive';
+                        @endphp
+                        @forelse($lead->meetings as $meeting)
+                            @php
+                                $mStatus = $meeting->status_meta;
+                                $waText = urlencode("Hi {$lead->contact_name}, please join our Google Meet \"{$meeting->title}\"" . ($meeting->scheduled_at ? ' scheduled on ' . $meeting->scheduled_at->format('d M Y, h:i A') : '') . ": {$meeting->meeting_url}");
+                                $mailSubject = urlencode("Google Meet Invitation: {$meeting->title}");
+                                $mailBody = urlencode("Hi {$lead->contact_name},\n\nPlease join our Google Meet using the link below:\n{$meeting->meeting_url}\n" . ($meeting->scheduled_at ? "\nScheduled: " . $meeting->scheduled_at->format('d M Y, h:i A') : '') . "\n\nRegards,\n{$displayUserName}");
+                                $targetClientEmail = $meeting->client_email ?: $lead->email;
+                            @endphp
+                            <div style="background:#fff; border:1px solid #e2e8f0; border-radius:14px; padding:16px 18px; box-shadow:0 2px 8px rgba(0,0,0,0.02);">
+                                <div style="display:flex; justify-content:space-between; align-items:flex-start; flex-wrap:wrap; gap:10px; margin-bottom:10px;">
+                                    <div>
+                                        <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+                                            <span style="font-size:15px; font-weight:800; color:#0f172a;">{{ $meeting->title }}</span>
+                                            <span style="display:inline-flex; align-items:center; padding:3px 10px; border-radius:999px; font-size:11px; font-weight:700; background:{{ $mStatus['bg'] }}; color:{{ $mStatus['text'] }}; border:1px solid {{ $mStatus['border'] }};">
+                                                {{ $mStatus['label'] }}
+                                            </span>
+                                        </div>
+                                        <div style="font-size:12px; color:#64748b; margin-top:4px; display:flex; gap:12px; flex-wrap:wrap;">
+                                            <span><i class="bi bi-calendar-event"></i> {{ $meeting->scheduled_at ? $meeting->scheduled_at->format('d M Y, h:i A') : 'Instant' }}</span>
+                                            <span><i class="bi bi-clock"></i> {{ $meeting->duration_minutes }} mins</span>
+                                            <span><i class="bi bi-person"></i> {{ $meeting->creator?->name ?? 'System' }}</span>
+                                            @if($meeting->organizer_email)
+                                                <span><i class="bi bi-google"></i> {{ $meeting->organizer_email }}</span>
+                                            @endif
+                                        </div>
+                                    </div>
+                                    <div style="display:flex; gap:6px; flex-wrap:wrap; align-items:center;">
+                                        <a href="{{ $meeting->meeting_url }}" target="_blank" rel="noopener" class="lsp-btn lsp-btn-primary" style="padding:6px 12px; font-size:12px;">
+                                            <i class="bi bi-camera-video"></i> Join Google Meet
+                                        </a>
+                                        <button type="button" class="btn-outline-sm" onclick='copyMeetingUrl(@json($meeting->meeting_url), this)'>
+                                            <i class="bi bi-clipboard"></i> Copy Link
+                                        </button>
+                                        @if($clientPhoneDigits)
+                                            <a href="https://wa.me/{{ $clientPhoneDigits }}?text={{ $waText }}" target="_blank" class="btn-outline-sm" style="color:#15803d; border-color:#bbf7d0; background:#f0fdf4;">
+                                                <i class="bi bi-whatsapp"></i> WhatsApp
+                                            </a>
+                                        @endif
+                                        @if($targetClientEmail)
+                                            <a href="mailto:{{ $targetClientEmail }}?subject={{ $mailSubject }}&body={{ $mailBody }}" class="btn-outline-sm" style="color:#1d4ed8; border-color:#bfdbfe; background:#eff6ff;">
+                                                <i class="bi bi-envelope"></i> Email
+                                            </a>
+                                        @endif
+                                        <button type="button" class="btn-outline-sm" style="color:#c2410c; border-color:#fed7aa; background:#fff7ed;"
+                                            onclick='openMeetingUpdateModal(@json($meeting->id), @json($meeting->title), @json($meeting->status), @json($meeting->meeting_notes ?? ""), @json($meeting->next_follow_up_at?->format("Y-m-d") ?? ""))'>
+                                            <i class="bi bi-pencil-square"></i> Meeting Update
+                                        </button>
+                                        <form method="POST" action="{{ route('leads.meetings.destroy', [$lead, $meeting]) }}" style="display:inline;" onsubmit="return confirm('Delete this meeting?')">
+                                            @csrf
+                                            @method('DELETE')
+                                            <button type="submit" class="btn-danger-sm"><i class="bi bi-trash"></i></button>
+                                        </form>
+                                    </div>
+                                </div>
+
+                                <div style="font-size:12px; color:#475569; background:#f8fafc; padding:8px 12px; border-radius:8px; border:1px solid #f1f5f9; word-break:break-all;">
+                                    <strong>Google Meet Link:</strong> <a href="{{ $meeting->meeting_url }}" target="_blank" rel="noopener" style="color:#fe5f04; text-decoration:none;">{{ $meeting->meeting_url }}</a>
+                                </div>
+
+                                @if($meeting->agenda)
+                                    <div style="font-size:13px; color:#334155; margin-top:8px;">
+                                        <strong>Agenda:</strong> {{ $meeting->agenda }}
+                                    </div>
+                                @endif
+
+                                @if($meeting->meeting_notes)
+                                    <div style="margin-top:10px; background:#f0fdf4; border:1px solid #bbf7d0; border-radius:10px; padding:12px 14px;">
+                                        <div style="font-size:11px; font-weight:800; text-transform:uppercase; color:#15803d; margin-bottom:4px;">
+                                            Meeting Update {{ $meeting->completed_at ? '· ' . $meeting->completed_at->format('d M Y, h:i A') : '' }}
+                                            @if($meeting->updater) · by {{ $meeting->updater->name }} @endif
+                                        </div>
+                                        <div style="font-size:13px; color:#1e293b; white-space:pre-line; line-height:1.5;">{{ $meeting->meeting_notes }}</div>
+                                        @if($meeting->next_follow_up_at)
+                                            <div style="font-size:12px; color:#166534; font-weight:700; margin-top:6px;">
+                                                Next Follow-up: {{ $meeting->next_follow_up_at->format('d M Y') }}
+                                            </div>
+                                        @endif
+                                    </div>
+                                @endif
+                            </div>
+                        @empty
+                            <div style="text-align:center; padding:40px 20px; background:#f8fafc; border-radius:14px; border:2px dashed #cbd5e1;">
+                                <div style="font-size:32px; margin-bottom:8px;">🎥</div>
+                                <div style="font-size:15px; font-weight:700; color:#334155;">No Google meetings scheduled yet</div>
+                                <div style="font-size:13px; color:#64748b; margin-top:4px;">Schedule a meeting above to generate a Google Meet link for this lead.</div>
+                            </div>
+                        @endforelse
+                    </div>
+                </div>
+            </div>
+        </div>
+
         <div class="lsp-panel" id="panel-quotations">
 
             {{-- ── Sub-tabs Header: Quotations & Invoices ── --}}
@@ -1615,6 +1767,189 @@ tbody tr:last-child td { border-bottom: none; }
 </div>{{-- /lsp --}}
 
 {{-- ADD CST UPDATE MODAL --}}
+{{-- Modal: Create New Google Meeting (Form + Preview) --}}
+<div id="modalCreateMeeting" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,0.5);z-index:9999;align-items:center;justify-content:center;padding:16px;">
+    <div style="background:#fff;border-radius:16px;width:100%;max-width:560px;overflow:hidden;box-shadow:0 20px 50px rgba(0,0,0,0.2);">
+        <div style="padding:16px 20px;border-bottom:1px solid #f1f5f9;display:flex;justify-content:space-between;align-items:center;">
+            <div>
+                <div style="font-size:16px;font-weight:800;color:#0f172a;">Create New Google Meeting</div>
+                <div style="font-size:12px;color:#64748b;margin-top:2px;">{{ $lead->company_name }} · {{ $lead->contact_name }}</div>
+            </div>
+            <button type="button" onclick="closeCreateMeetingModal()" style="background:none;border:none;font-size:20px;cursor:pointer;color:#64748b;">&times;</button>
+        </div>
+
+        @if(!$googleMeetConfigured)
+            <div style="padding:20px;">
+                <div style="padding:16px; border-radius:12px; background:#fffbeb; border:1px solid #fde68a; color:#92400e; font-size:13px; line-height:1.6;">
+                    <strong>Google OAuth is not configured yet.</strong> Add <code>GOOGLE_CLIENT_ID</code>, <code>GOOGLE_CLIENT_SECRET</code>, and <code>GOOGLE_REDIRECT_URI</code> to your <code>.env</code> file.<br>
+                    Authorized Redirect URI: <code>{{ config('services.google.redirect') }}</code>
+                </div>
+            </div>
+        @elseif(!$googleIntegration)
+            <div style="padding:24px 20px; text-align:center;">
+                <div style="font-size:32px; margin-bottom:8px;">🔗</div>
+                <div style="font-size:15px; font-weight:700; color:#0f172a;">Connect your Google Account</div>
+                <div style="font-size:13px; color:#64748b; margin:6px 0 18px;">Connect your Google account once to create Google Meet links and invite clients.</div>
+                <a href="{{ route('leads.google.auth.redirect', ['return_to' => route('leads.show', ['lead' => $lead->id, 'tab' => 'meetings'])]) }}" class="lsp-btn lsp-btn-primary">
+                    <i class="bi bi-google"></i> Connect Google Account
+                </a>
+            </div>
+        @else
+            <form id="createMeetingForm" method="POST" action="{{ route('leads.meetings.store', $lead) }}">
+                @csrf
+                {{-- Step 1: Form Inputs --}}
+                <div id="createMeetingFormStep">
+                    <div style="padding:20px; display:grid; grid-template-columns:repeat(2, minmax(0, 1fr)); gap:14px;">
+                        <div style="grid-column:1 / -1;">
+                            <label style="display:block;font-size:12px;font-weight:700;color:#475569;margin-bottom:5px;">Meeting Title *</label>
+                            <input type="text" name="title" id="cmTitle" value="Demo / Discussion with {{ $lead->company_name }}" required
+                                style="width:100%;padding:9px 12px;border:1px solid #e2e8f0;border-radius:9px;font-size:13px;">
+                        </div>
+                        <div>
+                            <label style="display:block;font-size:12px;font-weight:700;color:#475569;margin-bottom:5px;">Scheduled Date *</label>
+                            <input type="date" id="cmDate" value="{{ now()->format('Y-m-d') }}" required
+                                style="width:100%;padding:9px 12px;border:1px solid #e2e8f0;border-radius:9px;font-size:13px;">
+                        </div>
+                        <div>
+                            <label style="display:block;font-size:12px;font-weight:700;color:#475569;margin-bottom:5px;">Scheduled Time *</label>
+                            @php
+                                $nowSlot = now()->copy();
+                                $remMins = $nowSlot->minute % 15;
+                                $nowSlot->addMinutes(15 - $remMins)->second(0);
+                                $defaultTimeVal = $nowSlot->format('H:i');
+                            @endphp
+                            <select id="cmTime" required style="width:100%;padding:9px 12px;border:1px solid #e2e8f0;border-radius:9px;font-size:13px;background:#fff;">
+                                @for($h = 0; $h < 24; $h++)
+                                    @for($m = 0; $m < 60; $m += 15)
+                                        @php
+                                            $tVal = sprintf('%02d:%02d', $h, $m);
+                                            $tLabel = \Carbon\Carbon::createFromFormat('H:i', $tVal)->format('h:i A');
+                                        @endphp
+                                        <option value="{{ $tVal }}" @selected($tVal === $defaultTimeVal)>{{ $tLabel }}</option>
+                                    @endfor
+                                @endfor
+                            </select>
+                            <input type="hidden" name="scheduled_at" id="cmScheduledAt" value="{{ now()->format('Y-m-d') }} {{ $defaultTimeVal }}">
+                        </div>
+                        <div>
+                            <label style="display:block;font-size:12px;font-weight:700;color:#475569;margin-bottom:5px;">Duration</label>
+                            <select name="duration_minutes" id="cmDuration" style="width:100%;padding:9px 12px;border:1px solid #e2e8f0;border-radius:9px;font-size:13px;background:#fff;">
+                                <option value="15">15 Minutes</option>
+                                <option value="30" selected>30 Minutes</option>
+                                <option value="45">45 Minutes</option>
+                                <option value="60">60 Minutes</option>
+                                <option value="90">90 Minutes</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label style="display:block;font-size:12px;font-weight:700;color:#475569;margin-bottom:5px;">Client Email (Auto-invite)</label>
+                            <input type="email" name="client_email" id="cmClientEmail" value="{{ $lead->email }}" placeholder="client@example.com"
+                                style="width:100%;padding:9px 12px;border:1px solid #e2e8f0;border-radius:9px;font-size:13px;">
+                        </div>
+                        <div style="grid-column:1 / -1;">
+                            <label style="display:block;font-size:12px;font-weight:700;color:#475569;margin-bottom:5px;">Agenda / Notes (Optional)</label>
+                            <textarea name="agenda" id="cmAgenda" rows="3" placeholder="E.g. Product walkthrough, pricing discussion..."
+                                style="width:100%;padding:9px 12px;border:1px solid #e2e8f0;border-radius:9px;font-size:13px;resize:vertical;"></textarea>
+                        </div>
+                    </div>
+                    <div style="padding:14px 20px;border-top:1px solid #f1f5f9;display:flex;justify-content:flex-end;gap:10px;">
+                        <button type="button" onclick="closeCreateMeetingModal()" class="btn-outline-sm">Cancel</button>
+                        <button type="button" onclick="showCreateMeetingPreview()" class="lsp-btn lsp-btn-primary">
+                            <i class="bi bi-eye"></i> Preview Meeting
+                        </button>
+                    </div>
+                </div>
+
+                {{-- Step 2: Preview & Confirm --}}
+                <div id="createMeetingPreviewStep" style="display:none;">
+                    <div style="padding:20px; display:flex; flex-direction:column; gap:12px;">
+                        <div style="padding:12px 14px; border-radius:10px; background:#fff7ed; border:1px solid #fed7aa; color:#9a3412; font-size:12.5px; font-weight:600;">
+                            <i class="bi bi-info-circle-fill"></i> Review the meeting details below. Click <strong>Confirm &amp; Create</strong> to generate the Google Meet link.
+                        </div>
+                        <div style="background:#f8fafc; border:1px solid #e2e8f0; border-radius:12px; padding:16px; display:flex; flex-direction:column; gap:10px; font-size:13px;">
+                            <div>
+                                <div style="font-size:11px; font-weight:800; text-transform:uppercase; color:#64748b;">Meeting Title</div>
+                                <div id="prevTitle" style="font-weight:700; color:#0f172a; margin-top:2px;"></div>
+                            </div>
+                            <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px;">
+                                <div>
+                                    <div style="font-size:11px; font-weight:800; text-transform:uppercase; color:#64748b;">Date &amp; Time</div>
+                                    <div id="prevScheduledAt" style="font-weight:600; color:#0f172a; margin-top:2px;"></div>
+                                </div>
+                                <div>
+                                    <div style="font-size:11px; font-weight:800; text-transform:uppercase; color:#64748b;">Duration</div>
+                                    <div id="prevDuration" style="font-weight:600; color:#0f172a; margin-top:2px;"></div>
+                                </div>
+                            </div>
+                            <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px;">
+                                <div>
+                                    <div style="font-size:11px; font-weight:800; text-transform:uppercase; color:#64748b;">Host (Google Account)</div>
+                                    <div style="font-weight:600; color:#059669; margin-top:2px;">{{ $googleIntegration->google_email ?: 'Connected Google Account' }}</div>
+                                </div>
+                                <div>
+                                    <div style="font-size:11px; font-weight:800; text-transform:uppercase; color:#64748b;">Client Invite Email</div>
+                                    <div id="prevClientEmail" style="font-weight:600; color:#0f172a; margin-top:2px;"></div>
+                                </div>
+                            </div>
+                            <div id="prevAgendaWrap" style="display:none;">
+                                <div style="font-size:11px; font-weight:800; text-transform:uppercase; color:#64748b;">Agenda / Notes</div>
+                                <div id="prevAgenda" style="color:#334155; margin-top:2px; white-space:pre-line;"></div>
+                            </div>
+                        </div>
+                    </div>
+                    <div style="padding:14px 20px;border-top:1px solid #f1f5f9;display:flex;justify-content:space-between;align-items:center;gap:10px;">
+                        <button type="button" onclick="backToCreateMeetingForm()" class="btn-outline-sm">← Edit</button>
+                        <button type="submit" class="lsp-btn lsp-btn-primary">
+                            <i class="bi bi-camera-video-fill"></i> Confirm &amp; Create Google Meet
+                        </button>
+                    </div>
+                </div>
+            </form>
+        @endif
+    </div>
+</div>
+
+{{-- Modal: Post Meeting Update --}}
+<div id="modalMeetingUpdate" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,0.5);z-index:9999;align-items:center;justify-content:center;padding:16px;">
+    <div style="background:#fff;border-radius:16px;width:100%;max-width:520px;overflow:hidden;box-shadow:0 20px 50px rgba(0,0,0,0.2);">
+        <div style="padding:16px 20px;border-bottom:1px solid #f1f5f9;display:flex;justify-content:space-between;align-items:center;">
+            <div>
+                <div style="font-size:16px;font-weight:800;color:#0f172a;">Post Meeting Update</div>
+                <div id="meetingUpdateModalSubtitle" style="font-size:12px;color:#64748b;margin-top:2px;"></div>
+            </div>
+            <button type="button" onclick="closeMeetingUpdateModal()" style="background:none;border:none;font-size:20px;cursor:pointer;color:#64748b;">&times;</button>
+        </div>
+        <form id="meetingUpdateForm" method="POST" action="">
+            @csrf
+            @method('PUT')
+            <div style="padding:20px;display:flex;flex-direction:column;gap:14px;">
+                <div>
+                    <label style="display:block;font-size:12px;font-weight:700;color:#475569;margin-bottom:5px;">Meeting Status *</label>
+                    <select name="status" id="meetingUpdateStatus" required style="width:100%;padding:9px 12px;border:1px solid #e2e8f0;border-radius:9px;font-size:13px;background:#fff;">
+                        @foreach(\App\Models\LeadMeeting::STATUSES as $stKey => $stMeta)
+                            <option value="{{ $stKey }}">{{ $stMeta['label'] }}</option>
+                        @endforeach
+                    </select>
+                </div>
+                <div>
+                    <label style="display:block;font-size:12px;font-weight:700;color:#475569;margin-bottom:5px;">Meeting Update / Discussion Notes *</label>
+                    <textarea name="meeting_notes" id="meetingUpdateNotes" rows="4" required placeholder="Summarize what was discussed, client feedback, and next steps..."
+                        style="width:100%;padding:10px 12px;border:1px solid #e2e8f0;border-radius:9px;font-size:13px;resize:vertical;"></textarea>
+                </div>
+                <div>
+                    <label style="display:block;font-size:12px;font-weight:700;color:#475569;margin-bottom:5px;">Next Follow-up Date (Optional — creates a reminder)</label>
+                    <input type="date" name="next_follow_up_at" id="meetingUpdateFollowUp"
+                        style="width:100%;padding:9px 12px;border:1px solid #e2e8f0;border-radius:9px;font-size:13px;">
+                </div>
+            </div>
+            <div style="padding:14px 20px;border-top:1px solid #f1f5f9;display:flex;justify-content:flex-end;gap:10px;">
+                <button type="button" onclick="closeMeetingUpdateModal()" class="btn-outline-sm">Cancel</button>
+                <button type="submit" class="lsp-btn lsp-btn-primary">Save Meeting Update</button>
+            </div>
+        </form>
+    </div>
+</div>
+
 <div id="modalCstUpdate" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,0.5);z-index:9999;align-items:center;justify-content:center;padding:16px;">
     <div class="lsp-card" style="max-width:560px;width:100%;background:#fff;border-radius:18px;box-shadow:0 20px 45px rgba(0,0,0,0.2);overflow:hidden;margin:0 auto;">
         <div class="lsp-card-head" style="display:flex;justify-content:space-between;align-items:center;background:linear-gradient(135deg,#fe5f04 0%,#ff8745 100%);padding:16px 20px;">
@@ -1790,9 +2125,132 @@ function closeCstUpdateModal() {
 function switchTab(name, btn) {
     document.querySelectorAll('.lsp-tab').forEach(t => t.classList.remove('active'));
     document.querySelectorAll('.lsp-panel').forEach(p => p.classList.remove('active'));
-    btn.classList.add('active');
-    document.getElementById('panel-'+name).classList.add('active');
+    if (btn) btn.classList.add('active');
+    const panel = document.getElementById('panel-' + name);
+    if (panel) panel.classList.add('active');
 }
+
+// ── Topbar Meeting Dropdown & Create Meeting Modal (with Preview) ────
+function toggleTopMeetingDropdown(e) {
+    if (e) e.stopPropagation();
+    const menu = document.getElementById('topMeetingDropdownMenu');
+    if (!menu) return;
+    menu.style.display = menu.style.display === 'block' ? 'none' : 'block';
+}
+
+function closeTopMeetingDropdown() {
+    const menu = document.getElementById('topMeetingDropdownMenu');
+    if (menu) menu.style.display = 'none';
+}
+
+document.addEventListener('click', function (e) {
+    const wrap = document.getElementById('topMeetingDropdownWrap');
+    if (wrap && !wrap.contains(e.target)) {
+        closeTopMeetingDropdown();
+    }
+});
+
+function openCreateMeetingModal() {
+    const modal = document.getElementById('modalCreateMeeting');
+    if (!modal) return;
+    backToCreateMeetingForm();
+    modal.style.display = 'flex';
+}
+
+function closeCreateMeetingModal() {
+    const modal = document.getElementById('modalCreateMeeting');
+    if (modal) modal.style.display = 'none';
+}
+
+function showCreateMeetingPreview() {
+    const form = document.getElementById('createMeetingForm');
+    if (!form) return;
+    if (!form.reportValidity()) return;
+
+    const title = document.getElementById('cmTitle')?.value.trim() || '';
+    const dateVal = document.getElementById('cmDate')?.value || '';
+    const timeVal = document.getElementById('cmTime')?.value || '';
+    const scheduledRaw = dateVal && timeVal ? (dateVal + 'T' + timeVal) : '';
+    const hiddenScheduled = document.getElementById('cmScheduledAt');
+    if (hiddenScheduled) {
+        hiddenScheduled.value = dateVal && timeVal ? (dateVal + ' ' + timeVal) : '';
+    }
+    const durationSelect = document.getElementById('cmDuration');
+    const durationText = durationSelect ? durationSelect.options[durationSelect.selectedIndex].text : '30 Minutes';
+    const clientEmail = document.getElementById('cmClientEmail')?.value.trim() || '';
+    const agenda = document.getElementById('cmAgenda')?.value.trim() || '';
+
+    let formattedDate = 'Instant';
+    if (scheduledRaw) {
+        const dt = new Date(scheduledRaw);
+        formattedDate = isNaN(dt.getTime())
+            ? scheduledRaw
+            : dt.toLocaleString('en-IN', { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit', hour12: true });
+    }
+
+    document.getElementById('prevTitle').textContent = title;
+    document.getElementById('prevScheduledAt').textContent = formattedDate;
+    document.getElementById('prevDuration').textContent = durationText;
+    document.getElementById('prevClientEmail').textContent = clientEmail || 'None (share link manually)';
+
+    const agendaWrap = document.getElementById('prevAgendaWrap');
+    if (agenda) {
+        document.getElementById('prevAgenda').textContent = agenda;
+        agendaWrap.style.display = 'block';
+    } else {
+        agendaWrap.style.display = 'none';
+    }
+
+    document.getElementById('createMeetingFormStep').style.display = 'none';
+    document.getElementById('createMeetingPreviewStep').style.display = 'block';
+}
+
+function backToCreateMeetingForm() {
+    const formStep = document.getElementById('createMeetingFormStep');
+    const previewStep = document.getElementById('createMeetingPreviewStep');
+    if (formStep) formStep.style.display = 'block';
+    if (previewStep) previewStep.style.display = 'none';
+}
+
+// ── Meeting Link Copy & Updates ───────────────────────────────────
+function copyMeetingUrl(url, btn) {
+    if (!url) return;
+    navigator.clipboard.writeText(url).then(() => {
+        if (!btn) return;
+        const orig = btn.innerHTML;
+        btn.innerHTML = '<i class="bi bi-check2"></i> Copied!';
+        setTimeout(() => { btn.innerHTML = orig; }, 1800);
+    });
+}
+
+function openMeetingUpdateModal(meetingId, title, status, notes, followUp) {
+    const modal = document.getElementById('modalMeetingUpdate');
+    const form = document.getElementById('meetingUpdateForm');
+    if (!modal || !form) return;
+
+    const baseAction = @json(route('leads.meetings.update', ['lead' => $lead->id, 'meeting' => '__MEETING_ID__']));
+    form.action = baseAction.replace('__MEETING_ID__', meetingId);
+
+    document.getElementById('meetingUpdateModalSubtitle').textContent = title || '';
+    document.getElementById('meetingUpdateStatus').value = status || 'completed';
+    document.getElementById('meetingUpdateNotes').value = notes || '';
+    document.getElementById('meetingUpdateFollowUp').value = followUp || '';
+    modal.style.display = 'flex';
+}
+
+function closeMeetingUpdateModal() {
+    const modal = document.getElementById('modalMeetingUpdate');
+    if (modal) modal.style.display = 'none';
+}
+
+document.addEventListener('DOMContentLoaded', function () {
+    const params = new URLSearchParams(window.location.search);
+    const tab = params.get('tab');
+    if (tab) {
+        const btn = document.querySelector('.lsp-tab[data-tab="' + tab + '"]');
+        if (btn) switchTab(tab, btn);
+    }
+});
 
 // ── Quote & Inv Subtab switching (Quotations vs Invoices) ────────────
 function switchQiSubtab(tab) {

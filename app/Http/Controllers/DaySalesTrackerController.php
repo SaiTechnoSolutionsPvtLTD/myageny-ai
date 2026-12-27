@@ -631,8 +631,12 @@ class DaySalesTrackerController extends Controller
                     $accountName = $compName ?: ($contactName ?: 'N/A');
                 }
 
+                $isBalancePayment = strtoupper(trim((string) ($lp->sale_type ?? ''))) === 'BALANCE PAYMENT';
+
                 $categoriesMap[$catName]['count'] += 1;
-                $categoriesMap[$catName]['total_value'] += (float) $lp->total_price;
+                if (! $isBalancePayment) {
+                    $categoriesMap[$catName]['total_value'] += (float) $lp->total_price;
+                }
                 $categoriesMap[$catName]['total_collection'] += $receivedAmount;
 
                 $categoriesMap[$catName]['items'][] = [

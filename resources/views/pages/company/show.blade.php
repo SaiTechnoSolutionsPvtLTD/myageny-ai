@@ -40,6 +40,23 @@
 .feat-pill { display:inline-flex; align-items:center; gap:6px; padding:6px 12px; border-radius:20px; font-size:12px; font-weight:700; }
 .feat-enabled { background:#ecfdf5; color:#059669; border:1px solid #a7f3d0; }
 .feat-disabled { background:#fef2f2; color:#dc2626; border:1px solid #fecaca; }
+.cshow-modules-grid { display:grid; grid-template-columns:repeat(auto-fit, minmax(240px, 1fr)); gap:12px; }
+.cshow-module-card { display:flex; align-items:flex-start; gap:12px; padding:14px; border:1px solid #f0eef2; border-radius:12px; background:#fafafa; }
+.cshow-module-card.is-enabled { border-color:#fed7aa; background:#fff8f4; }
+.cshow-module-card.is-disabled { opacity:.6; }
+.cshow-module-icon { width:38px; height:38px; border-radius:10px; display:inline-flex; align-items:center; justify-content:center; font-size:18px; flex-shrink:0; }
+.cshow-module-icon--crm { background:#e0f2fe; color:#0284c7; }
+.cshow-module-icon--hrms { background:#dcfce7; color:#16a34a; }
+.cshow-module-icon--projects { background:#fef3c7; color:#d97706; }
+.cshow-module-icon--accounts { background:#ede9fe; color:#7c3aed; }
+.cshow-module-icon--cst { background:#fce7f3; color:#db2777; }
+.cshow-module-info { display:flex; flex-direction:column; gap:4px; flex:1; min-width:0; }
+.cshow-module-top { display:flex; align-items:center; justify-content:space-between; gap:8px; }
+.cshow-module-title { font-size:14px; font-weight:700; color:#121212; }
+.cshow-module-desc { font-size:12px; color:#6b7280; line-height:1.4; }
+.cshow-module-badge { display:inline-flex; align-items:center; padding:2px 8px; border-radius:999px; font-size:11px; font-weight:700; white-space:nowrap; }
+.cshow-module-badge.enabled { background:#ecfdf5; color:#059669; border:1px solid #a7f3d0; }
+.cshow-module-badge.disabled { background:#f3f4f6; color:#6b7280; border:1px solid #e5e7eb; }
 @media (max-width: 900px) {
     .cshow-topbar { height:auto; padding:16px 20px; flex-direction:column; align-items:flex-start; gap:10px; }
     .cshow-body { padding:16px 20px 24px; }
@@ -160,6 +177,41 @@
                                 <div class="cshow-label">Facebook Client Secret</div>
                                 <div class="cshow-value">{{ $company->facebook_client_secret }}</div>
                             </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="cshow-card">
+                    <div class="cshow-card-head">
+                        <div class="cshow-card-title">Company Modules</div>
+                        <div class="cshow-card-sub">Modules enabled and accessible for this company</div>
+                    </div>
+                    <div class="cshow-card-body">
+                        @php
+                            $enabledModules = is_array($company->enabled_modules)
+                                ? $company->enabled_modules
+                                : \App\Models\Company::defaultModules();
+                        @endphp
+                        <div class="cshow-modules-grid">
+                            @foreach(\App\Models\Company::AVAILABLE_MODULES as $key => $module)
+                                @php
+                                    $isModuleEnabled = in_array($key, $enabledModules, true);
+                                @endphp
+                                <div class="cshow-module-card {{ $isModuleEnabled ? 'is-enabled' : 'is-disabled' }}">
+                                    <div class="cshow-module-icon cshow-module-icon--{{ $key }}">
+                                        <i class="bi {{ $module['icon'] }}"></i>
+                                    </div>
+                                    <div class="cshow-module-info">
+                                        <div class="cshow-module-top">
+                                            <div class="cshow-module-title">{{ $module['title'] }}</div>
+                                            <span class="cshow-module-badge {{ $isModuleEnabled ? 'enabled' : 'disabled' }}">
+                                                {{ $isModuleEnabled ? '✓ Enabled' : 'Disabled' }}
+                                            </span>
+                                        </div>
+                                        <div class="cshow-module-desc">{{ $module['description'] }}</div>
+                                    </div>
+                                </div>
+                            @endforeach
                         </div>
                     </div>
                 </div>

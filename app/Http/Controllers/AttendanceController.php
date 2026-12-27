@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\Branch;
+use App\Models\BranchShift;
 use App\Models\DailyAttendance;
 use App\Models\Department;
 use App\Models\EmployeeOnboarding;
@@ -88,8 +89,11 @@ class AttendanceController extends Controller
 
         $html = view('pages.hrms.attendance.export', [
             'rows' => $rows,
+            'stats' => $attendanceData['stats'] ?? [],
             'selectedFromDate' => $selectedFromDate,
             'selectedToDate' => $selectedToDate,
+            'companyName' => auth()->user()?->company?->company_name ?: config('app.name', 'My Agency'),
+            'generatedBy' => auth()->user()?->name ?: 'System',
         ])->render();
 
         $fileName = 'attendance_' . $selectedFromDate->format('Y_m_d') . '_to_' . $selectedToDate->format('Y_m_d') . '.xls';
@@ -540,7 +544,7 @@ class AttendanceController extends Controller
                 'profile_photo_url' => $profilePhoto,
                 'attendance_photo_url' => $attendance->attendance_photo ? asset($attendance->attendance_photo) : null,
                 'logout_photo_url' => $attendance->logout_photo ? asset($attendance->logout_photo) : null,
-                'login_timing' => strtolower((string) $attendance->attendance_status) === 'leave' ? null : $this->resolveLoginTiming($attendance->login_time),
+                'login_timing' => strtolower((string) $attendance->attendance_status) === 'leave' ? null : $this->resolveLoginTiming($attendance->login_time, $branchId ?: BranchShift::resolveBranchIdForAttendance($attendance)),
                 'is_derived' => false,
             ];
         });
@@ -676,26 +680,14 @@ class AttendanceController extends Controller
         };
     }
 
-    private function resolveLoginTiming(?string $loginTime): ?string
+    private function resolveLoginTiming(?string $loginTime, ?int $branchId = null): ?string
     {
-        if (! $loginTime) {
-            return null;
-        }
-
-        if ($loginTime <= self::EARLY_LOGIN_BEFORE) {
-            return 'early';
-        }
-
-        if ($loginTime > $this->graceLoginTime()) {
-            return 'late';
-        }
-
-        return 'on-time';
+        return BranchShift::resolveLoginTiming($loginTime, $branchId, auth()->user()?->company_id);
     }
 
-    private function graceLoginTime(): string
+    private function graceLoginTime(?int $branchId = null): string
     {
-        return (string) (PayrollSetting::forCompany(auth()->user()?->company_id)->grace_login_time ?: '09:30:00');
+        return BranchShift::resolveForBranch($branchId, auth()->user()?->company_id)['tag_time'];
     }
 
     private function normalizeValue(?string $value): string

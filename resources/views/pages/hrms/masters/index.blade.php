@@ -287,6 +287,13 @@
             </div>
             <div class="masters-glance-item">
                 <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <circle cx="12" cy="12" r="9"></circle>
+                    <path d="M12 6v6l4 2"></path>
+                </svg>
+                Shift Management
+            </div>
+            <div class="masters-glance-item">
+                <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                     <path d="M12 2v20M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/>
                 </svg>
                 Expense Categories
@@ -499,6 +506,28 @@
             </div>
             <span class="masters-card-link">
                 Open Grace Time Settings
+                <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <line x1="5" y1="12" x2="19" y2="12"/>
+                    <polyline points="12 5 19 12 12 19"/>
+                </svg>
+            </span>
+        </a>
+        @endcan
+
+        @can('settings.manage')
+        <a href="{{ route('hrms.masters.shifts.index') }}" class="masters-card attendance-rule">
+            <div class="masters-card-body">
+                <div class="masters-card-icon attendance-rule">
+                    <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <circle cx="12" cy="12" r="9"></circle>
+                        <path d="M12 6v6l4 2"></path>
+                    </svg>
+                </div>
+                <h4 class="masters-card-title">Shift Management</h4>
+                <p class="masters-card-text">Configure branch-wise shift timings (start &amp; end time) and morning login tag time used across attendance and payroll.</p>
+            </div>
+            <span class="masters-card-link">
+                Manage Shifts
                 <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                     <line x1="5" y1="12" x2="19" y2="12"/>
                     <polyline points="12 5 19 12 12 19"/>

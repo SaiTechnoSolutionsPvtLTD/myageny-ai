@@ -574,8 +574,11 @@
         $igstRate = (float) ($quotation->igst_rate ?: 18);
         $isTNState = !empty($quotation->customer_state) ? (str_contains(strtolower($quotation->customer_state), 'tamil nadu') || str_contains($quotation->customer_state, '33')) : true;
 
-        // Terms Content for Page 2 strictly from Quotation Setting
-        $termsBody = !empty(trim((string) ($quoteSetting['terms'] ?? ''))) ? $quoteSetting['terms'] : '';
+        // Terms Content for Page 2: per-quotation if set, otherwise fallback to Quotation Setting
+        $rawTerms = $quotation->terms_conditions !== null
+            ? $quotation->terms_conditions
+            : ($quoteSetting['terms'] ?? '');
+        $termsBody = !empty(trim((string) $rawTerms)) ? $rawTerms : '';
         $isHtmlBody = strip_tags($termsBody) !== $termsBody;
     @endphp
 
@@ -751,7 +754,7 @@
                         <div style="margin-top:12px;">
                             <div class="sec-head">Notes</div>
                             <div class="sec-body">
-                                {{ $quotation->notes ?: 'Thanks for your business.' }}
+                                {!! nl2br(e($quotation->notes ?: 'Thanks for your business.')) !!}
                             </div>
                         </div>
 

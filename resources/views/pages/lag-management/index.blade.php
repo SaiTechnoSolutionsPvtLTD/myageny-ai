@@ -79,7 +79,7 @@
             <div>
                 <span class="lag-kicker">Workflow Bottleneck &amp; SLA Tracker</span>
                 <h1 class="lag-title">Lag Management</h1>
-                <p class="lag-subtitle">Track unclosed today tasks, overdue CRM follow-ups, pending welcome calls, stuck approvals, overdue project deliveries, and open support tickets in one place.</p>
+                <p class="lag-subtitle">Track overdue and due-today CRM reminders in one place.</p>
             </div>
             <div class="lag-actions">
                 <a href="{{ route('lag-management.index', request()->query()) }}" class="lag-btn lag-btn-primary">Refresh Lags</a>
@@ -88,46 +88,25 @@
 
         <div class="lag-stats">
             <div class="lag-stat" style="--stat-accent: #f59e0b;">
-                <div class="lag-stat-label">Total Active Lags</div>
+                <div class="lag-stat-label">Total Reminder Overdue</div>
                 <div class="lag-stat-value">{{ $summary['total'] }}</div>
-                <div class="lag-stat-note">Across tasks, welcome calls, approvals &amp; delivery</div>
+                <div class="lag-stat-note">Unclosed overdue &amp; due-today reminders</div>
             </div>
             <div class="lag-stat" style="--stat-accent: #dc2626;">
-                <div class="lag-stat-label">Critical Lags (3+ Days)</div>
+                <div class="lag-stat-label">Critical (3+ Days)</div>
                 <div class="lag-stat-value" style="color: #dc2626;">{{ $summary['critical'] }}</div>
-                <div class="lag-stat-note">Immediate escalation needed</div>
+                <div class="lag-stat-note">Immediate follow-up needed</div>
             </div>
             <div class="lag-stat" style="--stat-accent: #ea580c;">
-                <div class="lag-stat-label">Today &amp; Overdue Tasks</div>
-                <div class="lag-stat-value" style="color: #ea580c;">{{ $summary['tasks'] }}</div>
-                <div class="lag-stat-note">CRM reminders, Production tasks &amp; HRMS tasks</div>
+                <div class="lag-stat-label">Overdue (1-2 Days)</div>
+                <div class="lag-stat-value" style="color: #ea580c;">{{ $summary['overdue'] }}</div>
+                <div class="lag-stat-note">Recently missed reminders</div>
             </div>
             <div class="lag-stat" style="--stat-accent: #2563eb;">
-                <div class="lag-stat-label">Welcome Calls Pending</div>
-                <div class="lag-stat-value" style="color: #2563eb;">{{ $summary['welcome_call'] }}</div>
-                <div class="lag-stat-note">OVP / Welcome call not yet completed</div>
+                <div class="lag-stat-label">Due Today</div>
+                <div class="lag-stat-value" style="color: #2563eb;">{{ $summary['today'] }}</div>
+                <div class="lag-stat-note">Pending reminders for today</div>
             </div>
-        </div>
-
-        @php
-            $baseParams = request()->except(['page', 'category']);
-        @endphp
-        <div class="lag-tabs">
-            <a href="{{ route('lag-management.index', array_merge($baseParams, ['category' => 'all'])) }}" class="lag-tab {{ $category === 'all' ? 'is-active' : '' }}">
-                All Lags <span class="lag-tab-badge">{{ $summary['total'] }}</span>
-            </a>
-            <a href="{{ route('lag-management.index', array_merge($baseParams, ['category' => 'tasks'])) }}" class="lag-tab {{ $category === 'tasks' ? 'is-active' : '' }}">
-                Tasks &amp; Follow-ups <span class="lag-tab-badge">{{ $summary['tasks'] }}</span>
-            </a>
-            <a href="{{ route('lag-management.index', array_merge($baseParams, ['category' => 'welcome_call'])) }}" class="lag-tab {{ $category === 'welcome_call' ? 'is-active' : '' }}">
-                Welcome Calls <span class="lag-tab-badge">{{ $summary['welcome_call'] }}</span>
-            </a>
-            <a href="{{ route('lag-management.index', array_merge($baseParams, ['category' => 'approvals'])) }}" class="lag-tab {{ $category === 'approvals' ? 'is-active' : '' }}">
-                Pending Approvals <span class="lag-tab-badge">{{ $summary['approvals'] }}</span>
-            </a>
-            <a href="{{ route('lag-management.index', array_merge($baseParams, ['category' => 'delivery'])) }}" class="lag-tab {{ $category === 'delivery' ? 'is-active' : '' }}">
-                Delivery, Support &amp; Invoices <span class="lag-tab-badge">{{ $summary['delivery'] }}</span>
-            </a>
         </div>
 
         <div class="lag-card">
@@ -139,7 +118,6 @@
             </div>
             <div class="lag-body">
                 <form method="GET" action="{{ route('lag-management.index') }}" class="lag-form">
-                    <input type="hidden" name="category" value="{{ $category }}">
                     <div class="lag-field">
                         <label class="lag-label" for="severity">Severity</label>
                         <select id="severity" name="severity" class="lag-select">

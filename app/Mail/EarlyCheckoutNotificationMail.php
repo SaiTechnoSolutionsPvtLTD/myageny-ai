@@ -2,6 +2,7 @@
 
 namespace App\Mail;
 
+use App\Models\BranchShift;
 use App\Models\DailyAttendance;
 use Carbon\Carbon;
 use Carbon\CarbonInterface;
@@ -54,7 +55,8 @@ class EarlyCheckoutNotificationMail extends Mailable
             ? Carbon::parse($this->attendance->logout_time)->format('h:i A')
             : 'N/A';
 
-        $standardCheckoutStr = config('hrms.standard_checkout_time', '18:30:00');
+        $branchId = BranchShift::resolveBranchIdForAttendance($this->attendance);
+        $standardCheckoutStr = BranchShift::resolveForBranch($branchId, $this->attendance->company_id)['shift_end_time'];
         $standardCheckoutTime = Carbon::createFromFormat('H:i:s', $standardCheckoutStr)->format('h:i A');
 
         // Calculate early difference
@@ -67,7 +69,7 @@ class EarlyCheckoutNotificationMail extends Mailable
             ? Carbon::parse("{$dateStr} {$this->attendance->logout_time}")
             : null;
 
-        $earlyDifference = 'Before 06:30 PM';
+        $earlyDifference = "Before {$standardCheckoutTime}";
         if ($logoutCarbon && $logoutCarbon->lessThan($scheduledCarbon)) {
             $diffMinutes = $logoutCarbon->diffInMinutes($scheduledCarbon);
             $hours = intdiv($diffMinutes, 60);
@@ -79,7 +81,7 @@ class EarlyCheckoutNotificationMail extends Mailable
             if ($mins > 0) {
                 $parts[] = "{$mins} min" . ($mins > 1 ? 's' : '');
             }
-            $earlyDifference = (!empty($parts) ? implode(' ', $parts) : 'A few moments') . ' before 06:30 PM';
+            $earlyDifference = (!empty($parts) ? implode(' ', $parts) : 'A few moments') . " before {$standardCheckoutTime}";
         }
 
         return new Content(

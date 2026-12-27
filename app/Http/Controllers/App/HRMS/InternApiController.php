@@ -232,10 +232,12 @@ class InternApiController extends Controller
             $intern->internship_status = $newStatus;
             $intern->save();
 
-            $portalUser = User::withoutGlobalScopes()->find($intern->portal_user_id);
-            if ($portalUser) {
-                $portalUser->is_active = ($newStatus === InternJoiningForm::STATUS_ACTIVE);
-                $portalUser->save();
+            if (! $intern->convertedEmployee()->exists()) {
+                $portalUser = User::withoutGlobalScopes()->find($intern->portal_user_id);
+                if ($portalUser) {
+                    $portalUser->is_active = ($newStatus === InternJoiningForm::STATUS_ACTIVE);
+                    $portalUser->save();
+                }
             }
         });
 

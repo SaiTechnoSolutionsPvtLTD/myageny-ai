@@ -31,7 +31,9 @@ use App\Http\Controllers\HrmsAnnouncementController;
 use App\Http\Controllers\LagManagementController;
 use App\Http\Controllers\InternJoiningFormController;
 use App\Http\Controllers\LeadCallUpdateController;
+use App\Http\Controllers\GoogleAuthController;
 use App\Http\Controllers\LeadController;
+use App\Http\Controllers\LeadMeetingController;
 use App\Http\Controllers\LeadProductPriceRequestController;
 use App\Http\Controllers\LeadShowController;
 use App\Http\Controllers\LeadSourceController;
@@ -235,6 +237,16 @@ Route::middleware(['auth'])->group(function () {
         Route::post('payroll', [PayrollSettingController::class, 'update'])
             ->middleware('can:payroll_settings.manage')
             ->name('payroll.update');
+
+        Route::get('shifts', [\App\Http\Controllers\HRMS\BranchShiftController::class, 'index'])
+            ->middleware('can:settings.manage')
+            ->name('shifts.index');
+        Route::post('shifts', [\App\Http\Controllers\HRMS\BranchShiftController::class, 'store'])
+            ->middleware('can:settings.manage')
+            ->name('shifts.store');
+        Route::delete('shifts/{branchShift}', [\App\Http\Controllers\HRMS\BranchShiftController::class, 'destroy'])
+            ->middleware('can:settings.manage')
+            ->name('shifts.destroy');
     });
 
     Route::get('/authentications', [UserController::class, 'authIndex'])
@@ -603,6 +615,8 @@ Route::middleware(['auth'])->group(function () {
         ->name('reports.crm.payment-collection.update');
     Route::delete('/reports/crm/payment-collection/{payment}/delete', [CrmReportController::class, 'destroyPaymentCollection'])
         ->name('reports.crm.payment-collection.delete');
+    Route::get('/reports/crm/payment-collection/preview', [CrmReportController::class, 'previewPaymentCollection'])
+        ->name('reports.crm.payment-collection.preview');
     Route::get('/reports/crm/payment-collection/export', [CrmReportController::class, 'exportPaymentCollection'])
         ->name('reports.crm.payment-collection.export');
     Route::get('/reports/crm/branch-comparison', [CrmReportController::class, 'branchComparison'])
@@ -619,6 +633,8 @@ Route::middleware(['auth'])->group(function () {
         ->name('reports.crm.sales-comparison.export');
     Route::get('/reports/crm/outstanding', [CrmReportController::class, 'outstandingReport'])
         ->name('reports.crm.outstanding');
+    Route::get('/reports/crm/outstanding/preview', [CrmReportController::class, 'previewOutstandingReport'])
+        ->name('reports.crm.outstanding.preview');
     Route::get('/reports/crm/outstanding/export', [CrmReportController::class, 'exportOutstandingReport'])
         ->name('reports.crm.outstanding.export');
     Route::get('/lag-management', [LagManagementController::class, 'index'])
@@ -950,6 +966,14 @@ Route::middleware(['auth'])->group(function () {
         ->name('notifications.mark-all-read');
     Route::post('/notifications/{notification}/read', [NotificationController::class, 'markAsRead'])
         ->name('notifications.read');
+    Route::get('/push/vapid-public-key', [NotificationController::class, 'vapidPublicKey'])
+        ->name('push.vapid-public-key');
+    Route::post('/push/subscribe', [NotificationController::class, 'subscribe'])
+        ->name('push.subscribe');
+    Route::post('/push/unsubscribe', [NotificationController::class, 'unsubscribe'])
+        ->name('push.unsubscribe');
+    Route::post('/push/test', [NotificationController::class, 'sendTestPush'])
+        ->name('push.test');
     Route::get('/recruitment/call-updates', [RecruitmentController::class, 'callUpdates'])
         ->name('recruitment.calls.index');
     Route::get('/recruitment/reminders', [RecruitmentReminderController::class, 'index'])
@@ -1133,6 +1157,16 @@ Route::middleware(['auth'])->group(function () {
 
         // ── CST Updates ───────────────────────────────────────
         Route::post('/{lead}/cst-updates',       [LeadController::class, 'storeCstUpdate'])->name('cst-updates.store');
+
+        // ── Google Meet OAuth ─────────────────────────────────
+        Route::get('/google/auth/redirect',    [GoogleAuthController::class, 'redirect'])->name('google.auth.redirect');
+        Route::get('/google/auth/callback',    [GoogleAuthController::class, 'callback'])->name('google.auth.callback');
+        Route::post('/google/auth/disconnect', [GoogleAuthController::class, 'disconnect'])->name('google.auth.disconnect');
+
+        // ── Jitsi Meetings ────────────────────────────────────
+        Route::post('/{lead}/meetings',                  [LeadMeetingController::class, 'store'])->middleware('can:leads.view')->name('meetings.store');
+        Route::put('/{lead}/meetings/{meeting}',         [LeadMeetingController::class, 'update'])->middleware('can:leads.view')->name('meetings.update');
+        Route::delete('/{lead}/meetings/{meeting}',      [LeadMeetingController::class, 'destroy'])->middleware('can:leads.view')->name('meetings.destroy');
 
         // ── Reminders ─────────────────────────────────────────
         Route::post('/{lead}/reminders',                  [LeadShowController::class, 'storeReminder'])->middleware('can:leads.edit')->name('reminders.store');

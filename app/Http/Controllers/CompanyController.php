@@ -154,8 +154,8 @@ class CompanyController extends Controller
                 'plan_type' => $planType,
                 'expiry_date' => $expiryDate,
                 'company_status' => $status,
-                'facebook_client_id' => $data['facebook_client_id'],
-                'facebook_client_secret' => $data['facebook_client_secret'],
+                'facebook_client_id' => $data['facebook_client_id'] ?? '',
+                'facebook_client_secret' => $data['facebook_client_secret'] ?? '',
                 'created_by' => auth()->id(),
                 'show_price_request' => $data['show_price_request'] ?? true,
                 'show_production_update' => $data['show_production_update'] ?? true,
@@ -564,6 +564,16 @@ class CompanyController extends Controller
      */
     private function hydrateGoCompany(object $row): Company
     {
+        $enabledModules = null;
+        if (isset($row->enabled_modules)) {
+            if (is_string($row->enabled_modules)) {
+                $decoded = json_decode($row->enabled_modules, true);
+                $enabledModules = is_array($decoded) ? $decoded : null;
+            } elseif (is_array($row->enabled_modules)) {
+                $enabledModules = $row->enabled_modules;
+            }
+        }
+
         $company = new Company();
         $company->forceFill([
             'id' => $row->id ?? null,
@@ -581,6 +591,7 @@ class CompanyController extends Controller
             'show_production_update' => $row->show_production_update ?? true,
             'show_approval_history' => $row->show_approval_history ?? true,
             'show_cst_updates' => $row->show_cst_updates ?? true,
+            'enabled_modules' => $enabledModules,
             'created_at' => $row->created_at ?? null,
             'updated_at' => $row->updated_at ?? null,
         ]);

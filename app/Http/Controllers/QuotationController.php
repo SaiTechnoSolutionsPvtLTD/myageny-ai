@@ -170,17 +170,27 @@ class QuotationController extends Controller
             $customerMaster->shipping_pin_code,
         ]))) : null;
 
+        $tempQuotation = new Quotation([
+            'company_id' => $companyId,
+            'lead_id'    => $lead?->id,
+        ]);
+        if ($lead) {
+            $tempQuotation->setRelation('lead', $lead);
+        }
+        $quoteSetting = $this->quotationSettingsFor($tempQuotation);
+
         $defaults = [
-            'quotation_no'    => Quotation::generateQuotationNo($companyId),
-            'quotation_date'  => now()->toDateString(),
-            'valid_until'     => now()->addDays(7)->toDateString(),
-            'tax'             => Quotation::GST_RATE,
-            'seller_state'    => $lead?->branch?->state ?: Quotation::DEFAULT_SELLER_STATE,
-            'customer_state'  => $customerMaster?->billing_state ?: 'Tamil Nadu',
-            'bill_to_address' => $billToAddress,
-            'ship_to_address' => $shipToAddress,
-            'gst_number'      => $customerMaster?->gst_number,
-            'payment_terms'   => $customerMaster?->payment_terms,
+            'quotation_no'     => Quotation::generateQuotationNo($companyId),
+            'quotation_date'   => now()->toDateString(),
+            'valid_until'      => now()->addDays(7)->toDateString(),
+            'tax'              => Quotation::GST_RATE,
+            'seller_state'     => $lead?->branch?->state ?: Quotation::DEFAULT_SELLER_STATE,
+            'customer_state'   => $customerMaster?->billing_state ?: 'Tamil Nadu',
+            'bill_to_address'  => $billToAddress,
+            'ship_to_address'  => $shipToAddress,
+            'gst_number'       => $customerMaster?->gst_number,
+            'payment_terms'    => $customerMaster?->payment_terms,
+            'terms_conditions' => $quoteSetting['terms'] ?? '',
         ];
 
         $initialItems = [];
@@ -220,8 +230,10 @@ class QuotationController extends Controller
             'quotation_date' => ['required', 'date'],
             'valid_until'    => ['required', 'date', 'after_or_equal:quotation_date'],
             'gst_number'     => ['nullable', 'string', 'max:20'],
-            'customer_state' => ['required', 'string', 'max:100'],
-            'notes'          => ['nullable', 'string'],
+            'customer_state'   => ['required', 'string', 'max:100'],
+            'notes'            => ['nullable', 'string'],
+            'payment_terms'    => ['nullable', 'string'],
+            'terms_conditions' => ['nullable', 'string'],
 
             // Line items
             'items'                  => ['required', 'array', 'min:1'],
@@ -276,9 +288,11 @@ class QuotationController extends Controller
                 'tax_amount'      => $taxBreakup['tax_amount'],
                 'total_amount'    => $taxBreakup['total_amount'],
                 'lead_id'         => $validated['lead_id'] ?? null,
-                'company_id'      => $companyId,
-                'notes'           => $validated['notes'] ?? null,
-                'is_approved'     => $autoApprove,
+                'company_id'       => $companyId,
+                'notes'            => $validated['notes'] ?? null,
+                'payment_terms'    => $validated['payment_terms'] ?? null,
+                'terms_conditions' => $request->has('terms_conditions') ? (string) ($validated['terms_conditions'] ?? '') : null,
+                'is_approved'      => $autoApprove,
                 'approved_by'     => $autoApprove ? $creator->id : null,
                 'approved_at'     => $autoApprove ? now() : null,
                 'created_by'      => auth()->id(),
@@ -390,8 +404,9 @@ class QuotationController extends Controller
         ]);
 
         $lead = $quotation->lead;
+        $defaultTerms = $this->quotationSettingsFor($quotation)['terms'] ?? '';
 
-        return view('pages.quotations.edit', compact('quotation', 'leads', 'products', 'lead'));
+        return view('pages.quotations.edit', compact('quotation', 'leads', 'products', 'lead', 'defaultTerms'));
     }
 
     public function update(Request $request, Quotation $quotation): RedirectResponse
@@ -403,8 +418,10 @@ class QuotationController extends Controller
             'quotation_date' => ['required', 'date'],
             'valid_until'    => ['required', 'date', 'after_or_equal:quotation_date'],
             'gst_number'     => ['nullable', 'string', 'max:20'],
-            'customer_state' => ['required', 'string', 'max:100'],
-            'notes'          => ['nullable', 'string'],
+            'customer_state'   => ['required', 'string', 'max:100'],
+            'notes'            => ['nullable', 'string'],
+            'payment_terms'    => ['nullable', 'string'],
+            'terms_conditions' => ['nullable', 'string'],
 
             // Line items
             'items'                  => ['required', 'array', 'min:1'],
@@ -449,9 +466,11 @@ class QuotationController extends Controller
                 'tax'             => $taxBreakup['tax_rate'],
                 'subtotal'        => $subtotal,
                 'tax_amount'      => $taxBreakup['tax_amount'],
-                'total_amount'    => $taxBreakup['total_amount'],
-                'notes'           => $validated['notes'] ?? null,
-                'bill_to_address' => $request->bill_to_address,
+                'total_amount'     => $taxBreakup['total_amount'],
+                'notes'            => $validated['notes'] ?? null,
+                'payment_terms'    => $validated['payment_terms'] ?? null,
+                'terms_conditions' => $request->has('terms_conditions') ? (string) ($validated['terms_conditions'] ?? '') : $quotation->terms_conditions,
+                'bill_to_address'  => $request->bill_to_address,
                 'ship_to_address' => $request->ship_to_address,
                 'gst_number'      => strtoupper((string) ($validated['gst_number'] ?? '')) ?: null,
                 'customer_state'  => $taxBreakup['customer_state'],
@@ -1069,7 +1088,9 @@ class QuotationController extends Controller
                 'total_amount'   => $taxBreakup['total_amount'],
                 'lead_id'        => $request->lead_id,
                 'company_id'     => $companyId,
-                'notes'          => $request->notes,
+                'notes'            => $request->notes,
+                'payment_terms'    => $request->payment_terms,
+                'terms_conditions' => $request->has('terms_conditions') ? (string) ($request->terms_conditions ?? '') : null,
                 'is_approved'    => $autoApprove,
                 'approved_by'    => $autoApprove ? $creator->id : null,
                 'approved_at'    => $autoApprove ? now() : null,
@@ -1133,8 +1154,10 @@ class QuotationController extends Controller
             'quotation_date' => ['required', 'date'],
             'valid_until'    => ['required', 'date', 'after_or_equal:quotation_date'],
             'gst_number'     => ['nullable', 'string', 'max:20'],
-            'customer_state' => ['required', 'string', 'max:100'],
-            'notes'          => ['nullable', 'string'],
+            'customer_state'   => ['required', 'string', 'max:100'],
+            'notes'            => ['nullable', 'string'],
+            'payment_terms'    => ['nullable', 'string'],
+            'terms_conditions' => ['nullable', 'string'],
             'items'                  => ['required', 'array', 'min:1'],
             'items.*.product_id'     => ['required', 'exists:products,id'],
             'items.*.description'    => ['nullable', 'string'],
@@ -1171,9 +1194,11 @@ class QuotationController extends Controller
                 'tax'             => $taxBreakup['tax_rate'],
                 'subtotal'        => $subtotal,
                 'tax_amount'      => $taxBreakup['tax_amount'],
-                'total_amount'    => $taxBreakup['total_amount'],
-                'notes'           => $validated['notes'] ?? null,
-                'bill_to_address' => $request->bill_to_address,
+                'total_amount'     => $taxBreakup['total_amount'],
+                'notes'            => $validated['notes'] ?? null,
+                'payment_terms'    => $validated['payment_terms'] ?? null,
+                'terms_conditions' => $request->has('terms_conditions') ? (string) ($validated['terms_conditions'] ?? '') : $quotation->terms_conditions,
+                'bill_to_address'  => $request->bill_to_address,
                 'ship_to_address' => $request->ship_to_address,
                 'gst_number'      => strtoupper((string) ($validated['gst_number'] ?? '')) ?: null,
                 'customer_state'  => $taxBreakup['customer_state'],

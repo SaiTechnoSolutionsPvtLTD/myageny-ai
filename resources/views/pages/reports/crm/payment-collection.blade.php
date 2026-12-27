@@ -548,9 +548,15 @@
             <div>
                 <span class="crm-pay-kicker">CRM Reports</span>
                 <h1 class="crm-pay-title">Payment Collection Report</h1>
-                <p class="crm-pay-subtitle">Track date-wise customer collections, receipt references, outstanding amounts, payment modes, and the users who received each payment.</p>
             </div>
             <div class="crm-pay-actions">
+                <button type="button" onclick="openReportPreview()" class="crm-pay-btn" style="background:#0f172a; color:#fff; border-color:#0f172a;">
+                    <svg width="14" height="14" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                        <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/>
+                        <circle cx="12" cy="12" r="3"/>
+                    </svg>
+                    Report Preview
+                </button>
                 <a href="{{ route('reports.crm.payment-collection.export', request()->query()) }}" class="crm-pay-btn crm-pay-btn-primary">
                     <svg width="14" height="14" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
                         <path d="M12 3v12"/>
@@ -1948,5 +1954,91 @@ document.addEventListener('keydown', function(event) {
     }
 });
 @endif
+
+window.openReportPreview = function() {
+    const modal = document.getElementById('reportPreviewModal');
+    const loader = document.getElementById('reportPreviewModalLoader');
+    const frame = document.getElementById('reportPreviewModalFrame');
+    const countBadge = document.getElementById('reportPreviewModalRecordCount');
+    if (!modal || !loader || !frame) return;
+
+    modal.style.display = 'flex';
+    loader.style.display = 'flex';
+    frame.style.display = 'none';
+    frame.srcdoc = '';
+    if (countBadge) countBadge.textContent = '';
+
+    const previewUrl = @json(route('reports.crm.payment-collection.preview', request()->query()));
+
+    fetch(previewUrl, {
+        headers: { 'X-Requested-With': 'XMLHttpRequest' }
+    })
+    .then(res => res.text())
+    .then(html => {
+        frame.onload = function() {
+            loader.style.display = 'none';
+            frame.style.display = 'block';
+            try {
+                const banner = frame.contentDocument?.querySelector('.report-title-banner');
+                const total = banner?.getAttribute('data-total-records');
+                if (countBadge && total !== null) {
+                    countBadge.textContent = total + ' records';
+                }
+            } catch (e) {}
+            setReportScale(100);
+        };
+        frame.srcdoc = html;
+    })
+    .catch(() => {
+        loader.innerHTML = '<span style="color:#f87171; font-size:13px;">Failed to load report preview.</span>';
+    });
+};
+
+window.closeReportPreview = function() {
+    const modal = document.getElementById('reportPreviewModal');
+    const frame = document.getElementById('reportPreviewModalFrame');
+    if (frame) frame.srcdoc = '';
+    if (modal) modal.style.display = 'none';
+};
+
+window.setReportScale = function(scale) {
+    const frame = document.getElementById('reportPreviewModalFrame');
+    document.querySelectorAll('.report-scale-btn').forEach(btn => {
+        const isActive = Number(btn.getAttribute('data-scale')) === Number(scale);
+        btn.style.background = isActive ? '#475569' : '#334155';
+        btn.style.color = isActive ? '#ffffff' : '#cbd5e1';
+    });
+    try {
+        if (frame && frame.contentDocument && frame.contentDocument.body) {
+            frame.contentDocument.body.style.zoom = (scale / 100);
+        }
+    } catch (e) {}
+};
+
+document.addEventListener('DOMContentLoaded', function() {
+    const excelBtn = document.getElementById('reportPreviewModalExportExcelBtn');
+    if (excelBtn) {
+        excelBtn.addEventListener('click', function() {
+            window.location.href = @json(route('reports.crm.payment-collection.export', request()->query()));
+        });
+    }
+
+    const pdfBtn = document.getElementById('reportPreviewModalExportPDFBtn');
+    if (pdfBtn) {
+        pdfBtn.addEventListener('click', function() {
+            const frame = document.getElementById('reportPreviewModalFrame');
+            if (frame && frame.contentWindow) {
+                frame.contentWindow.focus();
+                frame.contentWindow.print();
+            }
+        });
+    }
+});
 </script>
+
+@include('pages.reports.partials.preview_modal', [
+    'title' => 'CRM Payment Collection Report Preview',
+    'hasExcel' => true,
+    'hasPdf' => true,
+])
 @endpush

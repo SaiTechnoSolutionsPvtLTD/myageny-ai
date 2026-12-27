@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\App;
 
 use App\Http\Controllers\Controller;
+use App\Models\DeviceToken;
 use App\Services\NotificationService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -99,6 +100,75 @@ class NotificationApiController extends Controller
         $unreadQuery->update(['read_at' => now()]);
 
         return response()->json(['success' => true, 'message' => 'All notifications marked as read.']);
+    }
+
+    public function registerDeviceToken(Request $request): JsonResponse
+    {
+        $validated = $request->validate([
+            'token' => ['required', 'string', 'max:4096'],
+            'platform' => ['nullable', 'string', 'in:android,ios,web'],
+            'device_id' => ['nullable', 'string', 'max:191'],
+            'device_name' => ['nullable', 'string', 'max:191'],
+        ]);
+
+        $user = $request->user();
+        $token = trim($validated['token']);
+        $tokenHash = hash('sha256', $token);
+
+        if (! empty($validated['device_id'])) {
+            DeviceToken::where('user_id', $user->id)
+                ->where('device_id', $validated['device_id'])
+                ->where('token_hash', '!=', $tokenHash)
+                ->update(['is_active' => false]);
+        }
+
+        $deviceToken = DeviceToken::updateOrCreate(
+            ['token_hash' => $tokenHash],
+            [
+                'user_id' => $user->id,
+                'token' => $token,
+                'platform' => $validated['platform'] ?? 'android',
+                'device_id' => $validated['device_id'] ?? null,
+                'device_name' => $validated['device_name'] ?? null,
+                'is_active' => true,
+                'last_used_at' => now(),
+            ]
+        );
+
+        return response()->json([
+            'success' => true,
+            'message' => 'Device token registered.',
+            'data' => [
+                'id' => $deviceToken->id,
+                'platform' => $deviceToken->platform,
+                'device_id' => $deviceToken->device_id,
+                'is_active' => $deviceToken->is_active,
+            ],
+        ]);
+    }
+
+    public function removeDeviceToken(Request $request): JsonResponse
+    {
+        $validated = $request->validate([
+            'token' => ['nullable', 'string', 'max:4096', 'required_without:device_id'],
+            'device_id' => ['nullable', 'string', 'max:191', 'required_without:token'],
+        ]);
+
+        $query = DeviceToken::where('user_id', $request->user()->id);
+
+        if (! empty($validated['token'])) {
+            $query->where('token_hash', hash('sha256', trim($validated['token'])));
+        } else {
+            $query->where('device_id', $validated['device_id']);
+        }
+
+        $deleted = $query->delete();
+
+        return response()->json([
+            'success' => true,
+            'message' => 'Device token removed.',
+            'data' => ['removed_count' => $deleted],
+        ]);
     }
 
     private function applyRoleModuleFilter($query, $user): void

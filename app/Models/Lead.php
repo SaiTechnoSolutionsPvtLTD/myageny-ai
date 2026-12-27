@@ -141,6 +141,11 @@ class Lead extends Model
         return $this->hasMany(LeadCstUpdate::class)->latest();
     }
 
+    public function meetings(): \Illuminate\Database\Eloquent\Relations\HasMany
+    {
+        return $this->hasMany(LeadMeeting::class)->latest();
+    }
+
     public function productionInitiations(): \Illuminate\Database\Eloquent\Relations\HasMany
     {
         return $this->hasMany(ProductionInitiation::class);

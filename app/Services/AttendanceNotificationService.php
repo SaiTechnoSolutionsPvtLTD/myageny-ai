@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Mail\EarlyCheckoutNotificationMail;
+use App\Models\BranchShift;
 use App\Models\DailyAttendance;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\Cache;
@@ -26,8 +27,9 @@ class AttendanceNotificationService
             return;
         }
 
-        // 3. Format and compare logout_time with the standard threshold (18:30:00)
-        $standardTimeStr = config('hrms.standard_checkout_time', '18:30:00');
+        // 3. Format and compare logout_time with the branch's shift end time (fallback 18:30:00)
+        $branchId = BranchShift::resolveBranchIdForAttendance($attendance);
+        $standardTimeStr = BranchShift::resolveForBranch($branchId, $attendance->company_id)['shift_end_time'];
         $logoutTimeStr = $this->normalizeTime($attendance->logout_time);
 
         if ($logoutTimeStr >= $standardTimeStr) {

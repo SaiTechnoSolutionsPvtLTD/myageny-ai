@@ -4,6 +4,7 @@ namespace App\Http\Controllers\App\HRMS;
 
 use App\Http\Controllers\Controller;
 use App\Models\Branch;
+use App\Models\BranchShift;
 use App\Models\DailyAttendance;
 use App\Models\EmployeeOnboarding;
 use App\Models\InternJoiningForm;
@@ -398,26 +399,14 @@ class AttendanceApiController extends Controller
             ->values();
     }
 
-    private function graceLoginTime(): string
+    private function graceLoginTime(?int $branchId = null): string
     {
-        return (string) (PayrollSetting::forCompany(auth()->user()?->company_id)->grace_login_time ?: '09:30:00');
+        return BranchShift::resolveForBranch($branchId, auth()->user()?->company_id)['tag_time'];
     }
 
-    private function resolveLoginTiming(?string $loginTime): ?string
+    private function resolveLoginTiming(?string $loginTime, ?int $branchId = null): ?string
     {
-        if (! $loginTime) {
-            return null;
-        }
-
-        if ($loginTime <= self::EARLY_LOGIN_BEFORE) {
-            return 'early';
-        }
-
-        if ($loginTime > $this->graceLoginTime()) {
-            return 'late';
-        }
-
-        return 'on-time';
+        return BranchShift::resolveLoginTiming($loginTime, $branchId, auth()->user()?->company_id);
     }
 
     private function normalize(?string $value): string
@@ -1409,7 +1398,7 @@ class AttendanceApiController extends Controller
             'remarks'               => $a->remarks,
             'attendance_photo_url'  => $a->attendance_photo ? asset($a->attendance_photo) : null,
             'logout_photo_url'      => $a->logout_photo ? asset($a->logout_photo) : null,
-            'login_timing'          => $this->resolveLoginTiming($a->login_time),
+            'login_timing'          => $this->resolveLoginTiming($a->login_time, BranchShift::resolveBranchIdForAttendance($a)),
             'is_outside_office_checkin'      => (bool) $a->is_outside_office_checkin,
             'outside_office_checkin_reason'  => $a->outside_office_checkin_reason,
             'is_outside_office_checkout'     => (bool) $a->is_outside_office_checkout,

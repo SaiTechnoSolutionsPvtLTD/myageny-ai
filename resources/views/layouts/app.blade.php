@@ -15,6 +15,29 @@
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
     <link href="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/css/select2.min.css" rel="stylesheet" />
 
+    <script type="module">
+  // Import the functions you need from the SDKs you need
+  import { initializeApp } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-app.js";
+  import { getAnalytics } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-analytics.js";
+  // TODO: Add SDKs for Firebase products that you want to use
+  // https://firebase.google.com/docs/web/setup#available-libraries
+
+  // Your web app's Firebase configuration
+  // For Firebase JS SDK v7.20.0 and later, measurementId is optional
+  const firebaseConfig = {
+    apiKey: "AIzaSyCFVFAUwH8vFglrygPKbfJFEstZKA1gylo",
+    authDomain: "myagenci-20aa8.firebaseapp.com",
+    projectId: "myagenci-20aa8",
+    storageBucket: "myagenci-20aa8.firebasestorage.app",
+    messagingSenderId: "134437114903",
+    appId: "1:134437114903:web:bc9a96d56e9bc95592f852",
+    measurementId: "G-0343PM4RV5"
+  };
+
+  // Initialize Firebase
+  const app = initializeApp(firebaseConfig);
+  const analytics = getAnalytics(app);
+</script>
 
     <style>
         /* ===== GLOBAL RESET & BASE ===== */
@@ -252,6 +275,30 @@
             color: #666;
             font-size: 12px;
             font-weight: 700;
+            cursor: pointer;
+        }
+        .app-notify-actions {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+        .app-notify-push-btn {
+            padding: 8px 10px;
+            border-radius: 10px;
+            border: 1px solid #e1dee3;
+            background: #fff;
+            color: #60308c;
+            font-size: 12px;
+            font-weight: 700;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+        }
+        .app-notify-push-btn.is-enabled {
+            border-color: #469d89;
+            color: #469d89;
+            background: rgba(70, 157, 137, 0.08);
         }
         .app-notify-list {
             display: flex;
@@ -1360,12 +1407,18 @@ table td:last-child,
                         <div class="app-notify-title">Notifications</div>
                         <div class="app-notify-sub">{{ $notificationUnreadCount }} unread update{{ $notificationUnreadCount === 1 ? '' : 's' }}</div>
                     </div>
-                    @if($notificationUnreadCount > 0)
-                        <form method="POST" action="{{ route('notifications.mark-all-read') }}">
-                            @csrf
-                            <button type="submit" class="app-notify-readall">Mark all read</button>
-                        </form>
-                    @endif
+                    <div class="app-notify-actions">
+                        <button type="button" class="app-notify-push-btn" id="appPushToggleBtn" style="display: none;" title="Enable or disable browser push notifications">
+                            <i class="bi bi-bell"></i>
+                            <span id="appPushToggleLabel">Enable Push</span>
+                        </button>
+                        @if($notificationUnreadCount > 0)
+                            <form method="POST" action="{{ route('notifications.mark-all-read') }}">
+                                @csrf
+                                <button type="submit" class="app-notify-readall">Mark all read</button>
+                            </form>
+                        @endif
+                    </div>
                 </div>
 
                 <div class="app-notify-list">
@@ -1686,5 +1739,114 @@ function toggleDropdown(element) {
     });
 })();
     </script>
+    @auth
+    <script>
+    (function () {
+        const btn = document.getElementById('appPushToggleBtn');
+        const label = document.getElementById('appPushToggleLabel');
+        if (!btn || !label || !('serviceWorker' in navigator) || !('PushManager' in window)) {
+            return;
+        }
+
+        const csrfToken = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || '';
+        const vapidKeyUrl = @json(route('push.vapid-public-key'));
+        const subscribeUrl = @json(route('push.subscribe'));
+        const unsubscribeUrl = @json(route('push.unsubscribe'));
+
+        function urlBase64ToUint8Array(base64String) {
+            const padding = '='.repeat((4 - (base64String.length % 4)) % 4);
+            const base64 = (base64String + padding).replace(/-/g, '+').replace(/_/g, '/');
+            const rawData = window.atob(base64);
+            const outputArray = new Uint8Array(rawData.length);
+            for (let i = 0; i < rawData.length; ++i) {
+                outputArray[i] = rawData.charCodeAt(i);
+            }
+            return outputArray;
+        }
+
+        function setButtonState(isSubscribed) {
+            btn.style.display = 'inline-flex';
+            btn.classList.toggle('is-enabled', isSubscribed);
+            label.textContent = isSubscribed ? 'Push On' : 'Enable Push';
+        }
+
+        async function syncSubscription(registration) {
+            const existing = await registration.pushManager.getSubscription();
+            if (existing) {
+                setButtonState(true);
+                return existing;
+            }
+            setButtonState(false);
+            return null;
+        }
+
+        navigator.serviceWorker.register('/sw.js').then(async function (registration) {
+            await syncSubscription(registration);
+
+            btn.addEventListener('click', async function () {
+                btn.disabled = true;
+                try {
+                    const current = await registration.pushManager.getSubscription();
+                    if (current) {
+                        await fetch(unsubscribeUrl, {
+                            method: 'POST',
+                            headers: {
+                                'Content-Type': 'application/json',
+                                'X-CSRF-TOKEN': csrfToken,
+                                'Accept': 'application/json'
+                            },
+                            body: JSON.stringify({ endpoint: current.endpoint })
+                        });
+                        await current.unsubscribe();
+                        setButtonState(false);
+                        return;
+                    }
+
+                    const permission = await Notification.requestPermission();
+                    if (permission !== 'granted') {
+                        return;
+                    }
+
+                    const keyRes = await fetch(vapidKeyUrl, { headers: { 'Accept': 'application/json' } });
+                    const keyJson = await keyRes.json();
+                    if (!keyJson.publicKey) {
+                        return;
+                    }
+
+                    const subscription = await registration.pushManager.subscribe({
+                        userVisibleOnly: true,
+                        applicationServerKey: urlBase64ToUint8Array(keyJson.publicKey)
+                    });
+
+                    const subJson = subscription.toJSON();
+                    const contentEncoding = (PushManager.supportedContentEncodings || ['aesgcm'])[0];
+
+                    await fetch(subscribeUrl, {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json',
+                            'X-CSRF-TOKEN': csrfToken,
+                            'Accept': 'application/json'
+                        },
+                        body: JSON.stringify({
+                            endpoint: subJson.endpoint,
+                            keys: subJson.keys,
+                            contentEncoding: contentEncoding
+                        })
+                    });
+
+                    setButtonState(true);
+                } catch (err) {
+                    console.warn('Push subscription error:', err);
+                } finally {
+                    btn.disabled = false;
+                }
+            });
+        }).catch(function (err) {
+            console.warn('Service Worker registration failed:', err);
+        });
+    })();
+    </script>
+    @endauth
 </body>
 </html>
