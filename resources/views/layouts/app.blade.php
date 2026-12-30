@@ -1770,9 +1770,44 @@ function toggleDropdown(element) {
             label.textContent = isSubscribed ? 'Push On' : 'Enable Push';
         }
 
+        async function saveSubscriptionToServer(subscription) {
+            const subJson = subscription.toJSON();
+            const contentEncoding = (PushManager.supportedContentEncodings || ['aesgcm'])[0];
+
+            await fetch(subscribeUrl, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'X-CSRF-TOKEN': csrfToken,
+                    'Accept': 'application/json'
+                },
+                body: JSON.stringify({
+                    endpoint: subJson.endpoint,
+                    keys: subJson.keys,
+                    contentEncoding: contentEncoding
+                })
+            });
+        }
+
         async function syncSubscription(registration) {
-            const existing = await registration.pushManager.getSubscription();
+            let existing = await registration.pushManager.getSubscription();
+            if (!existing && Notification.permission === 'granted') {
+                try {
+                    const keyRes = await fetch(vapidKeyUrl, { headers: { 'Accept': 'application/json' } });
+                    const keyJson = await keyRes.json();
+                    if (keyJson.publicKey) {
+                        existing = await registration.pushManager.subscribe({
+                            userVisibleOnly: true,
+                            applicationServerKey: urlBase64ToUint8Array(keyJson.publicKey)
+                        });
+                    }
+                } catch (err) {
+                    console.warn('Auto push re-subscribe failed:', err);
+                }
+            }
+
             if (existing) {
+                await saveSubscriptionToServer(existing).catch(function () {});
                 setButtonState(true);
                 return existing;
             }
@@ -1844,6 +1879,65 @@ function toggleDropdown(element) {
             });
         }).catch(function (err) {
             console.warn('Service Worker registration failed:', err);
+        });
+
+        // Custom MyAgenci notification chime (Web Audio API)
+        let myAgenciAudioCtx = null;
+        function ensureMyAgenciAudioCtx() {
+            const AudioCtx = window.AudioContext || window.webkitAudioContext;
+            if (!AudioCtx) return null;
+            if (!myAgenciAudioCtx) {
+                myAgenciAudioCtx = new AudioCtx();
+            }
+            if (myAgenciAudioCtx.state === 'suspended') {
+                myAgenciAudioCtx.resume().catch(function () {});
+            }
+            return myAgenciAudioCtx;
+        }
+
+        ['click', 'keydown', 'touchstart'].forEach(function (evt) {
+            window.addEventListener(evt, ensureMyAgenciAudioCtx, { once: true, passive: true });
+        });
+
+        function playMyAgenciNotificationSound() {
+            try {
+                const ctx = ensureMyAgenciAudioCtx();
+                if (!ctx) return;
+
+                const notes = [
+                    { freq: 587.33, start: 0.00, dur: 0.14 }, // D5
+                    { freq: 739.99, start: 0.11, dur: 0.14 }, // F#5
+                    { freq: 880.00, start: 0.22, dur: 0.16 }, // A5
+                    { freq: 1174.66, start: 0.34, dur: 0.32 } // D6
+                ];
+
+                const now = ctx.currentTime;
+                notes.forEach(function (n) {
+                    const osc = ctx.createOscillator();
+                    const gain = ctx.createGain();
+                    osc.type = 'triangle';
+                    osc.frequency.setValueAtTime(n.freq, now + n.start);
+
+                    gain.gain.setValueAtTime(0.001, now + n.start);
+                    gain.gain.exponentialRampToValueAtTime(0.18, now + n.start + 0.02);
+                    gain.gain.exponentialRampToValueAtTime(0.001, now + n.start + n.dur);
+
+                    osc.connect(gain);
+                    gain.connect(ctx.destination);
+                    osc.start(now + n.start);
+                    osc.stop(now + n.start + n.dur + 0.02);
+                });
+            } catch (e) {
+                console.warn('MyAgenci notification sound skipped:', e);
+            }
+        }
+
+        window.playMyAgenciNotificationSound = playMyAgenciNotificationSound;
+
+        navigator.serviceWorker.addEventListener('message', function (event) {
+            if (event.data && event.data.type === 'MYAGENCI_PUSH_SOUND') {
+                playMyAgenciNotificationSound();
+            }
         });
     })();
     </script>

@@ -279,7 +279,15 @@
                             {{-- Toggle Status --}}
                             <form method="POST" action="{{ route('users.toggle-status', $user) }}">
                                 @csrf @method('PATCH')
-                                <button type="submit" class="ushow-btn" style="width:100%;justify-content:center;background:{{ $user->is_active ? '#fef2f2' : '#f0fdf4' }};color:{{ $user->is_active ? '#dc2626' : '#16a34a' }};border:1px solid {{ $user->is_active ? '#fecaca' : '#bbf7d0' }};">
+                                <button
+                                    type="submit"
+                                    class="ushow-btn"
+                                    data-deactivate-button
+                                    data-currently-active="{{ $user->is_active ? '1' : '0' }}"
+                                    data-check-url="{{ route('users.deactivation-check', $user) }}"
+                                    data-user-name="{{ $user->name }}"
+                                    style="width:100%;justify-content:center;background:{{ $user->is_active ? '#fef2f2' : '#f0fdf4' }};color:{{ $user->is_active ? '#dc2626' : '#16a34a' }};border:1px solid {{ $user->is_active ? '#fecaca' : '#bbf7d0' }};"
+                                >
                                     {{ $user->is_active ? '🔒 Deactivate Account' : '✅ Activate Account' }}
                                 </button>
                             </form>
@@ -506,4 +514,5 @@
     </div>
 
 </div>
+@include('partials.user-deactivation-modal')
 @endsection

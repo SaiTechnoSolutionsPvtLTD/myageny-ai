@@ -2102,7 +2102,26 @@ class ZohoBooksService
             ];
 
             // Check if quotation with this number already exists (ignoring global scopes and including soft-deleted)
-            $existingQuotation = Quotation::withoutGlobalScopes()->withTrashed()->where('quotation_no', $quotationNumber)->first();
+            $existingQuotation = null;
+            if (! empty($zohoQuotation->migrated_native_quotation_id)) {
+                $existingQuotation = Quotation::withoutGlobalScopes()
+                    ->withTrashed()
+                    ->find($zohoQuotation->migrated_native_quotation_id);
+            }
+
+            if (! $existingQuotation) {
+                $collidingQuotation = Quotation::withoutGlobalScopes()
+                    ->withTrashed()
+                    ->where('company_id', $companyId)
+                    ->where('quotation_no', $quotationNumber)
+                    ->first();
+
+                if ($collidingQuotation) {
+                    throw new \RuntimeException(
+                        "Native quotation #{$quotationNumber} already exists (ID {$collidingQuotation->id}); skipping Zoho overwrite."
+                    );
+                }
+            }
 
             if ($existingQuotation) {
                 if ($existingQuotation->trashed()) {
@@ -2749,12 +2768,12 @@ class ZohoBooksService
         // 2. Prepare line items
         $lineItems = [];
         foreach ($quotation->items as $item) {
-            $pName = $item->product?->product_name ?: ($item->description ?: 'Product');
+            $pName = $item->item_name ?: ($item->product?->product_name ?: ($item->product_name ?: ($item->description ?: 'Product')));
             $lineItems[] = [
                 'name'        => $pName,
                 'description' => $item->description ?: null,
                 'rate'        => (float) $item->unit_price,
-                'quantity'    => (float) ($item->qty ?: 1),
+                'quantity'    => (float) ($item->qty ?: ($item->quantity ?: 1)),
                 'discount'    => (float) ($item->discount ?? 0),
             ];
         }
@@ -2818,5 +2837,29 @@ class ZohoBooksService
         }
 
         return $zohoEstData;
+    }
+
+    /**
+     * Best-effort auto-push of a newly created native Quotation to Zoho Books.
+     * Never throws so local quotation creation is never blocked by Zoho API failures.
+     *
+     * @return array{pushed: bool, error: ?string}
+     */
+    public function tryAutoPushQuotation(Quotation $quotation): array
+    {
+        try {
+            $integration = ZohoIntegration::current($quotation->company_id);
+            if (! $integration || ! $integration->is_connected) {
+                return ['pushed' => false, 'error' => null];
+            }
+
+            $result = $this->createEstimateInZoho($quotation, $integration);
+
+            return ['pushed' => ! empty($result), 'error' => null];
+        } catch (\Throwable $e) {
+            Log::warning("[ZohoAutoPush] Quotation #{$quotation->quotation_no} auto-push failed: " . $e->getMessage());
+
+            return ['pushed' => false, 'error' => $e->getMessage()];
+        }
     }
 }

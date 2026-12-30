@@ -1472,10 +1472,13 @@ class LeadShowController extends Controller
             QuotationNotificationService::sendPendingApprovalNotification($quotation);
         }
 
+        $zohoPush = app(\App\Services\ZohoBooksService::class)->tryAutoPushQuotation($quotation);
+
         return response()->json([
-            'status'  => true,
-            'message' => "Quotation {$quotation->quotation_number} created.",
-            'data'    => $this->formatQuotation($quotation),
+            'status'      => true,
+            'message'     => "Quotation {$quotation->quotation_number} created.",
+            'zoho_pushed' => $zohoPush['pushed'],
+            'data'        => $this->formatQuotation($quotation),
         ], 201);
     }
 

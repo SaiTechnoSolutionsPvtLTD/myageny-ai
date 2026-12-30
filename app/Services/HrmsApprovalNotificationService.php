@@ -254,10 +254,14 @@ class HrmsApprovalNotificationService
 
             $currentApproval = $this->currentOdApproval($odRequest);
 
+            $actionUrl = \Illuminate\Support\Facades\Route::has('od-requests.show')
+                ? route('od-requests.show', $odRequest)
+                : url('/od-requests/' . $odRequest->id);
+
+            $alreadyNotifiedIds = [];
+
             if ($currentApproval?->approver) {
-                $actionUrl = \Illuminate\Support\Facades\Route::has('od-requests.show')
-                    ? route('od-requests.show', $odRequest)
-                    : url('/od-requests/' . $odRequest->id);
+                $alreadyNotifiedIds[] = (int) $currentApproval->approver->id;
 
                 $this->notifyUser($currentApproval->approver, [
                     'title' => 'New OD Request Awaiting Approval',
@@ -267,6 +271,39 @@ class HrmsApprovalNotificationService
                     'request_type' => 'od',
                     'branch_id' => $branchId,
                     'event_type' => 'submitted',
+                    'request_id' => $odRequest->id,
+                    'actor_name' => $odRequest->user?->name,
+                    'requester_name' => $odRequest->user?->name,
+                    'status' => OdRequest::STATUS_PENDING,
+                ]);
+            }
+
+            // Default HR notification on first OD submission (skip if HR is already the step-1 approver)
+            $hrEmail = config('hrms.hr_notification_email', 'hr@saitechnosolutions.net');
+            $hrCandidates = User::withoutGlobalScopes()
+                ->where('is_active', true)
+                ->when($odRequest->company_id, fn ($q) => $q->where('company_id', $odRequest->company_id))
+                ->get()
+                ->filter(function (User $u) use ($hrEmail, $alreadyNotifiedIds) {
+                    if (in_array((int) $u->id, $alreadyNotifiedIds, true)) {
+                        return false;
+                    }
+
+                    return ($hrEmail && strcasecmp((string) $u->email, (string) $hrEmail) === 0)
+                        || $u->hasHrLikeRole()
+                        || $u->belongsToHrDepartment();
+                });
+
+            $hrRecipients = app(NotificationService::class)->filterByBranchVisibility($hrCandidates, $branchId);
+            foreach ($hrRecipients as $hrUser) {
+                $this->notifyUser($hrUser, [
+                    'title' => 'New OD Request Submitted',
+                    'message' => "{$odRequest->user?->name} submitted a new OD (On Duty) request.",
+                    'detail' => $this->odDetail($odRequest),
+                    'action_url' => $actionUrl,
+                    'request_type' => 'od',
+                    'branch_id' => $branchId,
+                    'event_type' => 'submitted_hr_alert',
                     'request_id' => $odRequest->id,
                     'actor_name' => $odRequest->user?->name,
                     'requester_name' => $odRequest->user?->name,

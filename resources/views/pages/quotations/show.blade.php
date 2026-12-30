@@ -1,9 +1,72 @@
-@extends('layouts.app')
+﻿@extends('layouts.app')
 
 @section('title', 'Estimate #' . $quotation->quotation_no . ' - Quotations')
 
+@php
+    $qs = $quoteSetting ?? \App\Models\QuotationSetting::forQuotation($quotation);
+    $pmTop    = (int) ($qs['page_margin_top'] ?? 14);
+    $pmRight  = (int) ($qs['page_margin_right'] ?? 16);
+    $pmBottom = (int) ($qs['page_margin_bottom'] ?? 14);
+    $pmLeft   = (int) ($qs['page_margin_left'] ?? 16);
+    $hdrPy    = (int) ($qs['header_padding_y'] ?? 14);
+    $hdrPx    = (int) ($qs['header_padding_x'] ?? 18);
+    $metaPy   = (int) ($qs['meta_padding_y'] ?? 6);
+    $metaPx   = (int) ($qs['meta_padding_x'] ?? 14);
+    $metaMy   = (int) ($qs['meta_margin_y'] ?? 0);
+    $metaRowPy = (int) ($qs['meta_row_padding_y'] ?? 3);
+    $phPy     = (int) ($qs['party_head_padding_y'] ?? 0);
+    $phPx     = (int) ($qs['party_head_padding_x'] ?? 0);
+    $pbPy     = (int) ($qs['party_body_padding_y'] ?? 0);
+    $pbPx     = (int) ($qs['party_body_padding_x'] ?? 0);
+    $partyMy  = (int) ($qs['party_margin_y'] ?? 0);
+    $cellPy   = (int) ($qs['table_cell_padding_y'] ?? 5);
+    $cellPx   = (int) ($qs['table_cell_padding_x'] ?? 8);
+    $botPy    = (int) ($qs['bottom_padding_y'] ?? 12);
+    $botPx    = (int) ($qs['bottom_padding_x'] ?? 14);
+    $notesMt  = (int) ($qs['notes_margin_top'] ?? 12);
+    $notesPy  = (int) ($qs['notes_padding_y'] ?? 0);
+    $notesPx  = (int) ($qs['notes_padding_x'] ?? 0);
+    $ptMt     = (int) ($qs['payment_terms_margin_top'] ?? 12);
+    $ptPy     = (int) ($qs['payment_terms_padding_y'] ?? 0);
+    $ptPx     = (int) ($qs['payment_terms_padding_x'] ?? 0);
+    $bankMt   = (int) ($qs['bank_details_margin_top'] ?? 12);
+    $bankPy   = (int) ($qs['bank_details_padding_y'] ?? 0);
+    $bankPx   = (int) ($qs['bank_details_padding_x'] ?? 0);
+    $fontFam  = $qs['font_family'] ?? 'DejaVu Sans';
+    $cssFont  = $fontFam === 'DejaVu Sans' ? "'DejaVu Sans', Verdana, Geneva, Tahoma, sans-serif" : "'{$fontFam}', 'DejaVu Sans', sans-serif";
+    $hdrBg    = $qs['section_header_bg'] ?? '#f2f3f4';
+    $bColor   = $qs['border_color'] ?? '#9ca3af';
+    $bSize    = (int) ($qs['border_size'] ?? 1);
+    $sigH     = (int) ($qs['signature_height'] ?? 55);
+    $sigW     = (int) ($qs['signature_width'] ?? 150);
+    $sigAlign = in_array($qs['signature_align'] ?? 'center', ['left', 'center', 'right'], true) ? ($qs['signature_align'] ?? 'center') : 'center';
+@endphp
 @push('styles')
 <style>
+@font-face {
+    font-family: 'DejaVu Sans';
+    src: url('{{ asset('fonts/DejaVuSans.ttf') }}') format('truetype');
+    font-weight: 400;
+    font-style: normal;
+}
+@font-face {
+    font-family: 'DejaVu Sans';
+    src: url('{{ asset('fonts/DejaVuSans-Bold.ttf') }}') format('truetype');
+    font-weight: 700;
+    font-style: normal;
+}
+@font-face {
+    font-family: 'DejaVu Sans';
+    src: url('{{ asset('fonts/DejaVuSans-Oblique.ttf') }}') format('truetype');
+    font-weight: 400;
+    font-style: italic;
+}
+@font-face {
+    font-family: 'DejaVu Sans';
+    src: url('{{ asset('fonts/DejaVuSans-BoldOblique.ttf') }}') format('truetype');
+    font-weight: 700;
+    font-style: italic;
+}
 .inv-page { display:flex; flex-direction:column; min-height:100%; background:#f4f5f7; font-family:'Inter',sans-serif; }
 .inv-topbar {
     background: #ffffff;
@@ -223,7 +286,7 @@
 .inv-canvas-surface {
     background: #cbd5e1;
     border-radius: 14px;
-    padding: 36px 16px;
+    padding: {{ max($pmTop * 2, 16) }}px {{ max($pmRight * 2, 16) }}px {{ max($pmBottom * 2, 16) }}px {{ max($pmLeft * 2, 16) }}px;
     display: flex;
     flex-direction: column;
     align-items: center;
@@ -237,14 +300,18 @@
     width: 100%;
     max-width: 820px;
     margin: 0 auto;
-    border: 1px solid #000000;
+    border: {{ $bSize }}px solid {{ $bColor }};
     box-shadow: 0 10px 25px -5px rgba(15, 23, 42, 0.12), 0 8px 10px -6px rgba(15, 23, 42, 0.04);
     position: relative;
-    font-size: 11px;
-    line-height: 1.4;
+    font-family: {!! $cssFont !!};
+    font-size: 10.5px;
+    line-height: 1.38;
     color: #000000;
     transform-origin: top center;
     transition: transform 0.15s ease-out;
+}
+.invoice-sheet *, .terms-block-page1, .terms-block-page1 * {
+    font-family: {!! $cssFont !!};
 }
 
 /* Quotation Watermark (Shown when unapproved, removed on approval) */
@@ -298,9 +365,9 @@
 .inv-header {
     display: flex;
     justify-content: space-between;
-    align-items: center;
-    padding: 16px 24px 14px 20px;
-    border-bottom: 1px solid #000000;
+    align-items: flex-end;
+    padding: {{ $hdrPy }}px {{ $hdrPx }}px;
+    border-bottom: {{ $bSize }}px solid {{ $bColor }};
 }
 .inv-header-left {
     display: flex;
@@ -326,10 +393,10 @@
     line-height: 1.4;
 }
 .inv-tax-title {
-    font-size: 26px;
-    font-weight: 900;
+    font-size: 25px;
+    font-weight: 400;
     color: #000000;
-    letter-spacing: 0.5px;
+    letter-spacing: 0;
     text-align: right;
     white-space: nowrap;
     line-height: 1;
@@ -341,20 +408,22 @@
 .meta-grid {
     display: grid;
     grid-template-columns: 1fr 1fr;
-    border-bottom: 1px solid #000000;
+    border-bottom: {{ $bSize }}px solid {{ $bColor }};
+    margin-top: {{ $metaMy }}px;
+    margin-bottom: {{ $metaMy }}px;
 }
 .meta-col {
-    padding: 6px 14px;
+    padding: {{ $metaPy }}px {{ $metaPx }}px;
 }
 .meta-col.border-left {
-    border-left: 1px solid #000000;
+    border-left: {{ $bSize }}px solid {{ $bColor }};
 }
 .meta-tbl {
     width: 100%;
     border-collapse: collapse;
 }
 .meta-tbl td {
-    padding: 2.5px 0;
+    padding: {{ $metaRowPy }}px 0;
     font-size: 11px;
     vertical-align: top;
 }
@@ -376,32 +445,37 @@
 .parties-tbl-wrap {
     width: 100%;
     border-collapse: collapse;
-    border-bottom: 1px solid #000000;
+    border-bottom: {{ $bSize }}px solid {{ $bColor }};
+    margin-top: {{ $partyMy }}px;
+    margin-bottom: {{ $partyMy }}px;
 }
 .party-head {
-    background: #f3f4f6;
+    background: {{ $hdrBg }};
     color: #000000;
-    font-size: 11px;
-    font-weight: 800;
-    padding: 5px 12px;
+    font-size: 10.5px;
+    font-weight: 600;
+    padding: {{ $phPy }}px {{ $phPx }}px;
+    margin: 0;
     text-align: left;
-    border-bottom: 1px solid #000000;
+    border-bottom: {{ $bSize }}px solid {{ $bColor }};
 }
 .party-body {
-    padding: 8px 12px;
-    font-size: 11px;
-    line-height: 1.4;
+    padding: {{ $pbPy }}px {{ $pbPx }}px;
+    margin: 0;
+    font-size: 10.5px;
+    line-height: 1.38;
     color: #000000;
     vertical-align: top;
-    height: 105px;
+    height: auto;
 }
 .party-name {
-    font-weight: 800;
+    font-weight: 700;
     color: #000000;
-    margin-bottom: 2px;
+    margin: 0;
+    padding: 0;
 }
 .col-border-left {
-    border-left: 1px solid #000000 !important;
+    border-left: {{ $bSize }}px solid {{ $bColor }} !important;
 }
 
 /* Line Items Table */
@@ -409,18 +483,19 @@
     width: 100%;
     border-collapse: collapse;
     table-layout: fixed;
-    font-size: 11px;
+    font-size: 10.5px;
     margin: 0;
     padding: 0;
-    border-bottom: 1px solid #000000;
+    border-bottom: {{ $bSize }}px solid {{ $bColor }};
 }
 .th-item {
-    background: #f3f4f6;
+    background: {{ $hdrBg }};
     color: #000000;
-    font-weight: 800;
-    border-bottom: 1px solid #000000;
-    border-right: 1px solid #000000;
-    padding: 6px 8px;
+    font-weight: 600;
+    font-size: 10.5px;
+    border-bottom: {{ $bSize }}px solid {{ $bColor }};
+    border-right: {{ $bSize }}px solid {{ $bColor }};
+    padding: {{ $cellPy }}px {{ $cellPx }}px;
     vertical-align: middle;
 }
 .th-item:last-child {
@@ -429,10 +504,10 @@
 
 /* Items Data Cells */
 .inv-items-tbl tbody td.td-item {
-    padding: 8px 10px;
+    padding: {{ $cellPy }}px {{ $cellPx }}px;
     vertical-align: top;
-    border-right: 1px solid #000000;
-    border-bottom: 1px solid #000000;
+    border-right: {{ $bSize }}px solid {{ $bColor }};
+    border-bottom: {{ $bSize }}px solid {{ $bColor }};
     color: #000000;
 }
 .inv-items-tbl tbody tr:last-child td.td-item {
@@ -454,8 +529,8 @@
     border-collapse: collapse;
 }
 .bottom-left-cell {
-    border-right: 1px solid #000000 !important;
-    padding: 12px 14px 14px 14px !important;
+    border-right: {{ $bSize }}px solid {{ $bColor }} !important;
+    padding: {{ $botPy }}px {{ $botPx }}px !important;
     vertical-align: top !important;
 }
 .bottom-right-cell {
@@ -472,12 +547,12 @@
 }
 
 .sec-head {
-    font-size: 11px;
-    font-weight: 800;
+    font-size: 10.5px;
+    font-weight: 400;
     color: #000000;
 }
 .sec-body {
-    font-size: 11px;
+    font-size: 10.5px;
     color: #000000;
     line-height: 1.45;
     margin-top: 2px;
@@ -488,7 +563,7 @@
     width: 100%;
     border-collapse: collapse;
     table-layout: fixed;
-    border-bottom: 1px solid #000000;
+    border-bottom: {{ $bSize }}px solid {{ $bColor }};
 }
 .totals-tbl td {
     padding: 4px 10px;
@@ -518,7 +593,7 @@
 
 .sig-container {
     padding: 14px 12px 10px 12px;
-    text-align: center;
+    text-align: {{ $sigAlign }};
 }
 .sig-for {
     font-size: 10.5px;
@@ -527,11 +602,11 @@
     text-transform: uppercase;
 }
 .sig-image {
-    max-height: 55px;
-    max-width: 150px;
+    max-height: {{ $sigH }}px;
+    max-width: {{ $sigW }}px;
     object-fit: contain;
-    margin: 6px auto;
-    display: block;
+    margin: 6px 0;
+    display: inline-block;
 }
 .sig-auth {
     font-size: 11px;
@@ -580,7 +655,7 @@
         box-shadow: none !important;
         max-width: 100% !important;
         width: 100% !important;
-        border: 1px solid #000000 !important;
+        border: {{ $bSize }}px solid {{ $bColor }} !important;
         page-break-after: avoid;
         break-after: avoid;
         -webkit-box-decoration-break: clone !important;
@@ -1097,13 +1172,6 @@
                                 <div class="inv-comp-title">{{ $companyName }}</div>
                                 <div class="inv-comp-address">
                                     <div>{!! nl2br(e($companyAddress)) !!}</div>
-                                    @if(!empty($companyPhone) || !empty($companyEmail))
-                                        <div style="margin-top:1px;">
-                                            @if(!empty($companyPhone))<span>Phone: {{ $companyPhone }}</span>@endif
-                                            @if(!empty($companyPhone) && !empty($companyEmail)) &middot; @endif
-                                            @if(!empty($companyEmail))<span>Email: {{ $companyEmail }}</span>@endif
-                                        </div>
-                                    @endif
                                     @if(!empty($companyGstin))
                                         <div style="margin-top:2px;">
                                             <strong>GSTIN</strong> {{ $companyGstin }}
@@ -1131,11 +1199,6 @@
                                     <td class="meta-label">Estimate Date</td>
                                     <td class="meta-colon">:</td>
                                     <td class="meta-val">{{ \Carbon\Carbon::parse($quotation->quotation_date)->format('d/m/Y') }}</td>
-                                </tr>
-                                <tr>
-                                    <td class="meta-label">Valid Until</td>
-                                    <td class="meta-colon">:</td>
-                                    <td class="meta-val">{{ $quotation->valid_until ? \Carbon\Carbon::parse($quotation->valid_until)->format('d/m/Y') : ($quotation->quotation_date ? \Carbon\Carbon::parse($quotation->quotation_date)->addDays(7)->format('d/m/Y') : '—') }}</td>
                                 </tr>
                             </table>
                         </div>
@@ -1247,14 +1310,32 @@
                                     </div>
                                 </div>
 
-                                <div style="margin-top:12px;">
+                                <div style="margin-top:{{ $notesMt }}px; padding:{{ $notesPy }}px {{ $notesPx }}px;">
                                     <div class="sec-head">Notes</div>
                                     <div class="sec-body">
-                                        {!! nl2br(e($quotation->notes ?: 'Thanks for your business.')) !!}
+                                        @php
+                                            $notesBody = trim((string) ($quotation->notes ?: 'Thanks for your business.'));
+                                            $isHtmlNotes = strip_tags($notesBody) !== $notesBody;
+                                        @endphp
+                                        {!! $isHtmlNotes ? $notesBody : nl2br(e($notesBody)) !!}
                                     </div>
                                 </div>
 
-                                <div style="margin-top:12px;">
+                                @php
+                                    $paymentTermsRaw = trim((string) ($quotation->payment_terms ?? ''));
+                                    $paymentTermsPlain = trim(strip_tags(str_replace('&nbsp;', ' ', $paymentTermsRaw)));
+                                    $isHtmlPaymentTerms = strip_tags($paymentTermsRaw) !== $paymentTermsRaw;
+                                @endphp
+                                @if($paymentTermsPlain !== '')
+                                <div style="margin-top:{{ $ptMt }}px; padding:{{ $ptPy }}px {{ $ptPx }}px;">
+                                    <div class="sec-head">Payment Terms</div>
+                                    <div class="sec-body">
+                                        {!! $isHtmlPaymentTerms ? $paymentTermsRaw : nl2br(e($paymentTermsRaw)) !!}
+                                    </div>
+                                </div>
+                                @endif
+
+                                <div style="margin-top:{{ $bankMt }}px; padding:{{ $bankPy }}px {{ $bankPx }}px;">
                                     <div style="font-size:11px; line-height:1.6; color:#000;">
                                         @if($bankName)
                                             <div>Bank Name - {{ $bankName }}</div>
@@ -1294,17 +1375,17 @@
                                         </tr>
                                         @if($cgstAmount > 0 || $sgstAmount > 0 || ($igstAmount == 0))
                                             <tr>
-                                                <td class="t-label">CGST ({{ number_format($cgstRate, 0) }}%)</td>
+                                                <td class="t-label">CGST{{ number_format($cgstRate, 0) }} ({{ number_format($cgstRate, 0) }}%)</td>
                                                 <td class="t-val">{{ number_format($cgstAmount, 2) }}</td>
                                             </tr>
                                             <tr>
-                                                <td class="t-label">SGST ({{ number_format($sgstRate, 0) }}%)</td>
+                                                <td class="t-label">SGST{{ number_format($sgstRate, 0) }} ({{ number_format($sgstRate, 0) }}%)</td>
                                                 <td class="t-val">{{ number_format($sgstAmount, 2) }}</td>
                                             </tr>
                                         @endif
                                         @if($igstAmount > 0)
                                             <tr>
-                                                <td class="t-label">IGST ({{ number_format($igstRate, 0) }}%)</td>
+                                                <td class="t-label">IGST{{ number_format($igstRate, 0) }} ({{ number_format($igstRate, 0) }}%)</td>
                                                 <td class="t-val">{{ number_format($igstAmount, 2) }}</td>
                                             </tr>
                                         @endif
@@ -1321,7 +1402,7 @@
                                     </table>
 
                                     <div class="sig-container">
-                                        <div class="sig-for">{{ 'FOR ' . strtoupper($companyName) }}</div>
+                                        <div class="sig-for" style="font-weight:400; text-transform:none;">For {{ $companyName }}</div>
                                         @if($signatureUrl)
                                             <img src="{{ $signatureUrl }}" alt="Signature" class="sig-image">
                                         @else
@@ -1336,23 +1417,10 @@
 
                 </div>
 
-                <div class="page-num" style="text-align:right; font-size:11px; color:#64748b; padding-top:6px; max-width:820px; margin:0 auto 24px auto;">Page 1 of 2</div>
-
-                {{-- DEDICATED PAGE 2: TERMS & CONDITIONS ONLY --}}
-                <div class="invoice-sheet" id="invoiceSheetPage2" style="margin:0 auto; padding:32px 36px; box-sizing:border-box;">
-                    @if(! $quotation->is_approved)
-                        <div class="quotation-watermark-container" aria-hidden="true">
-                            <div class="quotation-watermark-stamp">
-                                <div class="quotation-watermark-text">Myagenci</div>
-                                <div class="quotation-watermark-sub">Pending Approval</div>
-                            </div>
-                        </div>
-                    @endif
-                    <div style="font-size: 18px; font-weight: 800; color: #000000; text-transform: uppercase; letter-spacing: 0.5px; padding-bottom: 12px; border-bottom: 1px solid #000000; margin-bottom: 22px;">
-                        Terms &amp; Conditions
-                    </div>
-
-                    <div class="terms-page-content" style="font-size: 11px; line-height: 1.7; color: #0f172a;">
+                @if(!empty(trim($termsBody)))
+                <div class="terms-block-page1" style="max-width:820px; width:100%; margin:12px auto 0 auto; padding:12px 14px; background:#ffffff; border:1px solid #e2e8f0; box-sizing:border-box; font-size:10.5px; line-height:1.5; color:#000000;">
+                    <div class="sec-head" style="margin-bottom:4px;">Terms &amp; Conditions</div>
+                    <div class="terms-page-content" style="font-size:10.5px; line-height:1.5; color:#000000;">
                         @if($isHtmlTerms)
                             {!! $termsBody !!}
                         @else
@@ -1360,8 +1428,9 @@
                         @endif
                     </div>
                 </div>
+                @endif
 
-                <div class="page-num" style="text-align:right; font-size:11px; color:#64748b; padding-top:6px; max-width:820px; margin:0 auto 10px auto;">Page 2 of 2</div>
+                <div class="page-num" style="text-align:right; font-size:11px; color:#64748b; padding-top:6px; max-width:820px; margin:0 auto 10px auto;">Page 1 of 1</div>
 
             </div>
         </div>

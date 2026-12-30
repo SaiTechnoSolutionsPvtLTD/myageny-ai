@@ -379,6 +379,79 @@
             flex-direction: column;
         }
     }
+
+    .reallocate-count-pill {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        margin-top: 10px;
+        padding: 6px 12px;
+        border-radius: 999px;
+        background: #fff1e8;
+        border: 1px solid #fed7aa;
+        color: #c2410c;
+        font-size: 12px;
+        font-weight: 700;
+    }
+
+    .reallocate-split-preview {
+        margin-top: 16px;
+        padding: 16px 18px;
+        border-radius: 14px;
+        background: #f0fdf4;
+        border: 1px solid #bbf7d0;
+        color: #166534;
+        display: none;
+    }
+
+    .reallocate-split-preview.is-visible {
+        display: block;
+    }
+
+    .reallocate-split-preview.is-warning {
+        background: #fef2f2;
+        border-color: #fecaca;
+        color: #991b1b;
+    }
+
+    .reallocate-split-header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+        flex-wrap: wrap;
+        font-size: 13px;
+        font-weight: 800;
+        margin-bottom: 10px;
+    }
+
+    .reallocate-split-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
+        gap: 10px;
+    }
+
+    .reallocate-split-item {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+        padding: 9px 12px;
+        border-radius: 10px;
+        background: rgba(255, 255, 255, 0.85);
+        border: 1px solid rgba(22, 101, 52, 0.15);
+        font-size: 12px;
+        font-weight: 700;
+    }
+
+    .reallocate-split-item-count {
+        padding: 3px 8px;
+        border-radius: 999px;
+        background: #dcfce7;
+        color: #15803d;
+        font-weight: 800;
+        white-space: nowrap;
+    }
 </style>
 @endpush
 
@@ -452,10 +525,15 @@
                     required
                     class="reallocate-select @error('from_user_id') border-red-500 @enderror"
                 >
-                    <option value="">👤 Select the user whose leads you want to reallocate...</option>
+                    <option value="" data-leads="0">👤 Select the user whose leads you want to reallocate...</option>
                     @foreach ($users as $user)
-                        <option value="{{ $user->id }}" @selected(old('from_user_id') == $user->id)>
-                            {{ $user->name }} ({{ $user->email }})
+                        <option
+                            value="{{ $user->id }}"
+                            data-leads="{{ $user->assigned_leads_count }}"
+                            data-name="{{ $user->name }}"
+                            @selected(old('from_user_id') == $user->id)
+                        >
+                            {{ $user->name }} ({{ $user->email }}) — {{ number_format($user->assigned_leads_count) }} Leads
                         </option>
                     @endforeach
                 </select>
@@ -464,8 +542,10 @@
                     <p style="color: #dc2626; font-size: 13px; margin-top: 6px;">{{ $message }}</p>
                 @enderror
 
+                <div id="source_lead_count_pill" class="reallocate-count-pill" style="display: none;"></div>
+
                 <p class="reallocate-info">
-                    💡 All leads and products assigned to this user will be transferred to your selected destination user.
+                    💡 All leads and products assigned to this user will be split equally among your selected destination users.
                 </p>
             </div>
 
@@ -480,37 +560,51 @@
                 <div class="reallocate-divider-line"></div>
             </div>
 
-            <!-- Step 2: To User -->
+            <!-- Step 2: To User (Multiple Sales Department Users) -->
             <div class="reallocate-section">
                 <div class="reallocate-label">
                     <span class="reallocate-label-badge" style="background: #10b981;">✓ Step 2</span>
-                    <span class="reallocate-label-text">Select Destination User</span>
+                    <span class="reallocate-label-text">Select Destination Users (Sales Department)</span>
                 </div>
 
-                <label for="to_user_id" style="display: block; font-size: 13px; color: #6b7280; margin-bottom: 8px;">
-                    Who will receive these leads?
+                <label for="to_user_ids" style="display: block; font-size: 13px; color: #6b7280; margin-bottom: 8px;">
+                    Who will receive these leads? (Select one or multiple Sales Department users to split leads equally)
                 </label>
 
+                @php
+                    $selectedToUserIds = array_map('intval', old('to_user_ids', []));
+                @endphp
+
                 <select
-                    id="to_user_id"
-                    name="to_user_id"
+                    id="to_user_ids"
+                    name="to_user_ids[]"
+                    multiple
                     required
-                    class="reallocate-select @error('to_user_id') border-red-500 @enderror"
+                    data-placeholder="👤 Select one or more Sales Department users..."
+                    class="reallocate-select @error('to_user_ids') border-red-500 @enderror"
                 >
-                    <option value="">👤 Select the user who will receive the leads...</option>
-                    @foreach ($users as $user)
-                        <option value="{{ $user->id }}" @selected(old('to_user_id') == $user->id)>
-                            {{ $user->name }} ({{ $user->email }})
+                    @foreach ($destinationUsers as $user)
+                        <option
+                            value="{{ $user->id }}"
+                            data-name="{{ $user->name }}"
+                            @selected(in_array($user->id, $selectedToUserIds, true))
+                        >
+                            {{ $user->name }} ({{ $user->email }}) — {{ number_format($user->assigned_leads_count) }} Leads
                         </option>
                     @endforeach
                 </select>
 
-                @error('to_user_id')
+                @error('to_user_ids')
+                    <p style="color: #dc2626; font-size: 13px; margin-top: 6px;">{{ $message }}</p>
+                @enderror
+                @error('to_user_ids.*')
                     <p style="color: #dc2626; font-size: 13px; margin-top: 6px;">{{ $message }}</p>
                 @enderror
 
+                <div id="split_preview_box" class="reallocate-split-preview"></div>
+
                 <p class="reallocate-info">
-                    💡 This user becomes the new owner of all leads, products, and associated payment records.
+                    💡 Only active users in the Sales Department are listed here. If multiple users are selected, leads will be split evenly across them.
                 </p>
             </div>
 
@@ -576,3 +670,109 @@
     </p>
 </div>
 @endsection
+
+@push('scripts')
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+    const fromSelect = document.getElementById('from_user_id');
+    const toSelect = document.getElementById('to_user_ids');
+    const sourcePill = document.getElementById('source_lead_count_pill');
+    const previewBox = document.getElementById('split_preview_box');
+
+    if (!fromSelect || !toSelect || !sourcePill || !previewBox) return;
+
+    function formatNumber(n) {
+        return Number(n || 0).toLocaleString();
+    }
+
+    function updateSplitPreview() {
+        const fromOption = fromSelect.options[fromSelect.selectedIndex];
+        const fromId = fromSelect.value;
+        const totalLeads = fromOption ? parseInt(fromOption.getAttribute('data-leads') || '0', 10) : 0;
+        const fromName = fromOption ? (fromOption.getAttribute('data-name') || '') : '';
+
+        if (fromId) {
+            sourcePill.textContent = `📊 ${fromName} has ${formatNumber(totalLeads)} leads available to reallocate`;
+            sourcePill.style.display = 'inline-flex';
+        } else {
+            sourcePill.style.display = 'none';
+        }
+
+        const selectedDestOptions = Array.from(toSelect.selectedOptions || []);
+        previewBox.innerHTML = '';
+        previewBox.classList.remove('is-visible', 'is-warning');
+
+        if (!fromId || selectedDestOptions.length === 0) {
+            return;
+        }
+
+        const hasSameUser = selectedDestOptions.some(opt => opt.value === fromId);
+        if (hasSameUser) {
+            previewBox.classList.add('is-visible', 'is-warning');
+            const warn = document.createElement('div');
+            warn.style.fontWeight = '700';
+            warn.style.fontSize = '13px';
+            warn.textContent = '⚠ Source user cannot be selected as a destination user. Please remove them from the destination list.';
+            previewBox.appendChild(warn);
+            return;
+        }
+
+        if (totalLeads === 0) {
+            previewBox.classList.add('is-visible', 'is-warning');
+            const warn = document.createElement('div');
+            warn.style.fontWeight = '700';
+            warn.style.fontSize = '13px';
+            warn.textContent = `⚠ ${fromName} currently has 0 leads to reallocate.`;
+            previewBox.appendChild(warn);
+            return;
+        }
+
+        const destCount = selectedDestOptions.length;
+        const baseCount = Math.floor(totalLeads / destCount);
+        const remainder = totalLeads % destCount;
+
+        const header = document.createElement('div');
+        header.className = 'reallocate-split-header';
+
+        const titleSpan = document.createElement('span');
+        titleSpan.textContent = `✓ Lead Split Preview (${formatNumber(totalLeads)} Leads → ${destCount} ${destCount === 1 ? 'User' : 'Users'})`;
+        header.appendChild(titleSpan);
+
+        previewBox.appendChild(header);
+
+        const grid = document.createElement('div');
+        grid.className = 'reallocate-split-grid';
+
+        selectedDestOptions.forEach((opt, idx) => {
+            const share = baseCount + (idx < remainder ? 1 : 0);
+            const item = document.createElement('div');
+            item.className = 'reallocate-split-item';
+
+            const nameSpan = document.createElement('span');
+            nameSpan.textContent = opt.getAttribute('data-name') || opt.textContent;
+
+            const countSpan = document.createElement('span');
+            countSpan.className = 'reallocate-split-item-count';
+            countSpan.textContent = `${formatNumber(share)} ${share === 1 ? 'lead' : 'leads'}`;
+
+            item.appendChild(nameSpan);
+            item.appendChild(countSpan);
+            grid.appendChild(item);
+        });
+
+        previewBox.appendChild(grid);
+        previewBox.classList.add('is-visible');
+    }
+
+    fromSelect.addEventListener('change', updateSplitPreview);
+    toSelect.addEventListener('change', updateSplitPreview);
+
+    if (window.jQuery) {
+        window.jQuery(fromSelect).on('change', updateSplitPreview);
+        window.jQuery(toSelect).on('change', updateSplitPreview);
+    }
+
+    updateSplitPreview();
+});
+</script>
+@endpush

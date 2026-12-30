@@ -833,6 +833,7 @@ Route::middleware(['auth'])->group(function () {
     Route::delete('/{user}',     [UserController::class, 'destroy'])->middleware('can:users.manage')->name('destroy');
 
     // Extra actions
+    Route::get('/{user}/deactivation-check', [UserController::class, 'deactivationCheck'])->middleware('can:users.manage')->name('deactivation-check');
     Route::patch('/{user}/toggle-status',  [UserController::class, 'toggleStatus'])->middleware('can:users.manage')->name('toggle-status');
     Route::post('/{user}/reset-password',  [UserController::class, 'resetPassword'])->middleware('can:users.manage')->name('reset-password');
 });
@@ -1003,6 +1004,7 @@ Route::middleware(['auth'])->group(function () {
     Route::get('employee-onboarding/generate-id', [EmployeeOnboardingController::class, 'getGeneratedId'])->name('employee-onboarding.generate-id');
     Route::post('employee-onboarding/{employee_onboarding}/update-photo', [EmployeeOnboardingController::class, 'updatePhoto'])->name('employee-onboarding.update-photo');
     Route::post('employee-onboarding/{employee_onboarding}/update-document', [EmployeeOnboardingController::class, 'updateDocument'])->name('employee-onboarding.update-document');
+    Route::get('employee-onboarding/{employee_onboarding}/deactivation-check', [EmployeeOnboardingController::class, 'deactivationCheck'])->name('employee-onboarding.deactivation-check');
     Route::patch('employee-onboarding/{employee_onboarding}/update-status', [EmployeeOnboardingController::class, 'updateStatus'])->name('employee-onboarding.update-status');
     Route::resource('employee-onboarding', EmployeeOnboardingController::class);
     Route::post('/employee-exit-requests', [EmployeeExitController::class, 'store'])->name('employee-exit-requests.store');
@@ -1420,6 +1422,7 @@ Route::post('/facebook-integration/update-token', [FacebookIntegrationController
     // Helper: product search for Select2 AJAX (optional)
     Route::get('/api/products-search', [QuotationController::class, 'productsApi'])->middleware('can:quotations.create')->name('api.products.search');
     Route::get('/api/leads-search', [\App\Http\Controllers\LeadController::class, 'searchApi'])->name('api.leads.search');
+    Route::get('/validate-gst/{gst}', [QuotationController::class, 'validateGst'])->name('gst.validate');
 
     Route::post('/ai/summarize', [AiController::class, 'summarize'])->name('ai.summarize');
 

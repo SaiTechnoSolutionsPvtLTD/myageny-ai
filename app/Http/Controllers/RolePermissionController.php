@@ -34,7 +34,11 @@ class RolePermissionController extends Controller
         $search = trim((string) $request->input('search', ''));
         $departmentId = $request->input('department_id');
 
-        $roles = Role::withCount('users')
+        $roles = Role::withCount([
+            'users' => fn ($query) => $query
+                ->where('is_active', true)
+                ->where('user_status', 'active'),
+        ])
             ->with(['permissions', 'department'])
             ->when($search !== '', function ($query) use ($search) {
                 $query->where(function ($subQuery) use ($search) {

@@ -20,11 +20,14 @@ use App\Services\QuotationNotificationService;
 use App\Services\ZohoBooksService;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Carbon\Carbon;
+use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\URL;
@@ -239,7 +242,7 @@ class QuotationController extends Controller
             'items'                  => ['required', 'array', 'min:1'],
             'items.*.product_id'     => ['required', 'exists:products,id'],
             'items.*.item_name'      => ['nullable', 'string', 'max:255'],
-            'items.*.description'    => ['nullable', 'string'],
+            'items.*.description'    => ['required', 'string'],
             'items.*.qty'            => ['required', 'numeric', 'min:0.01'],
             'items.*.unit_price'     => ['required', 'numeric', 'min:0'],
             'items.*.discount'       => ['required', 'numeric', 'min:0'],
@@ -337,12 +340,15 @@ class QuotationController extends Controller
             QuotationNotificationService::sendPendingApprovalNotification($quotation);
         }
 
+        $zohoPush = app(ZohoBooksService::class)->tryAutoPushQuotation($quotation);
+
         // API Response
         if ($request->expectsJson() || $request->is('api/*')) {
 
             return response()->json([
                 'status' => true,
                 'message' => 'Quotation created successfully.',
+                'zoho_pushed' => $zohoPush['pushed'],
                 'data' => $quotation->load('items')
             ], 201);
         }
@@ -352,9 +358,19 @@ class QuotationController extends Controller
             ? 'Quotation created successfully.'
             : 'Quotation created successfully. It is pending approval from Admin or HR before it can be opened, downloaded, or sent.';
 
-        return redirect()
+        if ($zohoPush['pushed']) {
+            $successMessage .= ' Synced to Zoho Books.';
+        }
+
+        $redirect = redirect()
             ->route('quotations.index')
             ->with('success', $successMessage);
+
+        if (! empty($zohoPush['error'])) {
+            $redirect->with('warning', 'Zoho Books auto-push failed: ' . $zohoPush['error']);
+        }
+
+        return $redirect;
     }
 
     // ── Show ──────────────────────────────────────────────────────────────────
@@ -427,7 +443,7 @@ class QuotationController extends Controller
             'items'                  => ['required', 'array', 'min:1'],
             'items.*.product_id'     => ['required', 'exists:products,id'],
             'items.*.item_name'      => ['nullable', 'string', 'max:255'],
-            'items.*.description'    => ['nullable', 'string'],
+            'items.*.description'    => ['required', 'string'],
             'items.*.qty'            => ['required', 'numeric', 'min:0.01'],
             'items.*.unit_price'     => ['required', 'numeric', 'min:0'],
             'items.*.discount'       => ['required', 'numeric', 'min:0'],
@@ -1128,10 +1144,13 @@ class QuotationController extends Controller
             QuotationNotificationService::sendPendingApprovalNotification($quotation);
         }
 
+        $zohoPush = app(ZohoBooksService::class)->tryAutoPushQuotation($quotation);
+
         return response()->json([
-            'status'    => true,
-            'message'   => 'Quotation created.',
-            'quotation' => $quotation->load('items'),
+            'status'      => true,
+            'message'     => 'Quotation created.',
+            'zoho_pushed' => $zohoPush['pushed'],
+            'quotation'   => $quotation->load('items'),
         ], 201);
     }
 
@@ -1392,6 +1411,170 @@ class QuotationController extends Controller
                 return response()->json(['success' => false, 'message' => $err], 500);
             }
             return redirect()->back()->with('error', $err);
+        }
+    }
+
+    /**
+     * Validate GSTIN and fetch principal place of business via RapidAPI (with 30-day cache and local fallback).
+     */
+    public function validateGst(string $gst): JsonResponse
+    {
+        $gstUpper = strtoupper(trim($gst));
+        if (! preg_match('/^[0-9A-Z]{15}$/', $gstUpper)) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Invalid GST format (15 uppercase letters/numbers)',
+            ], 422);
+        }
+
+        $cacheKey = 'gst_lookup_' . $gstUpper;
+        if ($cached = Cache::get($cacheKey)) {
+            return response()->json($cached);
+        }
+
+        $localFallback = function () use ($gstUpper) {
+            $customer = CustomerMaster::where('gst_number', $gstUpper)->first();
+            if ($customer) {
+                $parts = array_filter([
+                    $customer->billing_address_street_1,
+                    $customer->billing_address_street_2,
+                    $customer->billing_city,
+                    $customer->billing_state,
+                    $customer->billing_pin_code,
+                ], fn ($v) => is_string($v) && trim($v) !== '');
+
+                $address = implode(', ', $parts);
+                if ($address !== '' || ! empty($customer->company_name)) {
+                    return response()->json([
+                        'success' => true,
+                        'data' => [
+                            'gstin' => $gstUpper,
+                            'principalPlaceOfBusiness' => $address,
+                            'tradeName' => $customer->company_name ?? '',
+                            'legalName' => $customer->company_name ?? $customer->customer_name ?? '',
+                            'pincode' => $customer->billing_pin_code ?? '',
+                            'city' => $customer->billing_city ?? '',
+                            'state' => $customer->billing_state ?? '',
+                        ],
+                    ]);
+                }
+            }
+
+            $existingQuotation = Quotation::where('gst_number', $gstUpper)
+                ->whereNotNull('bill_to_address')
+                ->where('bill_to_address', '!=', '')
+                ->latest()
+                ->first();
+
+            if ($existingQuotation) {
+                return response()->json([
+                    'success' => true,
+                    'data' => [
+                        'gstin' => $gstUpper,
+                        'principalPlaceOfBusiness' => $existingQuotation->bill_to_address,
+                        'tradeName' => '',
+                        'legalName' => '',
+                        'pincode' => '',
+                        'city' => '',
+                        'state' => $existingQuotation->customer_state ?? '',
+                    ],
+                ]);
+            }
+
+            return null;
+        };
+
+        try {
+            $apiKey = config('services.rapidapi.key');
+            $res = Http::withHeaders([
+                'x-rapidapi-key' => $apiKey,
+                'x-rapidapi-host' => 'gst-verification-api-get-profile-returns-data.p.rapidapi.com',
+            ])->connectTimeout(10)->timeout(20)->get('https://gst-verification-api-get-profile-returns-data.p.rapidapi.com/v1/gstin/' . $gstUpper . '/details');
+
+            $raw = $res->json();
+            if ($res->successful() && ! empty($raw['data']['gstin'])) {
+                $d = $raw['data'];
+                $addr = $d['place_of_business_principal']['address'] ?? [];
+                $addrParts = array_filter([
+                    $addr['door_num'] ?? null,
+                    $addr['floor_num'] ?? null,
+                    $addr['building_name'] ?? null,
+                    $addr['street'] ?? null,
+                    $addr['location'] ?? null,
+                    $addr['district'] ?? null,
+                    $addr['state'] ?? null,
+                    $addr['pin_code'] ?? null,
+                ], fn ($v) => is_string($v) && trim($v) !== '');
+
+                $uniqueParts = [];
+                foreach ($addrParts as $part) {
+                    $clean = trim($part);
+                    if (! in_array(strtolower($clean), array_map('strtolower', $uniqueParts), true)) {
+                        $uniqueParts[] = $clean;
+                    }
+                }
+
+                $normalized = [
+                    'success' => true,
+                    'data' => [
+                        'gstin' => $d['gstin'] ?? $gstUpper,
+                        'tradeName' => $d['trade_name'] ?? '',
+                        'legalName' => $d['legal_name'] ?? '',
+                        'status' => $d['status'] ?? '',
+                        'constitutionOfBusiness' => $d['business_constitution'] ?? '',
+                        'principalPlaceOfBusiness' => implode(', ', $uniqueParts),
+                        'pincode' => $addr['pin_code'] ?? '',
+                        'city' => ($addr['city'] ?? '') ?: (($addr['location'] ?? '') ?: ($addr['district'] ?? '')),
+                        'state' => $addr['state'] ?? '',
+                    ],
+                ];
+
+                Cache::put($cacheKey, $normalized, 86400 * 30);
+
+                return response()->json($normalized);
+            }
+
+            if ($fallbackRes = $localFallback()) {
+                return $fallbackRes;
+            }
+
+            $errMsg = $raw['message'] ?? $raw['error']['message'] ?? 'GST verification failed';
+
+            return response()->json([
+                'success' => false,
+                'message' => $errMsg,
+                'data' => null,
+            ], $res->status() >= 400 ? $res->status() : 400);
+        } catch (ConnectionException $e) {
+            Log::warning('GST lookup timeout/connection error', [
+                'gst' => $gstUpper,
+                'error' => $e->getMessage(),
+            ]);
+
+            if ($fallbackRes = $localFallback()) {
+                return $fallbackRes;
+            }
+
+            return response()->json([
+                'success' => false,
+                'message' => 'GST verification service timed out. Please try again in a moment.',
+                'data' => null,
+            ], 504);
+        } catch (Throwable $e) {
+            Log::error('GST lookup failed', [
+                'gst' => $gstUpper,
+                'error' => $e->getMessage(),
+            ]);
+
+            if ($fallbackRes = $localFallback()) {
+                return $fallbackRes;
+            }
+
+            return response()->json([
+                'success' => false,
+                'message' => 'Unable to verify GST right now. Please try again later.',
+                'data' => null,
+            ], 500);
         }
     }
 }

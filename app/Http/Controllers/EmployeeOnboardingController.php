@@ -12,6 +12,8 @@ use App\Models\PayrollSetting;
 use App\Models\Role;
 use App\Models\User;
 use App\Models\UserMapping;
+use App\Services\UserDeactivationService;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\ValidationException;
@@ -123,38 +125,103 @@ class EmployeeOnboardingController extends Controller
         return view('pages.hrms.employee_onboarding.index', compact('employees', 'departments', 'branches', 'roles', 'sortField', 'sortDirection'));
     }
 
-    public function updateStatus(Request $request, EmployeeOnboarding $employee_onboarding): RedirectResponse|\Illuminate\Http\JsonResponse
+    public function deactivationCheck(EmployeeOnboarding $employee_onboarding, UserDeactivationService $deactivationService): JsonResponse
+    {
+        abort_unless(auth()->user()?->isHrOrAdmin(), 403, 'Unauthorized.');
+
+        $portalUser = $employee_onboarding->portalUser
+            ?: ($employee_onboarding->email
+                ? User::withoutGlobalScopes()->where('email', $employee_onboarding->email)->first()
+                : null);
+
+        if (! $portalUser) {
+            return response()->json([
+                'user_id' => null,
+                'user_name' => $employee_onboarding->name,
+                'is_sales' => false,
+                'department_label' => $employee_onboarding->department?->name ?? 'Employee',
+                'data_type' => 'projects',
+                'count' => 0,
+                'items' => [],
+                'hierarchy_user' => null,
+                'target_users' => [],
+            ]);
+        }
+
+        return response()->json($deactivationService->inspect($portalUser));
+    }
+
+    public function updateStatus(Request $request, EmployeeOnboarding $employee_onboarding, UserDeactivationService $deactivationService): RedirectResponse|JsonResponse
     {
         abort_unless(auth()->user()?->isHrOrAdmin(), 403, 'Unauthorized.');
 
         $validated = $request->validate([
             'status' => ['required', 'string', 'in:active,inactive,resigned'],
+            'reallocate_to_user_id' => ['nullable', 'integer', 'exists:users,id'],
+            'escalate_to_hierarchy' => ['nullable', 'boolean'],
         ]);
 
         $newStatus = $validated['status'];
+        $portalUser = $employee_onboarding->portalUser
+            ?: ($employee_onboarding->email
+                ? User::withoutGlobalScopes()->where('email', $employee_onboarding->email)->first()
+                : null);
 
-        DB::transaction(function () use ($employee_onboarding, $newStatus) {
+        $reallocationResult = null;
+        if ($newStatus !== EmployeeOnboarding::STATUS_ACTIVE && $portalUser) {
+            $targetUserId = $request->filled('reallocate_to_user_id') ? (int) $request->input('reallocate_to_user_id') : null;
+            $escalateToHierarchy = $request->boolean('escalate_to_hierarchy');
+
+            try {
+                $reallocationResult = $deactivationService->reallocateBeforeDeactivation(
+                    $portalUser,
+                    $targetUserId,
+                    $escalateToHierarchy,
+                    auth()->user()
+                );
+            } catch (\Throwable $e) {
+                if ($request->wantsJson() || $request->ajax()) {
+                    return response()->json([
+                        'success' => false,
+                        'message' => $e->getMessage(),
+                    ], 422);
+                }
+
+                return back()->with('error', $e->getMessage());
+            }
+        }
+
+        DB::transaction(function () use ($employee_onboarding, $portalUser, $newStatus) {
             $employee_onboarding->status = $newStatus;
             $employee_onboarding->updated_by = auth()->id();
             $employee_onboarding->save();
 
-            if ($employee_onboarding->portalUser) {
-                $employee_onboarding->portalUser->is_active = ($newStatus === EmployeeOnboarding::STATUS_ACTIVE);
-                $employee_onboarding->portalUser->save();
+            if ($portalUser) {
+                $portalUser->is_active = ($newStatus === EmployeeOnboarding::STATUS_ACTIVE);
+                $portalUser->save();
             }
         });
+
+        $message = "Status for {$employee_onboarding->name} updated to " . ucfirst($newStatus) . '.';
+        if ($reallocationResult && $reallocationResult['allocated_count'] > 0 && $reallocationResult['target_user']) {
+            $typeLabel = $reallocationResult['data_type'] === 'leads' ? 'leads' : 'projects';
+            $message .= " {$reallocationResult['allocated_count']} {$typeLabel} reallocated to {$reallocationResult['target_user']->name}.";
+            if ($reallocationResult['mail_sent']) {
+                $message .= ' Notification email sent to hierarchy manager.';
+            }
+        }
 
         if ($request->wantsJson() || $request->ajax()) {
             return response()->json([
                 'success' => true,
-                'message' => "Status for {$employee_onboarding->name} updated to " . ucfirst($newStatus) . ".",
+                'message' => $message,
                 'status' => $newStatus,
                 'status_label' => ucfirst($newStatus),
-                'portal_user_active' => $employee_onboarding->portalUser?->is_active,
+                'portal_user_active' => $portalUser?->is_active,
             ]);
         }
 
-        return back()->with('success', "Status for <strong>{$employee_onboarding->name}</strong> updated to <strong>" . ucfirst($newStatus) . "</strong>.");
+        return back()->with('success', $message);
     }
 
     public function create(): View

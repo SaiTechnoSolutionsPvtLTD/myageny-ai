@@ -77,4 +77,8 @@ return [
         'private_key' => env('VAPID_PRIVATE_KEY'),
     ],
 
+    'rapidapi' => [
+        'key' => env('RAPIDAPI_KEY', 'c4f63193a4msh2bef823dc10174bp1323fcjsn11b4cad9039d'),
+    ],
+
 ];

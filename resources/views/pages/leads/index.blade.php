@@ -125,6 +125,30 @@
     box-shadow:0 16px 32px rgba(18,18,18,.08);
     border-color:#ddd2cb;
 }
+.ld-stat.ld-stat-highlight {
+    background:linear-gradient(135deg,#fff5f5 0%,#ffedd5 100%);
+    border:1.5px solid #fca5a5;
+    box-shadow:0 12px 28px rgba(220,38,38,.14);
+}
+.ld-stat.ld-stat-highlight:hover {
+    border-color:#ef4444;
+    box-shadow:0 16px 34px rgba(220,38,38,.20);
+}
+.ld-stat-highlight .ld-stat-label { color:#991b1b; }
+.ld-stat-highlight .ld-stat-value { color:#dc2626; }
+.ld-stat-highlight .ld-stat-sub { color:#b91c1c; font-weight:700; }
+@keyframes ldPulseDot {
+    0%, 100% { transform:scale(1); opacity:1; }
+    50% { transform:scale(1.35); opacity:.65; }
+}
+.ld-pulse-dot {
+    width:7px;
+    height:7px;
+    border-radius:999px;
+    background:#dc2626;
+    display:inline-block;
+    animation:ldPulseDot 1.4s ease-in-out infinite;
+}
 .ld-stat-top {
     display:flex;
     align-items:flex-start;
@@ -424,20 +448,6 @@
                         </div>
 
                         <div class="ld-fw">
-                            <label class="ld-field-label" for="f_pre_sales">Pre Sales Exec</label>
-                            <div class="ld-input-wrap">
-                                <i class="bi bi-person-badge ld-fi"></i>
-                                <select name="pre_sale_executive_id" class="ld-fs" id="f_pre_sales">
-                                    <option value="">All Pre Sales</option>
-                                    @foreach($preSaleExecutives as $pse)
-                                        <option value="{{ $pse->id }}" {{ request('pre_sale_executive_id') == $pse->id ? 'selected':'' }}>{{ $pse->name }}</option>
-                                    @endforeach
-                                </select>
-                                <i class="bi bi-chevron-down ld-fc"></i>
-                            </div>
-                        </div>
-
-                        <div class="ld-fw">
                             <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:4px;">
                                 <label class="ld-field-label" for="quick_date_select" style="margin-bottom:0;">Quick Dates</label>
                                 <span id="leadQuickDateRange" style="font-size:11px;font-weight:700;color:var(--primary,#fe5f04);"></span>
@@ -516,17 +526,18 @@
                     ['label'=>'Total Leads',          'value'=> $stats['total'],                                  'sub'=>'Matching current filters',    'color'=>'#fe5f04','bg'=>'#fff0e6','icon'=>'<path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/>'],
                     ['label'=>'Total Product Count',  'value'=> $stats['total_products'],                         'sub'=>'Products linked to leads',    'color'=>'#2563eb','bg'=>'#eff6ff','icon'=>'<path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/>'],
                     ['label'=>'Pipeline Value',       'value'=> '₹'.number_format($stats['pipeline'], 2),         'sub'=>'Value across selected leads', 'color'=>'#7c3aed','bg'=>'#faf5ff','icon'=>'<line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/>'],
-                    ['label'=>'Untouched Lead Count', 'value'=> $stats['new'],                                    'sub'=> request()->filled('assigned_to') ? 'No call updates (Selected User)' : 'No call updates yet',  'color'=>'#16a34a','bg'=>'#f0fdf4','icon'=>'<circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/>', 'url'=>route('leads.untouched', array_filter(request()->except('page')))],
+                    ['label'=>'Untouched Lead Count', 'value'=> $stats['new'],                                    'sub'=> request()->filled('assigned_to') ? 'No call updates (Selected User)' : 'No call updates yet',  'color'=> ($stats['new'] ?? 0) > 0 ? '#dc2626' : '#16a34a', 'bg'=> ($stats['new'] ?? 0) > 0 ? '#fee2e2' : '#f0fdf4', 'highlight'=> ($stats['new'] ?? 0) > 0, 'icon'=>'<circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/>', 'url'=>route('leads.untouched', array_filter(request()->except('page')))],
                 ];
             @endphp
             @foreach($statItems as $s)
             @if(isset($s['url']))
-            <a href="{{ $s['url'] }}" class="ld-stat" style="--stat-color: {{ $s['color'] }}; text-decoration:none; color:inherit; display:block; cursor:pointer;">
+            <a href="{{ $s['url'] }}" class="ld-stat {{ !empty($s['highlight']) ? 'ld-stat-highlight' : '' }}" style="--stat-color: {{ $s['color'] }}; text-decoration:none; color:inherit; display:block; cursor:pointer;">
                 <div class="ld-stat-top">
                     <div class="ld-stat-icon" style="background:{{ $s['bg'] }}">
                         <svg width="18" height="18" fill="none" viewBox="0 0 24 24" stroke="{{ $s['color'] }}" stroke-width="2">{!! $s['icon'] !!}</svg>
                     </div>
-                    <div class="ld-stat-trend" style="background:#f0fdf4; border-color:#bbf7d0; color:#16a34a; display:inline-flex; align-items:center; gap:4px;">
+                    <div class="ld-stat-trend" style="background:{{ !empty($s['highlight']) ? '#fee2e2' : '#f0fdf4' }}; border-color:{{ !empty($s['highlight']) ? '#fca5a5' : '#bbf7d0' }}; color:{{ !empty($s['highlight']) ? '#dc2626' : '#16a34a' }}; display:inline-flex; align-items:center; gap:5px;">
+                        @if(!empty($s['highlight']))<span class="ld-pulse-dot"></span>@endif
                         View All &rarr;
                     </div>
                 </div>
@@ -748,7 +759,6 @@ const ff = {
     f_mobile:    { label:'Mobile',   sel:'#f_mobile' },
     f_source:    { label:'Source',   sel:'#f_source' },
     f_user:      { label:'User',     sel:'#f_user' },
-    f_pre_sales: { label:'Pre Sales', sel:'#f_pre_sales' },
     quick_date:  { label:'Period',   sel:'#quick_date_select' },
     f_date_from: { label:'From',     sel:'#f_date_from' },
     f_date_to:   { label:'To',       sel:'#f_date_to' },

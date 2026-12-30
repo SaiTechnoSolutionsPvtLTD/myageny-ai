@@ -584,7 +584,14 @@
                                     @csrf @method('PATCH')
                                     <label class="usr-toggle-wrap" title="{{ $user->is_active ? 'Click to deactivate' : 'Click to activate' }}">
                                         <span class="usr-toggle">
-                                            <input type="checkbox" {{ $user->is_active ? 'checked' : '' }} onchange="this.form.submit()">
+                                            <input
+                                                type="checkbox"
+                                                {{ $user->is_active ? 'checked' : '' }}
+                                                data-deactivate-toggle
+                                                data-currently-active="{{ $user->is_active ? '1' : '0' }}"
+                                                data-check-url="{{ route('users.deactivation-check', $user) }}"
+                                                data-user-name="{{ $user->name }}"
+                                            >
                                             <div class="usr-toggle-slider"></div>
                                         </span>
                                         <span class="usr-toggle-label {{ $user->is_active ? 'is-active' : 'is-inactive' }}">
@@ -667,6 +674,7 @@
 
     </div>{{-- /usr-body --}}
 </div>{{-- /usr-page --}}
+@include('partials.user-deactivation-modal')
 @endsection
 
 @push('scripts')

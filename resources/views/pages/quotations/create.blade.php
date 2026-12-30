@@ -235,6 +235,7 @@ table.products-table tbody tr:last-child td{ border-bottom:none; }
                     <label class="form-label">Client GST Number</label>
                     <input type="text" name="gst_number" id="gstNumberInput" class="form-control @error('gst_number') is-invalid @enderror"
                            value="{{ old('gst_number', $defaults['gst_number'] ?? '') }}" placeholder="33ABCDE1234F1Z5" maxlength="20">
+                    <div id="gstStatusMsg" style="display:none; font-size:11px; margin-top:4px; font-weight:600;"></div>
                     @error('gst_number')<div class="error-text">{{ $message }}</div>@enderror
                 </div>
                 <div class="form-group">
@@ -312,7 +313,7 @@ table.products-table tbody tr:last-child td{ border-bottom:none; }
                     <thead>
                         <tr>
                             <th class="td-product">Product</th>
-                            <th class="td-desc">Description</th>
+                            <th class="td-desc">Description <span style="color:#ef4444;">*</span></th>
                             <th class="td-qty">Qty</th>
                             <th class="td-price">Unit Price (₹)</th>
                             <th class="td-disc">Discount (₹)</th>
@@ -370,7 +371,7 @@ table.products-table tbody tr:last-child td{ border-bottom:none; }
                 <i class="bi bi-sticky-fill"></i> Payment Terms
             </div>
             <div class="form-group">
-                <textarea name="payment_terms" class="form-control" placeholder="Payment Terms…">{{ old('payment_terms', $defaults['payment_terms'] ?? '') }}</textarea>
+                <textarea id="paymentTermsEditor" name="payment_terms" class="form-control" placeholder="Payment Terms…">{{ old('payment_terms', $defaults['payment_terms'] ?? '') }}</textarea>
             </div>
         </div>
 
@@ -379,7 +380,7 @@ table.products-table tbody tr:last-child td{ border-bottom:none; }
                 <i class="bi bi-sticky-fill"></i> Notes
             </div>
             <div class="form-group">
-                <textarea name="notes" class="form-control" placeholder="Optional internal notes…">{{ old('notes') }}</textarea>
+                <textarea id="notesEditor" name="notes" class="form-control" placeholder="Optional internal notes…">{{ old('notes') }}</textarea>
                 <input type="hidden" name="lead_id" value="{{ $leadId ?? null }}">
             </div>
         </div>
@@ -420,27 +421,36 @@ table.products-table tbody tr:last-child td{ border-bottom:none; }
 <script src="https://cdn.jsdelivr.net/npm/tinymce@6.8.5/tinymce.min.js" referrerpolicy="origin"></script>
 
 <script>
-if (window.tinymce && document.getElementById('termsConditionsEditor')) {
-    tinymce.init({
-        selector: '#termsConditionsEditor',
-        base_url: 'https://cdn.jsdelivr.net/npm/tinymce@6.8.5',
-        suffix: '.min',
-        plugins: 'lists link table code autoresize',
-        toolbar: 'undo redo | blocks | bold italic underline | bullist numlist | alignleft aligncenter alignright | link table | removeformat code',
-        menubar: false,
-        branding: false,
-        promotion: false,
-        min_height: 220,
-        content_style: "body { font-family: Inter, Arial, sans-serif; font-size: 13px; color: #121212; }",
-        setup: function (editor) {
-            editor.on('change keyup input undo redo SetContent', function () {
+if (window.tinymce) {
+    const initRichEditor = function (selector, minHeight) {
+        tinymce.init({
+            selector: selector,
+            base_url: 'https://cdn.jsdelivr.net/npm/tinymce@6.8.5',
+            suffix: '.min',
+            plugins: 'lists link table code autoresize',
+            toolbar: 'undo redo | blocks | bold italic underline | bullist numlist | alignleft aligncenter alignright | link table | removeformat code',
+            menubar: false,
+            branding: false,
+            promotion: false,
+            min_height: minHeight,
+            content_style: "body { font-family: Inter, Arial, sans-serif; font-size: 13px; color: #121212; }",
+            setup: function (editor) {
+                editor.on('change keyup input undo redo SetContent', function () {
+                    editor.save();
+                });
+            },
+            init_instance_callback: function (editor) {
                 editor.save();
-            });
-        },
-        init_instance_callback: function (editor) {
-            editor.save();
-        }
-    });
+            }
+        });
+    };
+
+    if (document.getElementById('paymentTermsEditor') || document.getElementById('notesEditor')) {
+        initRichEditor('#paymentTermsEditor, #notesEditor', 180);
+    }
+    if (document.getElementById('termsConditionsEditor')) {
+        initRichEditor('#termsConditionsEditor', 220);
+    }
 }
 
 
@@ -516,14 +526,14 @@ $(function () {
                             data-desc="${p.description || ''}"
                             data-price="${p.price}">${p.text}</option>`).join('')}
                     </select>
-                    <input type="text" name="items[${idx}][item_name]"
-                           class="form-control item-name" style="margin-top:6px; font-size:12px; font-weight:600;"
-                           value="${data.item_name || ''}" placeholder="Product Name (Editable)">
+                    <input type="hidden" name="items[${idx}][item_name]"
+                           class="item-name"
+                           value="${data.item_name || ''}">
                 </td>
                 <td class="td-desc">
                     <textarea name="items[${idx}][description]"
                               class="form-control item-desc" rows="2" style="min-width:180px; resize:vertical; font-size:12px;"
-                              placeholder="Description">${data.description || ''}</textarea>
+                              placeholder="Description" required>${data.description || ''}</textarea>
                 </td>
                 <td class="td-qty">
                     <input type="number" name="items[${idx}][qty]"
@@ -682,11 +692,101 @@ $(function () {
     recalcRow(this);
 });
 
-    /* ── Event: tax changes ──────────────────────────────────────────────── */
+    /* ── Event: tax changes & GST autofill ───────────────────────────────── */
+    let lastFetchedGst = '';
+    let gstRetryTimer = null;
+
+    function fetchGstBillingAddress(gstVal, retryCount = 0) {
+        const gst = (gstVal || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
+        const $status = $('#gstStatusMsg');
+
+        if (gstRetryTimer) {
+            clearTimeout(gstRetryTimer);
+            gstRetryTimer = null;
+        }
+
+        if (gst === '') {
+            lastFetchedGst = '';
+            $status.hide().text('');
+            return;
+        }
+
+        if (!/^[0-9A-Z]{15}$/.test(gst)) {
+            if (gst.length === 15) {
+                $status.show().css('color', '#b91c1c').text('❌ Invalid GST format');
+            } else {
+                $status.hide().text('');
+            }
+            return;
+        }
+
+        if (retryCount === 0 && gst === lastFetchedGst) {
+            return;
+        }
+        lastFetchedGst = gst;
+
+        $status.show().css('color', '#d97706').text(retryCount > 0 ? '⏳ Retrying GST lookup...' : '⏳ Fetching billing address...');
+
+        $.ajax({
+            url: '{{ url('/validate-gst') }}/' + gst,
+            method: 'GET',
+            success: function (response, _textStatus, jqXHR) {
+                if (response && response.success && response.data) {
+                    const address = response.data.principalPlaceOfBusiness || response.data.adr || '';
+                    const compName = response.data.tradeName || response.data.legalName || response.data.lgnm || '';
+                    const stateName = response.data.state || '';
+
+                    if (stateName) {
+                        const matchedOpt = $('#customerStateInput option').filter(function () {
+                            return $(this).val().toLowerCase() === stateName.toLowerCase();
+                        }).first();
+                        if (matchedOpt.length) {
+                            $('#customerStateInput').val(matchedOpt.val());
+                            recalcTotals();
+                        }
+                    }
+
+                    if (address) {
+                        $('#billToAddress').val(address);
+                        if (($('#shipToAddress').val() || '').trim() === '' || ($('#sameAsBillingToggle').length && $('#sameAsBillingToggle').is(':checked'))) {
+                            $('#shipToAddress').val(address);
+                        }
+                        $status.show().css('color', '#047857').text('✅ Billing address autofilled' + (compName ? ' (' + compName + ')' : ''));
+                    } else {
+                        $status.show().css('color', '#b91c1c').text('⚠ GST verified, but no address returned');
+                    }
+                } else if (jqXHR && jqXHR.status === 202) {
+                    if (retryCount < 1) {
+                        $status.show().css('color', '#d97706').text('⏳ GST portal is fetching details, retrying in 10s...');
+                        gstRetryTimer = setTimeout(function () {
+                            const currentGst = ($('#gstNumberInput').val() || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
+                            if (currentGst === gst) {
+                                fetchGstBillingAddress(gst, retryCount + 1);
+                            }
+                        }, 10000);
+                    } else {
+                        $status.show().css('color', '#d97706').text('⚠ GST autofill unavailable right now (portal busy). You can continue manually.');
+                    }
+                } else {
+                    lastFetchedGst = '';
+                    const msg = (response && response.message) ? response.message : 'Invalid GST Number';
+                    $status.show().css('color', '#b91c1c').text('❌ ' + msg);
+                }
+            },
+            error: function (xhr) {
+                lastFetchedGst = '';
+                const errMsg = (xhr.responseJSON && xhr.responseJSON.message) ? xhr.responseJSON.message : 'Failed to fetch GST details';
+                $status.show().css('color', '#b91c1c').text('❌ ' + errMsg);
+            }
+        });
+    }
+
     $('#customerStateInput').on('change', recalcTotals);
-    $('#gstNumberInput').on('input', function () {
+    $('#gstNumberInput').on('input change blur', function () {
         const gstin = ($(this).val() || '').replace(/[^0-9A-Za-z]/g, '').toUpperCase();
-        $(this).val(gstin);
+        if ($(this).val() !== gstin) {
+            $(this).val(gstin);
+        }
 
         const stateMap = {
             '01': 'Jammu and Kashmir', '02': 'Himachal Pradesh', '03': 'Punjab', '04': 'Chandigarh',
@@ -704,7 +804,13 @@ $(function () {
             $('#customerStateInput').val(stateMap[gstin.slice(0, 2)]);
             recalcTotals();
         }
+
+        fetchGstBillingAddress(gstin);
     });
+
+    if (($('#gstNumberInput').val() || '').trim() !== '' && ($('#billToAddress').val() || '').trim() === '') {
+        fetchGstBillingAddress($('#gstNumberInput').val());
+    }
 
     /* ── Event: add row ──────────────────────────────────────────────────── */
     $(document).off('click', '#addRowBtn').on('click', '#addRowBtn', function () {

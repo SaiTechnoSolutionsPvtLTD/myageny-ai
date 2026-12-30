@@ -1,3 +1,11 @@
+self.addEventListener('install', function () {
+    self.skipWaiting();
+});
+
+self.addEventListener('activate', function (event) {
+    event.waitUntil(clients.claim());
+});
+
 self.addEventListener('push', function (event) {
     if (!event.data) {
         return;
@@ -18,7 +26,8 @@ self.addEventListener('push', function (event) {
         body: payload.body || 'You have a new update.',
         icon: payload.icon || '/images/de5a089ae19a67b2b6f7f59203abf1b0ba0f9474.png',
         badge: payload.badge || '/images/de5a089ae19a67b2b6f7f59203abf1b0ba0f9474.png',
-        tag: payload.tag || 'myagenci-notification',
+        tag: payload.tag || ('myagenci-' + Date.now()),
+        renotify: true,
         data: payload.data || { url: '/' }
     };
 

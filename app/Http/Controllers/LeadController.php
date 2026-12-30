@@ -369,15 +369,20 @@ class LeadController extends Controller
             }
         }
 
-        $query = Lead::with(['branch', 'assignedTo', 'createdBy', 'preSaleExecutive', 'products.leadStatus'])
-            ->whereDoesntHave('callUpdates')
+        $allowedTabs = ['no_updates', '15_days', '30_days', '45_days', '60_days', 'lost'];
+        $tab = $request->input('tab', 'no_updates');
+        if (!in_array($tab, $allowedTabs, true)) {
+            $tab = 'no_updates';
+        }
+
+        $baseQuery = Lead::with(['branch', 'assignedTo', 'createdBy', 'preSaleExecutive', 'products.leadStatus'])
             ->latest('lead_date');
 
-        $this->visibility->applyLeadVisibility($query);
+        $this->visibility->applyLeadVisibility($baseQuery);
 
         if ($request->filled('search')) {
             $s = $request->search;
-            $query->where(function ($q) use ($s) {
+            $baseQuery->where(function ($q) use ($s) {
                 $q->where('company_name',  'like', "%{$s}%")
                   ->orWhere('contact_name','like', "%{$s}%")
                   ->orWhere('mobile_number','like',"%{$s}%")
@@ -387,11 +392,11 @@ class LeadController extends Controller
         }
 
         if ($request->filled('branch_id')) {
-            $query->where('branch_id', $request->branch_id);
+            $baseQuery->where('branch_id', $request->branch_id);
         }
 
         if ($request->filled('mobile_number')) {
-            $query->where('mobile_number', 'like', '%' . $request->mobile_number . '%');
+            $baseQuery->where('mobile_number', 'like', '%' . $request->mobile_number . '%');
         }
 
         if ($request->filled('lead_source')) {
@@ -401,9 +406,9 @@ class LeadController extends Controller
                 : LeadSource::where('name', $sourceInput)->orWhere('id', $sourceInput)->first();
 
             if ($sourceObj) {
-                $query->where('lead_source_id', $sourceObj->id);
+                $baseQuery->where('lead_source_id', $sourceObj->id);
             } else {
-                $query->where(function ($q) use ($sourceInput) {
+                $baseQuery->where(function ($q) use ($sourceInput) {
                     $q->whereHas('leadSource', fn ($lsq) => $lsq->where('name', 'like', "%{$sourceInput}%"))
                       ->orWhere('lead_source', 'like', "%{$sourceInput}%");
                 });
@@ -411,23 +416,28 @@ class LeadController extends Controller
         }
 
         if ($request->filled('assigned_to')) {
-            $query->where('assigned_to', $request->assigned_to);
+            $baseQuery->where('assigned_to', $request->assigned_to);
         }
 
         if ($request->filled('pre_sale_executive_id')) {
-            $query->where('pre_sale_executive_id', $request->pre_sale_executive_id);
+            $baseQuery->where('pre_sale_executive_id', $request->pre_sale_executive_id);
         }
 
         if ($request->filled('date_from')) {
-            $query->whereDate('lead_date', '>=', $request->date_from);
+            $baseQuery->whereDate('lead_date', '>=', $request->date_from);
         }
 
         if ($request->filled('date_to')) {
-            $query->whereDate('lead_date', '<=', $request->date_to);
+            $baseQuery->whereDate('lead_date', '<=', $request->date_to);
         }
 
-        $activeLeadIds = (clone $query)->pluck('leads.id');
-        $leads    = $query->paginate(15)->withQueryString();
+        $tabCounts = [];
+        foreach ($allowedTabs as $tabKey) {
+            $tabCounts[$tabKey] = $this->applyUntouchedTabFilter(clone $baseQuery, $tabKey)->count();
+        }
+
+        $query = $this->applyUntouchedTabFilter(clone $baseQuery, $tab);
+        $leads = $query->paginate(15)->withQueryString();
         $branches = $this->visibility->visibleBranches($request->user());
         $users    = $this->visibility->visibleAssignableUsers($request->user())
             ->reject(fn ($u) => $u->hasPreSalesLikeRole())
@@ -449,13 +459,6 @@ class LeadController extends Controller
         $sourceOptions = LeadSource::orderBy('name')->get(['id', 'name']);
         $statusOptions = LeadStatus::orderBy('name')->get(['id', 'name']);
 
-        $stats = [
-            'total'         => $activeLeadIds->count(),
-            'total_products'=> LeadProduct::whereIn('lead_id', $activeLeadIds)->count(),
-            'pipeline'      => LeadProduct::whereIn('lead_id', $activeLeadIds)->sum('total_price'),
-            'new'           => $activeLeadIds->count(),
-        ];
-
         $filterPanelOpen = !$request->has('reset') && (
             $request->filled('search')
             || $request->filled('branch_id')
@@ -474,13 +477,44 @@ class LeadController extends Controller
             'users',
             'preSaleExecutives',
             'products',
-            'stats',
+            'tab',
+            'tabCounts',
             'defaultFromDate',
             'defaultToDate',
             'filterPanelOpen',
             'sourceOptions',
             'statusOptions'
         ));
+    }
+
+    /**
+     * Apply the selected untouched-leads tab filter to a Lead query.
+     */
+    private function applyUntouchedTabFilter($query, string $tab)
+    {
+        if ($tab === 'no_updates') {
+            return $query->whereDoesntHave('callUpdates');
+        }
+
+        if ($tab === 'lost') {
+            return $query->lost();
+        }
+
+        $daysMap = [
+            '15_days' => 15,
+            '30_days' => 30,
+            '45_days' => 45,
+            '60_days' => 60,
+        ];
+
+        $days = $daysMap[$tab] ?? 15;
+        $cutoff = now()->subDays($days);
+
+        return $query
+            ->whereHas('callUpdates')
+            ->whereDoesntHave('callUpdates', function ($q) use ($cutoff) {
+                $q->whereRaw('COALESCE(called_at, created_at) >= ?', [$cutoff]);
+            });
     }
 
     /**

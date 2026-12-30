@@ -473,7 +473,9 @@ class FacebookLeadImporter
             $submission
         );
 
-        DB::transaction(function () use ($leadPayload, $mappedValues, $leadFields, $assignedUser, $submissionCarbon) {
+        $createdLead = null;
+
+        DB::transaction(function () use (&$createdLead, $leadPayload, $mappedValues, $leadFields, $assignedUser, $submissionCarbon) {
             $lead = new Lead($leadPayload);
             if ($submissionCarbon) {
                 $lead->created_at = $submissionCarbon;
@@ -482,7 +484,28 @@ class FacebookLeadImporter
 
             $this->syncCustomFieldValues($lead, $mappedValues['custom'], $leadFields);
             $this->createLeadProductIfPossible($lead, $mappedValues['core'], $assignedUser);
+
+            $createdLead = $lead;
         });
+
+        if ($createdLead && $assignedUser) {
+            try {
+                $leadLabel = trim((string) ($createdLead->company_name ?: $createdLead->contact_name ?: ('Lead #' . $createdLead->id)));
+                app(NotificationService::class)->notify($assignedUser, 'crm', 'facebook_lead_assigned', [
+                    'title'      => 'New Facebook Lead Assigned',
+                    'body'       => "{$leadLabel} has been imported from Facebook and assigned to you.",
+                    'url'        => url('/leads/' . $createdLead->id),
+                    'request_id' => $createdLead->id,
+                    'branch_id'  => $createdLead->branch_id,
+                ]);
+            } catch (\Throwable $e) {
+                Log::warning('Failed to send push notification for imported Facebook lead.', [
+                    'lead_id' => $createdLead->id,
+                    'user_id' => $assignedUser->id,
+                    'error'   => $e->getMessage(),
+                ]);
+            }
+        }
 
         return 'created';
     }

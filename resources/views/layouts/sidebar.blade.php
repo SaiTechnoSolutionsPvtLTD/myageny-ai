@@ -1079,13 +1079,13 @@
     </a>
     @endcan
 
-    @can('leads.view')
+    @can('lead_products.menuview')
     <a href="{{ route('leads.products.index') }}" class="submenu-item {{ request()->is('leads/products') ? 'active' : '' }}">
         Lead Products
     </a>
     @endcan
 
-    @can('leads.view')
+    @can('duplicate_leads.menuview')
     <a href="{{ route('leads.duplicates') }}" class="submenu-item {{ request()->is('leads/duplicates*') ? 'active' : '' }}">
         Duplicate Leads
     </a>

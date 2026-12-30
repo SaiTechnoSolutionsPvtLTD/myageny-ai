@@ -21,11 +21,12 @@
 .perm-section { border-bottom:1px solid #f1eff3; }
 .perm-section:last-child { border-bottom:none; }
 .perm-head { padding:16px 20px; background:#fafafa; font-size:12px; font-weight:800; color:#8a8a8a; letter-spacing:.8px; }
-.perm-table { width:100%; border-collapse:collapse; }
+.perm-table-wrap { width:100%; overflow-x:auto; -webkit-overflow-scrolling:touch; }
+.perm-table { width:100%; min-width:760px; border-collapse:collapse; }
 .perm-table th, .perm-table td { padding:14px 16px; border-bottom:1px solid #f1eff3; text-align:left; font-size:13px; }
-.perm-table th { font-size:11px; text-transform:uppercase; letter-spacing:.6px; color:#8a8a8a; }
+.perm-table th { font-size:11px; text-transform:uppercase; letter-spacing:.6px; color:#8a8a8a; white-space:nowrap; }
 .perm-table tr:last-child td { border-bottom:none; }
-.perm-key { display:inline-flex; padding:4px 10px; border-radius:999px; background:#eff6ff; color:#2563eb; font-size:11px; font-weight:700; }
+.perm-key { display:inline-flex; padding:4px 10px; border-radius:999px; background:#eff6ff; color:#2563eb; font-size:11px; font-weight:700; white-space:nowrap; }
 .perm-actions { display:flex; gap:8px; }
 .perm-icon-btn { display:inline-flex; align-items:center; justify-content:center; width:34px; height:34px; border-radius:10px; border:1px solid #e1dee3; background:#fff; color:#555; text-decoration:none; }
 .perm-empty { padding:60px 24px; text-align:center; color:#8a8a8a; }
@@ -78,6 +79,7 @@
         @foreach($permissions as $module => $items)
             <div class="perm-section">
                 <div class="perm-head">{{ strtoupper($module) }}</div>
+                <div class="perm-table-wrap">
                 <table class="perm-table">
                     <thead>
                         <tr>
@@ -111,6 +113,7 @@
                         @endforeach
                     </tbody>
                 </table>
+                </div>
             </div>
         @endforeach
 
