@@ -566,6 +566,8 @@ class LeadController extends Controller
             'quotations.createdBy:id,name',
             'cstUpdates.user:id,name',
             'cstUpdates.product.product:id,product_name',
+            'meetings.creator:id,name',
+            'meetings.updater:id,name',
             'customFieldValues.field' => function ($query) {
                 $query->where('is_active', true)
                     ->orderBy('sort_order')
@@ -1495,6 +1497,16 @@ class LeadController extends Controller
                     'created_at'        => $u->created_at?->toIso8601String(),
                 ])->values()
                 : [],
+
+            // ── Google Meetings ───────────────────────────────────────────────
+            'meetings_count'         => $lead->relationLoaded('meetings') ? $lead->meetings->count() : 0,
+            'meetings'               => $lead->relationLoaded('meetings')
+                ? $lead->meetings->map(fn($m) => LeadMeetingApiController::formatMeeting($m))->values()
+                : [],
+            'google_meet_configured' => app(\App\Services\GoogleMeetService::class)->isConfigured(),
+            'google_connected'       => (bool) \App\Models\GoogleIntegration::where('user_id', auth()->id())->exists(),
+            'google_email'           => \App\Models\GoogleIntegration::where('user_id', auth()->id())->value('google_email'),
+            'can_manage_meetings'    => (bool) (auth()->user()?->can('leads.view') || auth()->user()?->hasAdminLikeRole()),
 
             // ── Domains & Hosting (Web Parity) ────────────────────────────────
             'domains' => ($lead->relationLoaded('domainRecords') ? $lead->domainRecords : $lead->domainRecords()->with('renewals')->get())->map(function ($d) {

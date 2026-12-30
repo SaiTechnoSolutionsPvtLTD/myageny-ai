@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\Lead;
 use App\Models\ProductionInitiation;
 use App\Models\ProductionTask;
+use App\Models\ProductionTaskStatus;
 use App\Models\ProjectTimesheet;
 use App\Models\User;
 use App\Services\DataVisibilityService;
@@ -17,6 +18,7 @@ use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
+use Illuminate\Validation\Rule;
 
 /**
  * Mobile mirror of the web's NEW Production Tasks flow
@@ -85,6 +87,8 @@ class ProductionTaskApiController extends Controller
                 'today' => Carbon::today()->toDateString(),
                 'is_task_creation_allowed' => $this->isTaskCreationAllowed(),
                 'cutoff_info' => $this->getTaskCutoffInfo(),
+                'kanban_statuses' => ProductionTaskStatus::forCompany($user->company_id)->values(),
+                'can_manage_kanban' => (bool) ($user->can('tasks.edit') || $user->hasAdminLikeRole()),
             ],
         ]);
     }
@@ -290,6 +294,22 @@ class ProductionTaskApiController extends Controller
             ['path' => $request->url(), 'query' => $request->query()]
         );
 
+        $kanbanStatuses = ProductionTaskStatus::forCompany($user->company_id)->values();
+        $validStatusSlugs = $kanbanStatuses->pluck('slug')->all();
+        $statusCountsRaw = $applyAllFilters(ProductionTask::query())
+            ->select('status', DB::raw('COUNT(*) as cnt'))
+            ->groupBy('status')
+            ->pluck('cnt', 'status');
+        $statusCounts = [];
+        foreach ($validStatusSlugs as $slug) {
+            $statusCounts[$slug] = 0;
+        }
+        foreach ($statusCountsRaw as $rawSlug => $cnt) {
+            $norm = strtolower((string) ($rawSlug ?: 'pending'));
+            $targetSlug = in_array($norm, $validStatusSlugs, true) ? $norm : 'pending';
+            $statusCounts[$targetSlug] = ($statusCounts[$targetSlug] ?? 0) + (int) $cnt;
+        }
+
         return response()->json([
             'success' => true,
             'data' => [
@@ -306,6 +326,228 @@ class ProductionTaskApiController extends Controller
                 'dept_counts' => $deptCounts,
                 'is_task_creation_allowed' => $this->isTaskCreationAllowed(),
                 'cutoff_info' => $this->getTaskCutoffInfo(),
+                'kanban_statuses' => $kanbanStatuses,
+                'status_counts' => $statusCounts,
+                'total_tasks' => array_sum($statusCounts),
+                'can_manage_kanban' => (bool) ($user->can('tasks.edit') || $isAdminLike),
+            ],
+        ]);
+    }
+
+    // ─────────────────────────────────────────────────────────────────────────
+    //  GET /mobile/projects/tasks/kanban
+    // ─────────────────────────────────────────────────────────────────────────
+    public function kanban(Request $request): JsonResponse
+    {
+        $user = auth()->user();
+        $isAdminLike = $user->hasAdminLikeRole();
+        $isCompanyAdmin = (bool) ($user && ($user->isCompanyAdmin() || $user->isSuperAdmin() || $user->hasAdminLikeRole()));
+
+        $managedUsers = $user->managedUsers()->where('users.user_status', 'active')->get(['users.id']);
+        $accessibleUserIds = $isAdminLike
+            ? null
+            : array_values(array_unique(array_merge([$user->id], $managedUsers->pluck('id')->all())));
+
+        $quickDate = trim((string) $request->query('quick_date', ''));
+        $dateFrom = trim((string) $request->query('date_from', ''));
+        $dateTo = trim((string) $request->query('date_to', ''));
+        $filterDate = trim((string) $request->query('filter_date', ''));
+
+        if ($quickDate !== '' && $quickDate !== 'all' && $quickDate !== 'custom') {
+            $now = Carbon::now('Asia/Kolkata');
+            if ($quickDate === 'today') {
+                $dateFrom = $now->toDateString();
+                $dateTo = $now->toDateString();
+            } elseif (in_array($quickDate, ['week', 'this_week', 'weekly'], true)) {
+                $dateFrom = $now->copy()->startOfWeek()->toDateString();
+                $dateTo = $now->copy()->endOfWeek()->toDateString();
+            } elseif (in_array($quickDate, ['month', 'this_month', 'monthly'], true)) {
+                $dateFrom = $now->copy()->startOfMonth()->toDateString();
+                $dateTo = $now->copy()->endOfMonth()->toDateString();
+            } elseif (in_array($quickDate, ['quarter', 'this_quarter', 'quarterly'], true)) {
+                $dateFrom = $now->copy()->startOfQuarter()->toDateString();
+                $dateTo = $now->copy()->endOfQuarter()->toDateString();
+            } elseif (in_array($quickDate, ['year', 'this_year', 'yearly'], true)) {
+                $dateFrom = $now->copy()->startOfYear()->toDateString();
+                $dateTo = $now->copy()->endOfYear()->toDateString();
+            }
+        } elseif ($filterDate !== '' && $dateFrom === '' && $dateTo === '') {
+            $dateFrom = $filterDate;
+            $dateTo = $filterDate;
+        }
+
+        $filterLeadId = trim((string) $request->query('filter_lead_id', ''));
+        $filterProjectId = trim((string) $request->query('filter_project_id', ''));
+        $filterUserId = trim((string) $request->query('filter_user_id', ''));
+        $filterStatus = trim((string) $request->query('filter_status', ''));
+        $filterDepartment = strtolower(trim((string) $request->query('filter_department', '')));
+        $columnStatus = trim((string) $request->query('status', ''));
+
+        $applyFilters = function ($query) use ($dateFrom, $dateTo, $filterLeadId, $filterProjectId, $filterUserId, $filterStatus, $isAdminLike, $accessibleUserIds, $user) {
+            if (! $isAdminLike) {
+                $query->where(function ($q) use ($accessibleUserIds, $user) {
+                    $q->whereIn('assigned_to', $accessibleUserIds)
+                      ->orWhere('created_by', $user->id);
+                });
+            }
+            if ($dateFrom !== '' && $dateTo !== '') {
+                try {
+                    $from = Carbon::parse($dateFrom)->startOfDay()->toDateString();
+                    $to = Carbon::parse($dateTo)->endOfDay()->toDateString();
+                    $query->whereBetween('task_date', [$from, $to]);
+                } catch (\Throwable) {}
+            } elseif ($dateFrom !== '' && $dateTo === '') {
+                try {
+                    $query->whereDate('task_date', '>=', Carbon::parse($dateFrom)->toDateString());
+                } catch (\Throwable) {}
+            } elseif ($dateFrom === '' && $dateTo !== '') {
+                try {
+                    $query->whereDate('task_date', '<=', Carbon::parse($dateTo)->toDateString());
+                } catch (\Throwable) {}
+            }
+            if ($filterLeadId !== '') {
+                $query->where('lead_id', (int) $filterLeadId);
+            }
+            if ($filterProjectId !== '') {
+                $query->where('production_initiation_id', (int) $filterProjectId);
+            }
+            if ($filterUserId !== '') {
+                $query->where('assigned_to', (int) $filterUserId);
+            }
+            if ($filterStatus !== '') {
+                $query->where('status', $filterStatus);
+            }
+            return $query;
+        };
+
+        $deptCounts = [
+            'all' => 0,
+            'development' => 0,
+            'designing' => 0,
+            'digital_marketing' => 0,
+        ];
+
+        $deptFilteredTaskIds = null;
+        if ($isCompanyAdmin) {
+            $tasksForDepts = $applyFilters(
+                ProductionTask::query()->with(['assignedUser.roles.department', 'project.department'])
+            )->get();
+
+            $deptCounts['all'] = $tasksForDepts->count();
+            foreach ($tasksForDepts as $t) {
+                $slug = $this->resolveTaskDepartmentSlug($t);
+                if (isset($deptCounts[$slug])) {
+                    $deptCounts[$slug]++;
+                }
+            }
+
+            if (in_array($filterDepartment, ['development', 'designing', 'digital_marketing'], true)) {
+                $deptFilteredTaskIds = $tasksForDepts->filter(function ($t) use ($filterDepartment) {
+                    return $this->resolveTaskDepartmentSlug($t) === $filterDepartment;
+                })->pluck('id')->all();
+            }
+        }
+
+        $applyAllFilters = function ($query) use ($applyFilters, $deptFilteredTaskIds) {
+            $query = $applyFilters($query);
+            if ($deptFilteredTaskIds !== null) {
+                $query->whereIn('id', $deptFilteredTaskIds);
+            }
+            return $query;
+        };
+
+        $kanbanStatuses = ProductionTaskStatus::forCompany($user->company_id)->values();
+        $validStatusSlugs = $kanbanStatuses->pluck('slug')->all();
+
+        $statusCountsRaw = $applyAllFilters(ProductionTask::query())
+            ->select('status', DB::raw('COUNT(*) as cnt'))
+            ->groupBy('status')
+            ->pluck('cnt', 'status');
+        $statusCounts = [];
+        foreach ($validStatusSlugs as $slug) {
+            $statusCounts[$slug] = 0;
+        }
+        foreach ($statusCountsRaw as $rawSlug => $cnt) {
+            $norm = strtolower((string) ($rawSlug ?: 'pending'));
+            $targetSlug = in_array($norm, $validStatusSlugs, true) ? $norm : 'pending';
+            $statusCounts[$targetSlug] = ($statusCounts[$targetSlug] ?? 0) + (int) $cnt;
+        }
+
+        $groupKeysQuery = $applyAllFilters(
+            ProductionTask::query()->select('task_date', 'assigned_to')->distinct()
+        );
+        $totalGroups = DB::query()->fromSub($groupKeysQuery, 'g')->count();
+
+        $page = max(1, (int) $request->query('page', 1));
+        $perPage = min(100, max(1, (int) $request->query('per_page', 20)));
+
+        $tasksQuery = $applyAllFilters(
+            ProductionTask::query()->with(['creator:id,name', 'assignedUser:id,name,email', 'lead:id,company_name', 'project:id,product_name,company_name'])
+        );
+
+        if ($columnStatus !== '') {
+            if ($columnStatus === 'pending') {
+                $tasksQuery->where(function ($q) use ($validStatusSlugs) {
+                    $q->where('status', 'pending')
+                      ->orWhereNull('status')
+                      ->orWhereNotIn('status', $validStatusSlugs);
+                });
+            } else {
+                $tasksQuery->where('status', $columnStatus);
+            }
+        }
+
+        $paginator = $tasksQuery->orderByDesc('task_date')->orderByDesc('id')->paginate($perPage, ['*'], 'page', $page);
+        $serializedTasks = $paginator->getCollection()->values()->map(function (ProductionTask $t, int $idx) use ($user, $validStatusSlugs) {
+            $isOther = ($t->product_name === 'Other Tasks') || (empty($t->production_initiation_id) && empty($t->lead_id)) || ($t->project?->product_name === 'Other Tasks');
+            $leadCompany = $t->lead?->company_name ?: ($t->project?->company_name ?: ($isOther ? 'Other Tasks' : 'No Company'));
+            $productName = $t->product_name ?: ($t->project?->product_name ?: ($isOther ? 'Other Tasks' : 'General Task'));
+            $leadCode = $t->lead_id ? 'LD-' . str_pad((string) $t->lead_id, 4, '0', STR_PAD_LEFT) : 'N/A';
+            $rawStatus = strtolower((string) ($t->status ?? 'pending'));
+            $status = in_array($rawStatus, $validStatusSlugs, true) ? $rawStatus : 'pending';
+
+            return [
+                'id' => $t->id,
+                'sno' => $idx + 1,
+                'lead_id' => $t->lead_id,
+                'lead_display_id' => $leadCode,
+                'lead_company' => $leadCompany,
+                'product_name' => $productName,
+                'task_description' => $t->task_description,
+                'attachments' => $t->attachment_list ?? [],
+                'status' => $status,
+                'task_type' => $t->task_type ?? 'daily',
+                'task_date' => $t->task_date ? $t->task_date->toDateString() : null,
+                'assigned_user' => $t->assignedUser ? [
+                    'id' => $t->assignedUser->id,
+                    'name' => $t->assignedUser->name,
+                    'email' => $t->assignedUser->email,
+                ] : null,
+                'can_update_status' => $user->hasAdminLikeRole() || $t->assigned_to === $user->id || $t->created_by === $user->id,
+                'can_delete' => $user->hasAdminLikeRole() || $t->created_by === $user->id,
+            ];
+        })->values();
+
+        return response()->json([
+            'success' => true,
+            'data' => [
+                'tasks' => $serializedTasks,
+                'pagination' => [
+                    'current_page' => $paginator->currentPage(),
+                    'last_page' => $paginator->lastPage(),
+                    'per_page' => $perPage,
+                    'total' => $paginator->total(),
+                    'has_more' => $paginator->hasMorePages(),
+                ],
+                'kanban_statuses' => $kanbanStatuses,
+                'status_counts' => $statusCounts,
+                'total_tasks' => array_sum($statusCounts),
+                'total_groups' => $totalGroups,
+                'is_company_admin' => $isCompanyAdmin,
+                'dept_counts' => $deptCounts,
+                'is_task_creation_allowed' => $this->isTaskCreationAllowed(),
+                'cutoff_info' => $this->getTaskCutoffInfo(),
+                'can_manage_kanban' => (bool) ($user->can('tasks.edit') || $isAdminLike),
             ],
         ]);
     }
@@ -619,8 +861,21 @@ class ProductionTaskApiController extends Controller
             return response()->json(['success' => false, 'message' => 'Unauthorized.'], 403);
         }
 
+        $companyId = $task->company_id ?? $user->company_id;
+        $allowedSlugs = ProductionTaskStatus::forCompany($companyId)->pluck('slug');
+        if ($task->production_initiation_id) {
+            $allowedSlugs = $allowedSlugs->merge(
+                ProductionTaskStatus::forProject($companyId, (int) $task->production_initiation_id)->pluck('slug')
+            );
+        }
+        $allowedSlugs = $allowedSlugs
+            ->merge(['pending', 'in_progress', 'completed'])
+            ->unique()
+            ->values()
+            ->all();
+
         $validated = $request->validate([
-            'status' => ['required', 'string', 'in:pending,in_progress,completed'],
+            'status' => ['required', 'string', Rule::in($allowedSlugs)],
         ]);
 
         $task->update(['status' => $validated['status']]);
@@ -629,6 +884,185 @@ class ProductionTaskApiController extends Controller
             'success' => true,
             'message' => 'Task status updated successfully.',
             'data' => ['id' => $task->id, 'status' => $task->status],
+        ]);
+    }
+
+    // ─────────────────────────────────────────────────────────────────────────
+    //  POST /mobile/projects/tasks/statuses
+    // ─────────────────────────────────────────────────────────────────────────
+    public function storeStatus(Request $request): JsonResponse
+    {
+        $user = auth()->user();
+        if (! ($user->can('tasks.edit') || $user->hasAdminLikeRole())) {
+            return response()->json(['success' => false, 'message' => 'Unauthorized.'], 403);
+        }
+
+        $validated = $request->validate([
+            'name' => ['required', 'string', 'max:60'],
+            'color' => ['required', 'string', 'regex:/^#[0-9A-Fa-f]{6}$/'],
+            'production_initiation_id' => ['nullable', 'integer', 'exists:production_initiations,id'],
+        ]);
+
+        $name = trim($validated['name']);
+        $baseSlug = Str::slug($name, '_');
+        if ($baseSlug === '') {
+            $baseSlug = 'status';
+        }
+
+        $companyId = $user->company_id;
+        $projectId = isset($validated['production_initiation_id']) ? (int) $validated['production_initiation_id'] : null;
+
+        if ($projectId !== null) {
+            $project = ProductionInitiation::withoutGlobalScopes()->find($projectId);
+            if ($companyId !== null && $project && $project->company_id !== null && (int) $project->company_id !== (int) $companyId) {
+                return response()->json(['success' => false, 'message' => 'Unauthorized.'], 403);
+            }
+            ProductionTaskStatus::forProject($companyId, $projectId);
+        } else {
+            ProductionTaskStatus::forCompany($companyId);
+        }
+
+        $slug = substr($baseSlug, 0, 56);
+        $counter = 1;
+        while (
+            ProductionTaskStatus::withoutGlobalScopes()
+                ->when($companyId !== null, fn ($q) => $q->where('company_id', $companyId), fn ($q) => $q->whereNull('company_id'))
+                ->when($projectId !== null, fn ($q) => $q->where('production_initiation_id', $projectId), fn ($q) => $q->whereNull('production_initiation_id'))
+                ->where('slug', $slug)
+                ->exists()
+        ) {
+            $slug = substr($baseSlug, 0, 50) . '_' . $counter++;
+        }
+
+        $maxSort = (int) ProductionTaskStatus::withoutGlobalScopes()
+            ->when($companyId !== null, fn ($q) => $q->where('company_id', $companyId), fn ($q) => $q->whereNull('company_id'))
+            ->when($projectId !== null, fn ($q) => $q->where('production_initiation_id', $projectId), fn ($q) => $q->whereNull('production_initiation_id'))
+            ->max('sort_order');
+
+        $status = ProductionTaskStatus::create([
+            'company_id' => $companyId,
+            'production_initiation_id' => $projectId,
+            'slug' => $slug,
+            'name' => $name,
+            'color' => strtolower($validated['color']),
+            'sort_order' => $maxSort + 1,
+            'is_default' => false,
+            'created_by' => $user->id,
+        ]);
+
+        return response()->json([
+            'success' => true,
+            'message' => 'Kanban status added successfully.',
+            'status' => $status,
+        ], 201);
+    }
+
+    // ─────────────────────────────────────────────────────────────────────────
+    //  PATCH /mobile/projects/tasks/statuses/{taskStatus}
+    // ─────────────────────────────────────────────────────────────────────────
+    public function updateKanbanStatus(Request $request, ProductionTaskStatus $taskStatus): JsonResponse
+    {
+        $user = auth()->user();
+        if (! ($user->can('tasks.edit') || $user->hasAdminLikeRole())) {
+            return response()->json(['success' => false, 'message' => 'Unauthorized.'], 403);
+        }
+        if ($user->company_id !== null && $taskStatus->company_id !== null && (int) $taskStatus->company_id !== (int) $user->company_id) {
+            return response()->json(['success' => false, 'message' => 'Unauthorized.'], 403);
+        }
+
+        $validated = $request->validate([
+            'color' => ['sometimes', 'required', 'string', 'regex:/^#[0-9A-Fa-f]{6}$/'],
+            'name' => ['sometimes', 'required', 'string', 'max:60'],
+        ]);
+
+        $updates = [];
+        if (isset($validated['color'])) {
+            $updates['color'] = strtolower($validated['color']);
+        }
+        if (isset($validated['name']) && ! $taskStatus->is_default) {
+            $updates['name'] = trim($validated['name']);
+        }
+
+        if (! empty($updates)) {
+            $taskStatus->update($updates);
+        }
+
+        return response()->json([
+            'success' => true,
+            'message' => 'Kanban status updated successfully.',
+            'status' => $taskStatus->fresh(),
+        ]);
+    }
+
+    // ─────────────────────────────────────────────────────────────────────────
+    //  DELETE /mobile/projects/tasks/statuses/{taskStatus}
+    // ─────────────────────────────────────────────────────────────────────────
+    public function destroyStatus(ProductionTaskStatus $taskStatus): JsonResponse
+    {
+        $user = auth()->user();
+        if (! ($user->can('tasks.edit') || $user->hasAdminLikeRole())) {
+            return response()->json(['success' => false, 'message' => 'Unauthorized.'], 403);
+        }
+        if ($user->company_id !== null && $taskStatus->company_id !== null && (int) $taskStatus->company_id !== (int) $user->company_id) {
+            return response()->json(['success' => false, 'message' => 'Unauthorized.'], 403);
+        }
+
+        if ($taskStatus->is_default) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Default statuses cannot be deleted.',
+            ], 422);
+        }
+
+        DB::transaction(function () use ($taskStatus) {
+            ProductionTask::withoutGlobalScopes()
+                ->when($taskStatus->company_id !== null, fn ($q) => $q->where('company_id', $taskStatus->company_id))
+                ->when($taskStatus->production_initiation_id !== null, fn ($q) => $q->where('production_initiation_id', $taskStatus->production_initiation_id))
+                ->where('status', $taskStatus->slug)
+                ->update(['status' => 'pending']);
+
+            $taskStatus->delete();
+        });
+
+        return response()->json([
+            'success' => true,
+            'message' => 'Kanban status removed and tasks moved to Pending.',
+        ]);
+    }
+
+    // ─────────────────────────────────────────────────────────────────────────
+    //  POST /mobile/projects/tasks/statuses/reorder
+    // ─────────────────────────────────────────────────────────────────────────
+    public function reorderStatuses(Request $request): JsonResponse
+    {
+        $user = auth()->user();
+        if (! ($user->can('tasks.edit') || $user->hasAdminLikeRole())) {
+            return response()->json(['success' => false, 'message' => 'Unauthorized.'], 403);
+        }
+
+        $validated = $request->validate([
+            'order' => ['required', 'array', 'min:1'],
+            'order.*' => ['integer'],
+            'production_initiation_id' => ['nullable', 'integer'],
+        ]);
+
+        $companyId = $user->company_id;
+        $projectId = isset($validated['production_initiation_id']) ? (int) $validated['production_initiation_id'] : null;
+        $orderIds = array_values(array_unique(array_map('intval', $validated['order'])));
+
+        DB::transaction(function () use ($orderIds, $companyId, $projectId) {
+            foreach ($orderIds as $index => $statusId) {
+                ProductionTaskStatus::withoutGlobalScopes()
+                    ->where('id', $statusId)
+                    ->when($companyId !== null, fn ($q) => $q->where('company_id', $companyId), fn ($q) => $q->whereNull('company_id'))
+                    ->when($projectId !== null, fn ($q) => $q->where('production_initiation_id', $projectId), fn ($q) => $q->whereNull('production_initiation_id'))
+                    ->update(['sort_order' => $index + 1]);
+            }
+        });
+
+        return response()->json([
+            'success' => true,
+            'message' => 'Kanban status sequence updated.',
         ]);
     }
 

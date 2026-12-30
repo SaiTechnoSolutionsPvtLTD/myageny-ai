@@ -45,7 +45,7 @@ return [
     ],
 
     'face_recognition' => [
-        'base_url' => env('FACE_RECOGNITION_SERVICE_URL', 'http://127.0.0.1:8001'),
+        'base_url' => env('FACE_RECOGNITION_SERVICE_URL', 'http://facerecognition.myagenci.ai/'),
         'api_key'  => env('FACE_RECOGNITION_SERVICE_API_KEY', 'change-me-face-api-key'),
         'timeout'  => env('FACE_RECOGNITION_SERVICE_TIMEOUT', 15),
     ],

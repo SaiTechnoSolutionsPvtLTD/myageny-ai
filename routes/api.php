@@ -6,6 +6,7 @@ use App\Http\Controllers\App\AuthController as MobileAuthController;
 use App\Http\Controllers\App\DailyAttendanceController as MobileDailyAttendanceController;
 use App\Http\Controllers\App\DashboardController as MobileDashboardController;
 use App\Http\Controllers\App\LeadController as MobileLeadController;
+use App\Http\Controllers\App\LeadMeetingApiController;
 use App\Http\Controllers\App\LeadShowController as MobileLeadShowController;
 use App\Http\Controllers\LeadController;
 use App\Http\Controllers\LeadFormFieldController;
@@ -561,10 +562,20 @@ Route::middleware('auth:sanctum')->prefix('mobile')->name('mobile.')->group(func
             ->name('mobile.projects.tasks.meta');
         Route::get('tasks', [ProductionTaskApiController::class, 'index'])
             ->name('mobile.projects.tasks.index');
+        Route::get('tasks/kanban', [ProductionTaskApiController::class, 'kanban'])
+            ->name('mobile.projects.tasks.kanban');
         Route::post('tasks', [ProductionTaskApiController::class, 'store'])
             ->name('mobile.projects.tasks.store');
         Route::post('tasks/support-task', [ProductionTaskApiController::class, 'storeSupportTask'])
             ->name('mobile.projects.tasks.support-task.store');
+        Route::post('tasks/statuses', [ProductionTaskApiController::class, 'storeStatus'])
+            ->name('mobile.projects.tasks.statuses.store');
+        Route::post('tasks/statuses/reorder', [ProductionTaskApiController::class, 'reorderStatuses'])
+            ->name('mobile.projects.tasks.statuses.reorder');
+        Route::patch('tasks/statuses/{taskStatus}', [ProductionTaskApiController::class, 'updateKanbanStatus'])
+            ->name('mobile.projects.tasks.statuses.update');
+        Route::delete('tasks/statuses/{taskStatus}', [ProductionTaskApiController::class, 'destroyStatus'])
+            ->name('mobile.projects.tasks.statuses.destroy');
         Route::patch('tasks/{task}/status', [ProductionTaskApiController::class, 'updateStatus'])
             ->name('mobile.projects.tasks.update-status');
         Route::delete('tasks/{task}', [ProductionTaskApiController::class, 'destroy'])
@@ -708,6 +719,11 @@ Route::middleware('auth:sanctum')->prefix('mobile/leads')->name('mobile.leads.')
 
     Route::patch('/{lead}/status',         [MobileLeadController::class, 'updateStatus'])->name('update-status');
     Route::post('/{lead}/custom-fields',   [MobileLeadController::class, 'syncCustomFields'])->name('custom-fields.sync'); // ← removed extra /leads/
+
+    Route::get('/{lead}/meetings',              [LeadMeetingApiController::class, 'index']);
+    Route::post('/{lead}/meetings',             [LeadMeetingApiController::class, 'store']);
+    Route::put('/{lead}/meetings/{meeting}',    [LeadMeetingApiController::class, 'update']);
+    Route::delete('/{lead}/meetings/{meeting}', [LeadMeetingApiController::class, 'destroy']);
 
     // ── Call Updates ────────────────────────────────────────────────────────
     Route::post('/{lead}/calls',          [MobileLeadShowController::class, 'storeCall'])->name('calls.store');

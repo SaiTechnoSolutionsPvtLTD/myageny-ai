@@ -867,7 +867,7 @@ class ProjectApiController extends Controller
             }
         }
 
-        $query = $this->buildFilteredProjectsQuery($user, [
+        $baseFilterParams = [
             'search'            => (string) $request->query('search', ''),
             'product_id'        => (string) $request->query('product_id', ''),
             'department_id'     => (string) $request->query('department_id', ''),
@@ -878,7 +878,9 @@ class ProjectApiController extends Controller
             'created_from'      => (string) $request->query('created_from', ''),
             'created_to'        => (string) $request->query('created_to', ''),
             'my_projects'       => $request->boolean('my_projects'),
-        ]);
+        ];
+
+        $query = $this->buildFilteredProjectsQuery($user, $baseFilterParams);
 
         $candidates = $query->get()->map(fn (ProductionInitiation $p) => $this->decorateProjectForUser($p, $user));
 
@@ -886,27 +888,33 @@ class ProjectApiController extends Controller
         // filterByDeliveryAndDue() judges every project — contributor or
         // bucket view alike — by the same effective delivery date.
         $deliveryDates = $candidates->mapWithKeys(fn (ProductionInitiation $p) => [$p->id => $this->projectDeliveryDate($p)]);
+        $candidates = $this->applyDateTypeFilter($candidates, $deliveryDates, $dateType, $deliveryFrom, $deliveryTo, $due);
 
-        if ($dateType === 'onboarding') {
-            if ($deliveryFrom !== '' || $deliveryTo !== '') {
-                $from = $this->parseFilterDate($deliveryFrom);
-                $to   = $this->parseFilterDate($deliveryTo);
-                $candidates = $candidates->filter(function (ProductionInitiation $p) use ($from, $to) {
-                    $rawDate = $p->production_approval_reviewed_at ?: ($p->project_allocated_at ?: $p->created_at);
-                    if (!$rawDate) return false;
-                    $evalDate = Carbon::parse($rawDate)->startOfDay();
-                    if ($from && $evalDate->lt($from->copy()->startOfDay())) return false;
-                    if ($to && $evalDate->gt($to->copy()->endOfDay())) return false;
-                    return true;
-                })->values();
-            }
-        } else {
-            $candidates = $this->filterByDeliveryAndDue($candidates, $deliveryDates, $deliveryFrom, $deliveryTo, $due);
-        }
+        $departmentOptions = $this->departmentOptions();
+        $departmentTabs = $this->buildDepartmentTabs(
+            $user,
+            $baseFilterParams,
+            $dateType,
+            $deliveryFrom,
+            $deliveryTo,
+            $due,
+            $isContributorScopedView,
+            $departmentOptions
+        );
+        $bucketCategories = $isContributorScopedView
+            ? ['allocation_pending' => [], 'allocated' => []]
+            : $this->buildBucketCategories(
+                $user,
+                $baseFilterParams,
+                $dateType,
+                $deliveryFrom,
+                $deliveryTo,
+                $due
+            );
 
         $optionLists = [
             'categories'  => $this->categoryOptions($candidates),
-            'departments' => $this->departmentOptions(),
+            'departments' => $departmentOptions,
             'products'    => $this->productOptions(),
             'statuses'    => self::EXECUTION_STATUSES,
             'employees'   => $this->employeeOptions($user),
@@ -975,6 +983,8 @@ class ProjectApiController extends Controller
                     'can_user_allocate'        => $canUserAllocate,
                     'allocation_users'         => $allocationUsers,
                     'pending_products_summary' => $pendingProductsSummary,
+                    'department_tabs'          => $departmentTabs,
+                    'bucket_categories'        => $bucketCategories,
                 ], $optionLists),
             ]);
         }
@@ -1009,6 +1019,8 @@ class ProjectApiController extends Controller
                 'can_user_allocate'        => $canUserAllocate,
                 'allocation_users'         => $allocationUsers,
                 'pending_products_summary' => $pendingProductsSummary,
+                'department_tabs'          => $departmentTabs,
+                'bucket_categories'        => $bucketCategories,
             ], $optionLists),
         ]);
     }
@@ -1022,6 +1034,154 @@ class ProjectApiController extends Controller
      * in-memory Collection checks too, since both are equally
      * SQL-expressible.
      */
+    private function applyDateTypeFilter(
+        Collection $candidates,
+        Collection $deliveryDates,
+        string $dateType,
+        string $deliveryFrom,
+        string $deliveryTo,
+        string $due
+    ): Collection {
+        if ($dateType === 'onboarding') {
+            if ($deliveryFrom !== '' || $deliveryTo !== '') {
+                $from = $this->parseFilterDate($deliveryFrom);
+                $to   = $this->parseFilterDate($deliveryTo);
+                return $candidates->filter(function (ProductionInitiation $p) use ($from, $to) {
+                    $rawDate = $p->production_approval_reviewed_at ?: ($p->project_allocated_at ?: $p->created_at);
+                    if (!$rawDate) {
+                        return false;
+                    }
+                    $evalDate = Carbon::parse($rawDate)->startOfDay();
+                    if ($from && $evalDate->lt($from->copy()->startOfDay())) {
+                        return false;
+                    }
+                    if ($to && $evalDate->gt($to->copy()->endOfDay())) {
+                        return false;
+                    }
+                    return true;
+                })->values();
+            }
+            return $candidates;
+        }
+
+        return $this->filterByDeliveryAndDue($candidates, $deliveryDates, $deliveryFrom, $deliveryTo, $due);
+    }
+
+    private function buildDepartmentTabs(
+        User $user,
+        array $baseFilters,
+        string $dateType,
+        string $deliveryFrom,
+        string $deliveryTo,
+        string $due,
+        bool $contributorMode,
+        iterable $departments
+    ): array {
+        $filtersNoDept = $baseFilters;
+        $filtersNoDept['department_id'] = '';
+        $items = $this->buildFilteredProjectsQuery($user, $filtersNoDept)
+            ->get()
+            ->map(fn (ProductionInitiation $p) => $this->decorateProjectForUser($p, $user));
+        $deliveryDates = $items->mapWithKeys(fn (ProductionInitiation $p) => [$p->id => $this->projectDeliveryDate($p)]);
+        $items = $this->applyDateTypeFilter($items, $deliveryDates, $dateType, $deliveryFrom, $deliveryTo, $due);
+
+        $countBuckets = function (Collection $bucketItems) use ($contributorMode, $user): array {
+            if ($contributorMode) {
+                return [
+                    'total' => $bucketItems->count(),
+                    'allocated' => $bucketItems->count(),
+                    'pending' => 0,
+                ];
+            }
+            $allocated = 0;
+            $pending = 0;
+            foreach ($bucketItems as $item) {
+                $b = $this->resolveBucketForUser($item, $user);
+                if ($b === 'allocated') {
+                    $allocated++;
+                } elseif ($b === 'allocation_pending') {
+                    $pending++;
+                }
+            }
+            return [
+                'total' => $allocated + $pending,
+                'allocated' => $allocated,
+                'pending' => $pending,
+            ];
+        };
+
+        $tabs = [
+            array_merge(['id' => '', 'name' => 'All Departments'], $countBuckets($items)),
+        ];
+
+        $allowedDeptNames = ['designing', 'development', 'digital marketing'];
+        $byDept = $items->groupBy(fn (ProductionInitiation $item) => (string) ($item->department_id ?: '0'));
+        $activeDeptId = trim((string) ($baseFilters['department_id'] ?? ''));
+
+        foreach ($departments as $dept) {
+            $deptName = (string) ($dept['name'] ?? '');
+            $deptId = (string) ($dept['id'] ?? '');
+            if (!in_array(strtolower(trim($deptName)), $allowedDeptNames, true)) {
+                continue;
+            }
+            $deptItems = $byDept->get($deptId, collect());
+            $counts = $countBuckets($deptItems);
+            if ($counts['total'] > 0 || $activeDeptId === $deptId) {
+                $tabs[] = array_merge(['id' => $deptId, 'name' => $deptName], $counts);
+            }
+        }
+
+        return $tabs;
+    }
+
+    private function buildBucketCategories(
+        User $user,
+        array $baseFilters,
+        string $dateType,
+        string $deliveryFrom,
+        string $deliveryTo,
+        string $due
+    ): array {
+        $filtersNoCat = $baseFilters;
+        $filtersNoCat['project_category'] = '';
+        $items = $this->buildFilteredProjectsQuery($user, $filtersNoCat)
+            ->get()
+            ->map(fn (ProductionInitiation $p) => $this->decorateProjectForUser($p, $user));
+        $deliveryDates = $items->mapWithKeys(fn (ProductionInitiation $p) => [$p->id => $this->projectDeliveryDate($p)]);
+        $items = $this->applyDateTypeFilter($items, $deliveryDates, $dateType, $deliveryFrom, $deliveryTo, $due);
+
+        $countsByBucket = [
+            'allocation_pending' => [],
+            'allocated' => [],
+        ];
+
+        foreach ($items as $item) {
+            $b = $this->resolveBucketForUser($item, $user);
+            if (!$b || !isset($countsByBucket[$b])) {
+                continue;
+            }
+            $catName = trim((string) ($item->product?->category?->name ?? '')) ?: 'Uncategorized';
+            $countsByBucket[$b][$catName] = ($countsByBucket[$b][$catName] ?? 0) + 1;
+        }
+
+        $result = [];
+        foreach ($countsByBucket as $bKey => $map) {
+            $uncat = $map['Uncategorized'] ?? 0;
+            unset($map['Uncategorized']);
+            ksort($map, SORT_NATURAL | SORT_FLAG_CASE);
+            if ($uncat > 0) {
+                $map['Uncategorized'] = $uncat;
+            }
+            $list = [];
+            foreach ($map as $name => $count) {
+                $list[] = ['name' => $name, 'count' => $count];
+            }
+            $result[$bKey] = $list;
+        }
+
+        return $result;
+    }
+
     private function buildFilteredProjectsQuery(User $user, array $filters): Builder
     {
         $query = $this->visibleProjectsQuery($user);
@@ -1052,7 +1212,17 @@ class ProjectApiController extends Controller
 
         $category = trim((string) ($filters['project_category'] ?? ''));
         if ($category !== '') {
-            $query->whereHas('product.category', fn ($q) => $q->where('name', $category));
+            if ($category === 'Uncategorized') {
+                $query->where(function ($q) {
+                    $q->whereDoesntHave('product')
+                        ->orWhereHas('product', function ($pq) {
+                            $pq->whereDoesntHave('category')
+                                ->orWhereHas('category', fn ($cq) => $cq->whereNull('name')->orWhere('name', ''));
+                        });
+                });
+            } else {
+                $query->whereHas('product.category', fn ($q) => $q->where('name', $category));
+            }
         }
 
         $status = trim((string) ($filters['status'] ?? ''));
