@@ -441,7 +441,6 @@ tbody tr:last-child td { border-bottom: none; }
                         <th>Quotation No</th>
                         <th>Lead</th>
                         <th>Date</th>
-                        <th>Valid Until</th>
                         <th>Total Amount</th>
                         <th>Approval Status</th>
                         <th>Customer Status</th>
@@ -473,7 +472,6 @@ tbody tr:last-child td { border-bottom: none; }
                             <small style="color:#9e9e9e">{{ $q->lead->company_name ?? '' }}</small>
                         </td>
                         <td>{{ $q->quotation_date ? $q->quotation_date->format('d M Y') : '—' }}</td>
-                        <td>{{ $q->valid_until ? $q->valid_until->format('d M Y') : ($q->quotation_date ? $q->quotation_date->copy()->addDays(7)->format('d M Y') : '—') }}</td>
                         <td><strong>₹{{ number_format($q->total_amount, 2) }}</strong></td>
                         <td>
                             @if($isApproved)
@@ -585,7 +583,7 @@ tbody tr:last-child td { border-bottom: none; }
                     </tr>
                     @empty
                     <tr>
-                        <td colspan="9">
+                        <td colspan="8">
                             <div class="empty-state">
                                 @if(($currentTab ?? 'all') === 'pending')
                                     <i class="bi bi-check-circle-fill" style="color:#10b981; font-size:42px;"></i>

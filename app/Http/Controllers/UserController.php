@@ -12,6 +12,8 @@ use App\Models\InternJoiningForm;
 use App\Models\Permission;
 use App\Models\Role;
 use App\Models\User;
+use App\Services\UserDeactivationService;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Storage;
@@ -292,9 +294,25 @@ class UserController extends Controller
     }
 
     /**
+     * Inspect assigned leads or projects before deactivating a user.
+     */
+    public function deactivationCheck(User $user, UserDeactivationService $deactivationService): JsonResponse
+    {
+        if ($user->id === auth()->id()) {
+            return response()->json(['error' => 'You cannot deactivate your own account.'], 422);
+        }
+
+        if ($this->isCurrentCompanySuperAdmin($user)) {
+            return response()->json(['error' => 'Company admin account cannot be deactivated. Assign another company admin first.'], 422);
+        }
+
+        return response()->json($deactivationService->inspect($user));
+    }
+
+    /**
      * Toggle active/inactive status.
      */
-    public function toggleStatus(User $user)
+    public function toggleStatus(Request $request, User $user, UserDeactivationService $deactivationService)
     {
         // $this->authorize('users.manage');
 
@@ -313,6 +331,27 @@ class UserController extends Controller
             }
         }
 
+        $reallocationResult = null;
+        if ($user->is_active) {
+            $targetUserId = $request->filled('reallocate_to_user_id') ? (int) $request->input('reallocate_to_user_id') : null;
+            $escalateToHierarchy = $request->boolean('escalate_to_hierarchy');
+
+            try {
+                $reallocationResult = $deactivationService->reallocateBeforeDeactivation(
+                    $user,
+                    $targetUserId,
+                    $escalateToHierarchy,
+                    auth()->user()
+                );
+            } catch (\Throwable $e) {
+                if ($request->wantsJson() || $request->ajax()) {
+                    return response()->json(['success' => false, 'message' => $e->getMessage()], 422);
+                }
+
+                return back()->with('error', $e->getMessage());
+            }
+        }
+
         $newActive = ! $user->is_active;
         $user->update([
             'is_active' => $newActive,
@@ -323,8 +362,21 @@ class UserController extends Controller
         $this->syncInternJoiningFormStatus($user);
 
         $status = $user->is_active ? 'activated' : 'deactivated';
+        $message = "User <strong>{$user->name}</strong> has been {$status}.";
 
-        return back()->with('success', "User <strong>{$user->name}</strong> has been {$status}.");
+        if ($reallocationResult && $reallocationResult['allocated_count'] > 0 && $reallocationResult['target_user']) {
+            $typeLabel = $reallocationResult['data_type'] === 'leads' ? 'leads' : 'projects';
+            $message .= " {$reallocationResult['allocated_count']} {$typeLabel} reallocated to <strong>{$reallocationResult['target_user']->name}</strong>.";
+            if ($reallocationResult['mail_sent']) {
+                $message .= ' Notification email sent to hierarchy manager.';
+            }
+        }
+
+        if ($request->wantsJson() || $request->ajax()) {
+            return response()->json(['success' => true, 'message' => strip_tags($message)]);
+        }
+
+        return back()->with('success', $message);
     }
 
     private function syncEmployeeOnboardingStatus(User $user): void

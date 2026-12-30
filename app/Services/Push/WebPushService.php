@@ -70,7 +70,11 @@ class WebPushService
                     'authToken' => $sub->auth_token,
                     'contentEncoding' => $sub->content_encoding ?: 'aesgcm',
                 ]),
-                $encodedPayload
+                $encodedPayload,
+                [
+                    'TTL' => 86400,
+                    'urgency' => 'high',
+                ]
             );
         }
 
@@ -112,12 +116,15 @@ class WebPushService
     {
         $icon = $payload['icon'] ?? asset('images/de5a089ae19a67b2b6f7f59203abf1b0ba0f9474.png');
 
+        $baseTag = (string) ($payload['tag'] ?? ($payload['notification_type'] ?? 'myagenci-notification'));
+        $uniqueTag = $baseTag . (! empty($payload['request_id']) ? '-' . $payload['request_id'] : '') . '-' . time();
+
         return [
             'title' => (string) ($payload['title'] ?? 'MyAgenci Notification'),
             'body' => (string) ($payload['body'] ?? ($payload['message'] ?? 'You have a new update.')),
             'icon' => $icon,
             'badge' => $payload['badge'] ?? $icon,
-            'tag' => $payload['tag'] ?? ($payload['notification_type'] ?? 'myagenci-notification'),
+            'tag' => $uniqueTag,
             'data' => [
                 'url' => $payload['url'] ?? ($payload['action_url'] ?? url('/')),
                 'module' => $payload['module'] ?? null,

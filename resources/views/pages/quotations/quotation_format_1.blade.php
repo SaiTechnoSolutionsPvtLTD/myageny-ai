@@ -1,3 +1,63 @@
+﻿@php
+    $qs = $quoteSetting ?? \App\Models\QuotationSetting::forQuotation($quotation);
+    $pmTop    = (int) ($qs['page_margin_top'] ?? 14);
+    $pmRight  = (int) ($qs['page_margin_right'] ?? 16);
+    $pmBottom = (int) ($qs['page_margin_bottom'] ?? 14);
+    $pmLeft   = (int) ($qs['page_margin_left'] ?? 16);
+    $hdrPy    = (int) ($qs['header_padding_y'] ?? 14);
+    $hdrPx    = (int) ($qs['header_padding_x'] ?? 18);
+    $metaPy   = (int) ($qs['meta_padding_y'] ?? 6);
+    $metaPx   = (int) ($qs['meta_padding_x'] ?? 14);
+    $metaMy   = (int) ($qs['meta_margin_y'] ?? 0);
+    $metaRowPy = (int) ($qs['meta_row_padding_y'] ?? 3);
+    $phPy     = (int) ($qs['party_head_padding_y'] ?? 0);
+    $phPx     = (int) ($qs['party_head_padding_x'] ?? 0);
+    $pbPy     = (int) ($qs['party_body_padding_y'] ?? 0);
+    $pbPx     = (int) ($qs['party_body_padding_x'] ?? 0);
+    $partyMy  = (int) ($qs['party_margin_y'] ?? 0);
+    $cellPy   = (int) ($qs['table_cell_padding_y'] ?? 5);
+    $cellPx   = (int) ($qs['table_cell_padding_x'] ?? 8);
+    $botPy    = (int) ($qs['bottom_padding_y'] ?? 12);
+    $botPx    = (int) ($qs['bottom_padding_x'] ?? 14);
+    $notesMt  = (int) ($qs['notes_margin_top'] ?? 12);
+    $notesPy  = (int) ($qs['notes_padding_y'] ?? 0);
+    $notesPx  = (int) ($qs['notes_padding_x'] ?? 0);
+    $ptMt     = (int) ($qs['payment_terms_margin_top'] ?? 12);
+    $ptPy     = (int) ($qs['payment_terms_padding_y'] ?? 0);
+    $ptPx     = (int) ($qs['payment_terms_padding_x'] ?? 0);
+    $bankMt   = (int) ($qs['bank_details_margin_top'] ?? 12);
+    $bankPy   = (int) ($qs['bank_details_padding_y'] ?? 0);
+    $bankPx   = (int) ($qs['bank_details_padding_x'] ?? 0);
+    $fontFam  = $qs['font_family'] ?? 'DejaVu Sans';
+    $cssFont  = in_array($fontFam, ['Georgia', 'Times New Roman'], true)
+        ? "'DejaVu Serif', '{$fontFam}', serif"
+        : "'{$fontFam}', 'DejaVu Sans', Helvetica, Arial, sans-serif";
+    $hdrBg    = $qs['section_header_bg'] ?? '#f2f3f4';
+    $bColor   = $qs['border_color'] ?? '#9ca3af';
+    $bSize    = (int) ($qs['border_size'] ?? 1);
+    $sigH     = (int) ($qs['signature_height'] ?? 55);
+    $sigW     = (int) ($qs['signature_width'] ?? 150);
+    $pickAlign = static function (string $key, array $allowed, string $default) use ($qs): string {
+        $val = $qs[$key] ?? $default;
+        return in_array($val, $allowed, true) ? $val : $default;
+    };
+    $sigAlign      = $pickAlign('signature_align', ['left', 'center', 'right'], 'center');
+    $sigAlignV     = $pickAlign('signature_align_v', ['top', 'middle', 'bottom'], 'bottom');
+    $hdrAlignH     = $pickAlign('header_align_h', ['left', 'center', 'right'], 'left');
+    $hdrAlignV     = $pickAlign('header_align_v', ['top', 'middle', 'bottom'], 'middle');
+    $metaAlignH    = $pickAlign('meta_align_h', ['left', 'center', 'right'], 'left');
+    $metaAlignV    = $pickAlign('meta_align_v', ['top', 'middle', 'bottom'], 'top');
+    $partyAlignH   = $pickAlign('party_align_h', ['left', 'center', 'right'], 'left');
+    $partyAlignV   = $pickAlign('party_align_v', ['top', 'middle', 'bottom'], 'top');
+    $tableAlignH   = $pickAlign('table_align_h', ['left', 'center', 'right'], 'left');
+    $tableAlignV   = $pickAlign('table_align_v', ['top', 'middle', 'bottom'], 'top');
+    $notesAlignH   = $pickAlign('notes_align_h', ['left', 'center', 'right'], 'left');
+    $notesAlignV   = $pickAlign('notes_align_v', ['top', 'middle', 'bottom'], 'top');
+    $ptAlignH      = $pickAlign('payment_terms_align_h', ['left', 'center', 'right'], 'left');
+    $ptAlignV      = $pickAlign('payment_terms_align_v', ['top', 'middle', 'bottom'], 'top');
+    $bankAlignH    = $pickAlign('bank_details_align_h', ['left', 'center', 'right'], 'left');
+    $bankAlignV    = $pickAlign('bank_details_align_v', ['top', 'middle', 'bottom'], 'top');
+@endphp
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -6,13 +66,13 @@
     <style>
         @page {
             size: A4 portrait;
-            margin: 14mm 16mm 14mm 16mm;
+            margin: {{ $pmTop }}mm {{ $pmRight }}mm {{ $pmBottom }}mm {{ $pmLeft }}mm;
         }
         * { box-sizing: border-box; }
         body {
             margin: 0;
             padding: 0;
-            font-family: 'DejaVu Sans', 'Helvetica Neue', Helvetica, Arial, sans-serif;
+            font-family: {!! $cssFont !!};
             background: #ffffff;
             color: #000000;
             font-size: 10.5px;
@@ -21,7 +81,7 @@
 
         .invoice-sheet {
             width: 100%;
-            border: 1px solid #000000;
+            border: {{ $bSize }}px solid {{ $bColor }};
             background: #ffffff;
             border-collapse: collapse;
         }
@@ -30,11 +90,14 @@
         .header-tbl {
             width: 100%;
             border-collapse: collapse;
-            border-bottom: 1px solid #000000;
+            border-bottom: {{ $bSize }}px solid {{ $bColor }};
         }
         .header-tbl td {
-            vertical-align: middle;
-            padding: 14px 18px 12px 18px;
+            vertical-align: {{ $hdrAlignV }};
+            padding: {{ $hdrPy }}px {{ $hdrPx }}px;
+        }
+        .header-tbl td:first-child {
+            text-align: {{ $hdrAlignH }};
         }
         .inv-logo {
             height: 68px;
@@ -54,11 +117,11 @@
         }
         .inv-estimate-title {
             font-size: 24px;
-            font-weight: 900;
+            font-weight: normal;
             color: #000000;
-            letter-spacing: 0.5px;
+            letter-spacing: 0;
             text-align: right;
-            vertical-align: middle;
+            vertical-align: bottom;
             white-space: nowrap;
         }
 
@@ -66,24 +129,28 @@
         .meta-tbl-wrap {
             width: 100%;
             border-collapse: collapse;
-            border-bottom: 1px solid #000000;
+            border-bottom: {{ $bSize }}px solid {{ $bColor }};
+            margin-top: {{ $metaMy }}px;
+            margin-bottom: {{ $metaMy }}px;
         }
         .meta-col-cell {
             width: 50%;
-            vertical-align: top;
-            padding: 6px 14px;
+            vertical-align: {{ $metaAlignV }};
+            text-align: {{ $metaAlignH }};
+            padding: {{ $metaPy }}px {{ $metaPx }}px;
         }
         .meta-col-cell.border-left {
-            border-left: 1px solid #000000;
+            border-left: {{ $bSize }}px solid {{ $bColor }};
         }
         .meta-inner-tbl {
             width: 100%;
             border-collapse: collapse;
         }
         .meta-inner-tbl td {
-            padding: 2.5px 0;
+            padding: {{ $metaRowPy }}px 0;
             font-size: 10.5px;
-            vertical-align: top;
+            vertical-align: {{ $metaAlignV }};
+            text-align: {{ $metaAlignH }};
         }
         .meta-label {
             width: 110px;
@@ -103,58 +170,65 @@
         .parties-tbl-wrap {
             width: 100%;
             border-collapse: collapse;
-            border-bottom: 1px solid #000000;
+            border-bottom: {{ $bSize }}px solid {{ $bColor }};
+            margin-top: {{ $partyMy }}px;
+            margin-bottom: {{ $partyMy }}px;
         }
         .party-head {
-            background: #f3f4f6;
+            background: {{ $hdrBg }};
             color: #000000;
-            font-size: 10.5px;
+            font-size: 10px;
             font-weight: bold;
-            padding: 5px 12px;
-            text-align: left;
-            border-bottom: 1px solid #000000;
+            padding: {{ $phPy }}px {{ $phPx }}px;
+            margin: 0;
+            text-align: {{ $partyAlignH }};
+            border-bottom: {{ $bSize }}px solid {{ $bColor }};
         }
         .col-border-left {
-            border-left: 1px solid #000000;
+            border-left: {{ $bSize }}px solid {{ $bColor }};
         }
         .party-body {
-            padding: 8px 12px;
+            padding: {{ $pbPy }}px {{ $pbPx }}px;
+            margin: 0;
             font-size: 10px;
-            line-height: 1.4;
+            line-height: 1.38;
             color: #000000;
-            vertical-align: top;
-            height: 95px;
+            text-align: {{ $partyAlignH }};
+            vertical-align: {{ $partyAlignV }};
         }
         .party-name {
             font-weight: bold;
             color: #000000;
-            margin-bottom: 2px;
+            margin: 0;
+            padding: 0;
         }
 
         /* Line Items Table without table-layout:fixed so width attributes set the exact columns */
         .inv-items-tbl {
             width: 100%;
             border-collapse: collapse;
-            border-bottom: 1px solid #000000;
+            border-bottom: {{ $bSize }}px solid {{ $bColor }};
         }
         .th-item {
-            background: #f3f4f6;
+            background: {{ $hdrBg }};
             color: #000000;
             font-weight: bold;
-            font-size: 10.5px;
-            border-bottom: 1px solid #000000;
-            border-right: 1px solid #000000;
-            padding: 6px 8px;
-            vertical-align: middle;
+            font-size: 10px;
+            border-bottom: {{ $bSize }}px solid {{ $bColor }};
+            border-right: {{ $bSize }}px solid {{ $bColor }};
+            padding: {{ $cellPy }}px {{ $cellPx }}px;
+            text-align: {{ $tableAlignH }};
+            vertical-align: {{ $tableAlignV }};
         }
         .th-item:last-child {
             border-right: none;
         }
         .td-item {
-            padding: 7px 8px;
-            vertical-align: top;
-            border-right: 1px solid #000000;
-            border-bottom: 1px solid #000000;
+            padding: {{ $cellPy }}px {{ $cellPx }}px;
+            text-align: {{ $tableAlignH }};
+            vertical-align: {{ $tableAlignV }};
+            border-right: {{ $bSize }}px solid {{ $bColor }};
+            border-bottom: {{ $bSize }}px solid {{ $bColor }};
             color: #000000;
             font-size: 10px;
         }
@@ -171,8 +245,8 @@
             border-collapse: collapse;
         }
         .bottom-left-cell {
-            border-right: 1px solid #000000;
-            padding: 12px 14px;
+            border-right: {{ $bSize }}px solid {{ $bColor }};
+            padding: {{ $botPy }}px {{ $botPx }}px;
             vertical-align: top;
         }
         .bottom-right-cell {
@@ -182,7 +256,7 @@
 
         .sec-head {
             font-size: 10.5px;
-            font-weight: bold;
+            font-weight: normal;
             color: #000000;
         }
         .sec-body {
@@ -196,7 +270,7 @@
         .totals-tbl {
             width: 100%;
             border-collapse: collapse;
-            border-bottom: 1px solid #000000;
+            border-bottom: {{ $bSize }}px solid {{ $bColor }};
         }
         .totals-tbl td {
             padding: 4px 10px;
@@ -218,14 +292,15 @@
             font-size: 11px;
             font-weight: bold;
             color: #000000;
-            border-top: 1px solid #000000;
+            border-top: {{ $bSize }}px solid {{ $bColor }};
             padding-top: 5px;
             padding-bottom: 5px;
         }
 
         .sig-container {
             padding: 10px 10px 8px 10px;
-            text-align: center;
+            text-align: {{ $sigAlign }};
+            vertical-align: {{ $sigAlignV }};
         }
         .sig-for {
             font-size: 9.5px;
@@ -234,9 +309,10 @@
             text-transform: uppercase;
         }
         .sig-image {
-            max-height: 48px;
-            max-width: 140px;
-            margin: 4px auto;
+            max-height: {{ $sigH }}px;
+            max-width: {{ $sigW }}px;
+            margin: 4px 0;
+            display: inline-block;
         }
         .sig-auth {
             font-size: 10px;
@@ -249,7 +325,7 @@
         .terms-page-content li { margin-bottom: 6px; line-height: 1.55; }
         .terms-page-content h1, .terms-page-content h2, .terms-page-content h3, .terms-page-content h4 { margin: 10px 0 4px 0; color: #000000; }
         .terms-page-content table { width: 100%; border-collapse: collapse; margin: 8px 0; }
-        .terms-page-content th, .terms-page-content td { border: 1px solid #000000; padding: 4px 6px; }
+        .terms-page-content th, .terms-page-content td { border: {{ $bSize }}px solid {{ $bColor }}; padding: 4px 6px; }
     </style>
 </head>
 <body>
@@ -387,13 +463,6 @@
                             <div class="inv-comp-title">{{ $companyName }}</div>
                             <div class="inv-comp-address">
                                 <div>{!! nl2br(e($companyAddress)) !!}</div>
-                                @if(!empty($companyPhone) || !empty($companyEmail))
-                                    <div style="margin-top:1px;">
-                                        @if(!empty($companyPhone))<span>Phone: {{ $companyPhone }}</span>@endif
-                                        @if(!empty($companyPhone) && !empty($companyEmail)) &middot; @endif
-                                        @if(!empty($companyEmail))<span>Email: {{ $companyEmail }}</span>@endif
-                                    </div>
-                                @endif
                                 <div>India</div>
                                 @if(!empty($companyGstin))
                                     <div style="margin-top:2px;">
@@ -405,8 +474,8 @@
                     </tr>
                 </table>
             </td>
-            <td style="width: 36%; text-align: right; padding: 12px 20px 10px 6px; vertical-align: middle;">
-                <div class="inv-estimate-title">ESTIMATE</div>
+            <td style="width: 36%; text-align: right; padding: 12px 20px 10px 6px; vertical-align: bottom;">
+                <div class="inv-estimate-title">Estimate</div>
             </td>
         </tr>
     </table>
@@ -425,11 +494,6 @@
                         <td class="meta-label">Estimate Date</td>
                         <td class="meta-colon">:</td>
                         <td class="meta-val">{{ \Carbon\Carbon::parse($quotation->quotation_date)->format('d/m/Y') }}</td>
-                    </tr>
-                    <tr>
-                        <td class="meta-label">Valid Until</td>
-                        <td class="meta-colon">:</td>
-                        <td class="meta-val">{{ $quotation->valid_until ? \Carbon\Carbon::parse($quotation->valid_until)->format('d/m/Y') : '—' }}</td>
                     </tr>
                 </table>
             </td>
@@ -513,7 +577,7 @@
                         </div>
                     @endif
                 </td>
-                <td class="td-item" width="10%" style="text-align:center;">{{ $item->hsn_sac_code ?? ($item->product?->hsn_code ?: '—') }}</td>
+                <td class="td-item" width="10%" style="text-align:center;">{{ $item->hsn_sac_code ?? ($item->product?->hsn_code ?: '9983') }}</td>
                 <td class="td-item" width="8%" style="text-align:center;">{{ number_format((float) ($item->quantity ?: $item->qty), 2) }}</td>
                 <td class="td-item" width="16%" style="text-align:right;">{{ number_format((float) $item->unit_price, 2) }}</td>
                 <td class="td-item" width="16%" style="text-align:right;">{{ number_format((float) $item->total, 2) }}</td>
@@ -533,14 +597,32 @@
                     </div>
                 </div>
 
-                <div style="margin-top:10px;">
+                <div style="margin-top:{{ $notesMt }}px; padding:{{ $notesPy }}px {{ $notesPx }}px; text-align:{{ $notesAlignH }}; vertical-align:{{ $notesAlignV }};">
                     <div class="sec-head">Notes</div>
                     <div class="sec-body">
-                        {!! nl2br(e($quotation->notes ?: 'Thanks for your business.')) !!}
+                        @php
+                            $notesBody = trim((string) ($quotation->notes ?: 'Thanks for your business.'));
+                            $isHtmlNotes = strip_tags($notesBody) !== $notesBody;
+                        @endphp
+                        {!! $isHtmlNotes ? $notesBody : nl2br(e($notesBody)) !!}
                     </div>
                 </div>
 
-                <div style="margin-top:10px;">
+                @php
+                    $paymentTermsRaw = trim((string) ($quotation->payment_terms ?? ''));
+                    $paymentTermsPlain = trim(strip_tags(str_replace('&nbsp;', ' ', $paymentTermsRaw)));
+                    $isHtmlPaymentTerms = strip_tags($paymentTermsRaw) !== $paymentTermsRaw;
+                @endphp
+                @if($paymentTermsPlain !== '')
+                <div style="margin-top:{{ $ptMt }}px; padding:{{ $ptPy }}px {{ $ptPx }}px; text-align:{{ $ptAlignH }}; vertical-align:{{ $ptAlignV }};">
+                    <div class="sec-head">Payment Terms</div>
+                    <div class="sec-body">
+                        {!! $isHtmlPaymentTerms ? $paymentTermsRaw : nl2br(e($paymentTermsRaw)) !!}
+                    </div>
+                </div>
+                @endif
+
+                <div style="margin-top:{{ $bankMt }}px; padding:{{ $bankPy }}px {{ $bankPx }}px; text-align:{{ $bankAlignH }}; vertical-align:{{ $bankAlignV }};">
                     <div style="font-size:10px; line-height:1.55; color:#000;">
                         @if($bankName)
                             <div>Bank Name - {{ $bankName }}</div>
@@ -560,6 +642,9 @@
                         @if($upiId)
                             <div>UPI ID - {{ $upiId }}</div>
                         @endif
+                        @if(!empty($quoteSetting['swift_code']))
+                            <div>Swift Code - {{ $quoteSetting['swift_code'] }}</div>
+                        @endif
                     </div>
                 </div>
             </td>
@@ -572,17 +657,17 @@
                     </tr>
                     @if($cgstAmount > 0 || $sgstAmount > 0 || ($isTNState && $igstAmount == 0))
                         <tr>
-                            <td class="t-label">CGST ({{ number_format($cgstRate, 0) }}%)</td>
+                            <td class="t-label">CGST{{ number_format($cgstRate, 0) }} ({{ number_format($cgstRate, 0) }}%)</td>
                             <td class="t-val">{{ number_format($cgstAmount, 2) }}</td>
                         </tr>
                         <tr>
-                            <td class="t-label">SGST ({{ number_format($sgstRate, 0) }}%)</td>
+                            <td class="t-label">SGST{{ number_format($sgstRate, 0) }} ({{ number_format($sgstRate, 0) }}%)</td>
                             <td class="t-val">{{ number_format($sgstAmount, 2) }}</td>
                         </tr>
                     @endif
                     @if($igstAmount > 0 || (!$isTNState && $cgstAmount == 0))
                         <tr>
-                            <td class="t-label">IGST ({{ number_format($igstRate, 0) }}%)</td>
+                            <td class="t-label">IGST{{ number_format($igstRate, 0) }} ({{ number_format($igstRate, 0) }}%)</td>
                             <td class="t-val">{{ number_format($igstAmount, 2) }}</td>
                         </tr>
                     @endif
@@ -599,7 +684,7 @@
                 </table>
 
                 <div class="sig-container">
-                    <div class="sig-for">{{ 'FOR ' . strtoupper($companyName) }}</div>
+                    <div class="sig-for" style="font-weight:normal;">For {{ $companyName }}</div>
                     @if($signatureBase64)
                         <img src="{{ $signatureBase64 }}" alt="Signature" class="sig-image">
                     @else
@@ -619,7 +704,7 @@
 
 <div class="invoice-sheet" style="margin-top: 0; padding: 24px 28px;">
 
-    <div style="font-size: 16px; font-weight: bold; color: #000000; text-transform: uppercase; letter-spacing: 0.5px; padding-bottom: 10px; border-bottom: 1px solid #000000; margin-bottom: 18px;">
+    <div style="font-size: 16px; font-weight: bold; color: #000000; text-transform: uppercase; letter-spacing: 0.5px; padding-bottom: 10px; border-bottom: {{ $bSize }}px solid {{ $bColor }}; margin-bottom: 18px;">
         Terms &amp; Conditions
     </div>
 

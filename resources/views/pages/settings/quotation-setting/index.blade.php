@@ -100,7 +100,7 @@
     border: 1px solid #e8e5eb;
     border-radius: 14px;
     margin-bottom: 20px;
-    overflow: hidden;
+    overflow: clip;
     transition: box-shadow 0.2s;
 }
 .settings-section:hover { box-shadow: 0 4px 24px rgba(0,0,0,0.06); }
@@ -423,6 +423,151 @@
 .qp-signature { text-align: right; }
 .qp-signature img { height: 48px; margin-bottom: 4px; }
 .qp-sig-line { font-size: 11px; color: #9e9e9e; }
+
+/* ─── Layout Spacing Card UI ────────────────────────────── */
+.sp-layout-grid {
+    display: grid;
+    grid-template-columns: minmax(300px, 1fr) minmax(340px, 1.15fr);
+    gap: 24px;
+    align-items: start;
+}
+@media (max-width: 1100px) {
+    .sp-layout-grid { grid-template-columns: 1fr; }
+}
+.sp-controls-col { display: flex; flex-direction: column; gap: 14px; }
+.sp-group {
+    background: #fafafa;
+    border: 1px solid #ece9f0;
+    border-radius: 11px;
+    padding: 14px 16px;
+}
+.sp-group-title {
+    font-size: 11.5px;
+    font-weight: 700;
+    color: #3f3f46;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    margin-bottom: 10px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+}
+.sp-unit-badge {
+    font-size: 10px;
+    font-weight: 700;
+    color: #fe5f04;
+    background: #fff3e6;
+    border: 1px solid #ffd8b8;
+    padding: 1px 7px;
+    border-radius: 999px;
+    text-transform: lowercase;
+}
+.sp-grid-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; }
+.sp-grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+.sp-grid-2 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
+.sp-field { display: flex; flex-direction: column; gap: 4px; }
+.sp-field label {
+    font-size: 11px;
+    font-weight: 600;
+    color: #52525b;
+}
+.sp-field input {
+    width: 100%;
+    padding: 7px 10px;
+    border: 1px solid #e1dee3;
+    border-radius: 8px;
+    font-size: 13px;
+    font-weight: 600;
+    color: #18181b;
+    background: #ffffff;
+    transition: border-color 0.15s, box-shadow 0.15s;
+}
+.sp-field input:focus {
+    outline: none;
+    border-color: #fe5f04;
+    box-shadow: 0 0 0 3px rgba(254, 95, 4, 0.1);
+}
+.sp-field select {
+    width: 100%;
+    padding: 7px 10px;
+    border: 1px solid #e1dee3;
+    border-radius: 8px;
+    font-size: 13px;
+    font-weight: 600;
+    color: #18181b;
+    background: #ffffff;
+    transition: border-color 0.15s, box-shadow 0.15s;
+}
+.sp-field select:focus {
+    outline: none;
+    border-color: #fe5f04;
+    box-shadow: 0 0 0 3px rgba(254, 95, 4, 0.1);
+}
+.sp-color-wrap {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 4px 8px;
+    border: 1px solid #e1dee3;
+    border-radius: 8px;
+    background: #ffffff;
+}
+.sp-color-wrap input[type="color"] {
+    width: 26px;
+    height: 24px;
+    padding: 0;
+    border: none;
+    background: transparent;
+    cursor: pointer;
+}
+.sp-color-hex {
+    font-size: 12px;
+    font-weight: 600;
+    color: #3f3f46;
+    font-family: monospace;
+}
+.sp-preview-sticky {
+    position: -webkit-sticky;
+    position: sticky;
+    top: 16px;
+    z-index: 5;
+    align-self: start;
+}
+.sp-preview-topbar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 10px;
+}
+.sp-preview-canvas {
+    background: #cbd5e1;
+    border: 1px solid #cbd5e1;
+    border-radius: 12px;
+    padding: 16px;
+    max-height: calc(100vh - 140px);
+    overflow: auto;
+}
+.sp-preview-paper {
+    background: #ffffff;
+    box-shadow: 0 10px 25px rgba(15, 23, 42, 0.14);
+    margin: 0 auto;
+    transition: all 0.15s ease;
+}
+.sp-reset-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 7px 13px;
+    border-radius: 8px;
+    border: 1px solid #e1dee3;
+    background: #ffffff;
+    color: #3f3f46;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.15s;
+}
+.sp-reset-btn:hover { background: #fff3e6; border-color: #ffd8b8; color: #fe5f04; }
 </style>
 @endpush
 
@@ -458,6 +603,9 @@
             </a>
             <a href="#section-bank" class="settings-nav-item" data-section="bank">
                 <div class="nav-icon">🏦</div> Bank Details
+            </a>
+            <a href="#spacing-settings" class="settings-nav-item" data-section="spacing">
+                <div class="nav-icon">📐</div> Layout Spacing
             </a>
         </nav>
 
@@ -853,6 +1001,497 @@
                     </div>
                 </div>
 
+                {{-- ─── Layout Spacing (Margin & Padding) + Live Preview ─── --}}
+                <div class="settings-section" id="spacing-settings">
+                    <div class="section-header" style="cursor:default;">
+                        <div class="section-icon icon-brand">📐</div>
+                        <div class="section-title-text">
+                            <h3>Layout Margin &amp; Padding</h3>
+                            <p>Customize quotation page margins and section padding with live preview</p>
+                        </div>
+                        <button type="button" class="sp-reset-btn" onclick="resetSpacingDefaults()">
+                            <i class="bi bi-arrow-counterclockwise"></i> Reset Defaults
+                        </button>
+                    </div>
+                    <div class="section-body">
+                        <div class="sp-layout-grid">
+                            {{-- Controls --}}
+                            <div class="sp-controls-col">
+                                <div class="sp-group">
+                                    <div class="sp-group-title">
+                                        <span>Font, Header BG &amp; Borders</span>
+                                        <span class="sp-unit-badge">style</span>
+                                    </div>
+                                    <div class="sp-grid-2" style="margin-bottom:10px;">
+                                        <div class="sp-field">
+                                            <label for="sp_font_family">Font Family</label>
+                                            <select name="font_family" id="sp_font_family" class="spacing-input">
+                                                @foreach(['DejaVu Sans', 'Inter', 'Verdana', 'Arial', 'Georgia', 'Times New Roman'] as $fontOpt)
+                                                    <option value="{{ $fontOpt }}" {{ ($data['font_family'] ?? 'DejaVu Sans') === $fontOpt ? 'selected' : '' }}>{{ $fontOpt }}</option>
+                                                @endforeach
+                                            </select>
+                                        </div>
+                                        <div class="sp-field">
+                                            <label for="sp_border_size">Border Size (px)</label>
+                                            <input type="number" name="border_size" id="sp_border_size" class="spacing-input" min="0" max="5" value="{{ $data['border_size'] ?? 1 }}">
+                                        </div>
+                                    </div>
+                                    <div class="sp-grid-2">
+                                        <div class="sp-field">
+                                            <label for="sp_section_header_bg">Header Background</label>
+                                            <div class="sp-color-wrap">
+                                                <input type="color" name="section_header_bg" id="sp_section_header_bg" class="spacing-input" value="{{ $data['section_header_bg'] ?? '#f2f3f4' }}">
+                                                <span class="sp-color-hex" id="sp_section_header_bg_hex">{{ $data['section_header_bg'] ?? '#f2f3f4' }}</span>
+                                            </div>
+                                        </div>
+                                        <div class="sp-field">
+                                            <label for="sp_border_color">Border Color</label>
+                                            <div class="sp-color-wrap">
+                                                <input type="color" name="border_color" id="sp_border_color" class="spacing-input" value="{{ $data['border_color'] ?? '#9ca3af' }}">
+                                                <span class="sp-color-hex" id="sp_border_color_hex">{{ $data['border_color'] ?? '#9ca3af' }}</span>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <div class="sp-group">
+                                    <div class="sp-group-title">
+                                        <span>Page Margin</span>
+                                        <span class="sp-unit-badge">mm</span>
+                                    </div>
+                                    <div class="sp-grid-4">
+                                        <div class="sp-field">
+                                            <label for="sp_page_margin_top">Top</label>
+                                            <input type="number" name="page_margin_top" id="sp_page_margin_top" class="spacing-input" min="0" max="50" value="{{ $data['page_margin_top'] ?? 14 }}">
+                                        </div>
+                                        <div class="sp-field">
+                                            <label for="sp_page_margin_right">Right</label>
+                                            <input type="number" name="page_margin_right" id="sp_page_margin_right" class="spacing-input" min="0" max="50" value="{{ $data['page_margin_right'] ?? 16 }}">
+                                        </div>
+                                        <div class="sp-field">
+                                            <label for="sp_page_margin_bottom">Bottom</label>
+                                            <input type="number" name="page_margin_bottom" id="sp_page_margin_bottom" class="spacing-input" min="0" max="50" value="{{ $data['page_margin_bottom'] ?? 14 }}">
+                                        </div>
+                                        <div class="sp-field">
+                                            <label for="sp_page_margin_left">Left</label>
+                                            <input type="number" name="page_margin_left" id="sp_page_margin_left" class="spacing-input" min="0" max="50" value="{{ $data['page_margin_left'] ?? 16 }}">
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <div class="sp-group">
+                                    <div class="sp-group-title">
+                                        <span>Header &amp; Estimate Numbers</span>
+                                        <span class="sp-unit-badge">px</span>
+                                    </div>
+                                    <div class="sp-grid-2" style="margin-bottom:10px;">
+                                        <div class="sp-field">
+                                            <label for="sp_header_padding_y">Header Top / Bottom</label>
+                                            <input type="number" name="header_padding_y" id="sp_header_padding_y" class="spacing-input" min="0" max="60" value="{{ $data['header_padding_y'] ?? 14 }}">
+                                        </div>
+                                        <div class="sp-field">
+                                            <label for="sp_header_padding_x">Header Left / Right</label>
+                                            <input type="number" name="header_padding_x" id="sp_header_padding_x" class="spacing-input" min="0" max="60" value="{{ $data['header_padding_x'] ?? 18 }}">
+                                        </div>
+                                    </div>
+                                    <div class="sp-grid-2" style="margin-bottom:10px;">
+                                        <div class="sp-field">
+                                            <label for="sp_header_align_h">Header Horizontal</label>
+                                            <select name="header_align_h" id="sp_header_align_h" class="spacing-input">
+                                                @foreach(['left' => 'Left', 'center' => 'Center', 'right' => 'Right'] as $val => $lbl)
+                                                    <option value="{{ $val }}" {{ ($data['header_align_h'] ?? 'left') === $val ? 'selected' : '' }}>{{ $lbl }}</option>
+                                                @endforeach
+                                            </select>
+                                        </div>
+                                        <div class="sp-field">
+                                            <label for="sp_header_align_v">Header Vertical</label>
+                                            <select name="header_align_v" id="sp_header_align_v" class="spacing-input">
+                                                @foreach(['top' => 'Top', 'middle' => 'Middle', 'bottom' => 'Bottom'] as $val => $lbl)
+                                                    <option value="{{ $val }}" {{ ($data['header_align_v'] ?? 'middle') === $val ? 'selected' : '' }}>{{ $lbl }}</option>
+                                                @endforeach
+                                            </select>
+                                        </div>
+                                    </div>
+                                    <div class="sp-grid-4" style="margin-bottom:10px;">
+                                        <div class="sp-field">
+                                            <label for="sp_meta_padding_y">Est Pad Y</label>
+                                            <input type="number" name="meta_padding_y" id="sp_meta_padding_y" class="spacing-input" min="0" max="40" value="{{ $data['meta_padding_y'] ?? 6 }}">
+                                        </div>
+                                        <div class="sp-field">
+                                            <label for="sp_meta_padding_x">Est Pad X</label>
+                                            <input type="number" name="meta_padding_x" id="sp_meta_padding_x" class="spacing-input" min="0" max="60" value="{{ $data['meta_padding_x'] ?? 14 }}">
+                                        </div>
+                                        <div class="sp-field">
+                                            <label for="sp_meta_margin_y">Est Margin Y</label>
+                                            <input type="number" name="meta_margin_y" id="sp_meta_margin_y" class="spacing-input" min="0" max="40" value="{{ $data['meta_margin_y'] ?? 0 }}">
+                                        </div>
+                                        <div class="sp-field">
+                                            <label for="sp_meta_row_padding_y">Row Pad Y</label>
+                                            <input type="number" name="meta_row_padding_y" id="sp_meta_row_padding_y" class="spacing-input" min="0" max="20" value="{{ $data['meta_row_padding_y'] ?? 3 }}">
+                                        </div>
+                                    </div>
+                                    <div class="sp-grid-2">
+                                        <div class="sp-field">
+                                            <label for="sp_meta_align_h">Estimate Horizontal</label>
+                                            <select name="meta_align_h" id="sp_meta_align_h" class="spacing-input">
+                                                @foreach(['left' => 'Left', 'center' => 'Center', 'right' => 'Right'] as $val => $lbl)
+                                                    <option value="{{ $val }}" {{ ($data['meta_align_h'] ?? 'left') === $val ? 'selected' : '' }}>{{ $lbl }}</option>
+                                                @endforeach
+                                            </select>
+                                        </div>
+                                        <div class="sp-field">
+                                            <label for="sp_meta_align_v">Estimate Vertical</label>
+                                            <select name="meta_align_v" id="sp_meta_align_v" class="spacing-input">
+                                                @foreach(['top' => 'Top', 'middle' => 'Middle', 'bottom' => 'Bottom'] as $val => $lbl)
+                                                    <option value="{{ $val }}" {{ ($data['meta_align_v'] ?? 'top') === $val ? 'selected' : '' }}>{{ $lbl }}</option>
+                                                @endforeach
+                                            </select>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <div class="sp-group">
+                                    <div class="sp-group-title">
+                                        <span>Bill To &amp; Ship To</span>
+                                        <span class="sp-unit-badge">px</span>
+                                    </div>
+                                    <div class="sp-grid-3" style="margin-bottom:10px;">
+                                        <div class="sp-field">
+                                            <label for="sp_party_head_padding_y">Head Pad Y</label>
+                                            <input type="number" name="party_head_padding_y" id="sp_party_head_padding_y" class="spacing-input" min="0" max="40" value="{{ $data['party_head_padding_y'] ?? 0 }}">
+                                        </div>
+                                        <div class="sp-field">
+                                            <label for="sp_party_head_padding_x">Head Pad X</label>
+                                            <input type="number" name="party_head_padding_x" id="sp_party_head_padding_x" class="spacing-input" min="0" max="60" value="{{ $data['party_head_padding_x'] ?? 0 }}">
+                                        </div>
+                                        <div class="sp-field">
+                                            <label for="sp_party_margin_y">Margin Y</label>
+                                            <input type="number" name="party_margin_y" id="sp_party_margin_y" class="spacing-input" min="0" max="40" value="{{ $data['party_margin_y'] ?? 0 }}">
+                                        </div>
+                                    </div>
+                                    <div class="sp-grid-2" style="margin-bottom:10px;">
+                                        <div class="sp-field">
+                                            <label for="sp_party_body_padding_y">Body Pad Y</label>
+                                            <input type="number" name="party_body_padding_y" id="sp_party_body_padding_y" class="spacing-input" min="0" max="40" value="{{ $data['party_body_padding_y'] ?? 0 }}">
+                                        </div>
+                                        <div class="sp-field">
+                                            <label for="sp_party_body_padding_x">Body Pad X</label>
+                                            <input type="number" name="party_body_padding_x" id="sp_party_body_padding_x" class="spacing-input" min="0" max="60" value="{{ $data['party_body_padding_x'] ?? 0 }}">
+                                        </div>
+                                    </div>
+                                    <div class="sp-grid-2">
+                                        <div class="sp-field">
+                                            <label for="sp_party_align_h">Horizontal Align</label>
+                                            <select name="party_align_h" id="sp_party_align_h" class="spacing-input">
+                                                @foreach(['left' => 'Left', 'center' => 'Center', 'right' => 'Right'] as $val => $lbl)
+                                                    <option value="{{ $val }}" {{ ($data['party_align_h'] ?? 'left') === $val ? 'selected' : '' }}>{{ $lbl }}</option>
+                                                @endforeach
+                                            </select>
+                                        </div>
+                                        <div class="sp-field">
+                                            <label for="sp_party_align_v">Vertical Align</label>
+                                            <select name="party_align_v" id="sp_party_align_v" class="spacing-input">
+                                                @foreach(['top' => 'Top', 'middle' => 'Middle', 'bottom' => 'Bottom'] as $val => $lbl)
+                                                    <option value="{{ $val }}" {{ ($data['party_align_v'] ?? 'top') === $val ? 'selected' : '' }}>{{ $lbl }}</option>
+                                                @endforeach
+                                            </select>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <div class="sp-group">
+                                    <div class="sp-group-title">
+                                        <span>Product Table &amp; Bottom Padding</span>
+                                        <span class="sp-unit-badge">px</span>
+                                    </div>
+                                    <div class="sp-grid-2" style="margin-bottom:10px;">
+                                        <div class="sp-field">
+                                            <label for="sp_table_cell_padding_y">Cell Top / Bottom</label>
+                                            <input type="number" name="table_cell_padding_y" id="sp_table_cell_padding_y" class="spacing-input" min="0" max="40" value="{{ $data['table_cell_padding_y'] ?? 5 }}">
+                                        </div>
+                                        <div class="sp-field">
+                                            <label for="sp_table_cell_padding_x">Cell Left / Right</label>
+                                            <input type="number" name="table_cell_padding_x" id="sp_table_cell_padding_x" class="spacing-input" min="0" max="60" value="{{ $data['table_cell_padding_x'] ?? 8 }}">
+                                        </div>
+                                        <div class="sp-field">
+                                            <label for="sp_bottom_padding_y">Bottom Top / Bottom</label>
+                                            <input type="number" name="bottom_padding_y" id="sp_bottom_padding_y" class="spacing-input" min="0" max="60" value="{{ $data['bottom_padding_y'] ?? 12 }}">
+                                        </div>
+                                        <div class="sp-field">
+                                            <label for="sp_bottom_padding_x">Bottom Left / Right</label>
+                                            <input type="number" name="bottom_padding_x" id="sp_bottom_padding_x" class="spacing-input" min="0" max="60" value="{{ $data['bottom_padding_x'] ?? 14 }}">
+                                        </div>
+                                    </div>
+                                    <div class="sp-grid-2">
+                                        <div class="sp-field">
+                                            <label for="sp_table_align_h">Table Horizontal</label>
+                                            <select name="table_align_h" id="sp_table_align_h" class="spacing-input">
+                                                @foreach(['left' => 'Left', 'center' => 'Center', 'right' => 'Right'] as $val => $lbl)
+                                                    <option value="{{ $val }}" {{ ($data['table_align_h'] ?? 'left') === $val ? 'selected' : '' }}>{{ $lbl }}</option>
+                                                @endforeach
+                                            </select>
+                                        </div>
+                                        <div class="sp-field">
+                                            <label for="sp_table_align_v">Table Vertical</label>
+                                            <select name="table_align_v" id="sp_table_align_v" class="spacing-input">
+                                                @foreach(['top' => 'Top', 'middle' => 'Middle', 'bottom' => 'Bottom'] as $val => $lbl)
+                                                    <option value="{{ $val }}" {{ ($data['table_align_v'] ?? 'top') === $val ? 'selected' : '' }}>{{ $lbl }}</option>
+                                                @endforeach
+                                            </select>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <div class="sp-group">
+                                    <div class="sp-group-title">
+                                        <span>Notes, Payment Terms &amp; Bank Details</span>
+                                        <span class="sp-unit-badge">px</span>
+                                    </div>
+                                    <div class="sp-grid-3" style="margin-bottom:8px;">
+                                        <div class="sp-field">
+                                            <label for="sp_notes_margin_top">Notes Margin Top</label>
+                                            <input type="number" name="notes_margin_top" id="sp_notes_margin_top" class="spacing-input" min="0" max="60" value="{{ $data['notes_margin_top'] ?? 12 }}">
+                                        </div>
+                                        <div class="sp-field">
+                                            <label for="sp_notes_padding_y">Notes Pad Y</label>
+                                            <input type="number" name="notes_padding_y" id="sp_notes_padding_y" class="spacing-input" min="0" max="60" value="{{ $data['notes_padding_y'] ?? 0 }}">
+                                        </div>
+                                        <div class="sp-field">
+                                            <label for="sp_notes_padding_x">Notes Pad X</label>
+                                            <input type="number" name="notes_padding_x" id="sp_notes_padding_x" class="spacing-input" min="0" max="60" value="{{ $data['notes_padding_x'] ?? 0 }}">
+                                        </div>
+                                    </div>
+                                    <div class="sp-grid-2" style="margin-bottom:10px;">
+                                        <div class="sp-field">
+                                            <label for="sp_notes_align_h">Notes Horizontal</label>
+                                            <select name="notes_align_h" id="sp_notes_align_h" class="spacing-input">
+                                                @foreach(['left' => 'Left', 'center' => 'Center', 'right' => 'Right'] as $val => $lbl)
+                                                    <option value="{{ $val }}" {{ ($data['notes_align_h'] ?? 'left') === $val ? 'selected' : '' }}>{{ $lbl }}</option>
+                                                @endforeach
+                                            </select>
+                                        </div>
+                                        <div class="sp-field">
+                                            <label for="sp_notes_align_v">Notes Vertical</label>
+                                            <select name="notes_align_v" id="sp_notes_align_v" class="spacing-input">
+                                                @foreach(['top' => 'Top', 'middle' => 'Middle', 'bottom' => 'Bottom'] as $val => $lbl)
+                                                    <option value="{{ $val }}" {{ ($data['notes_align_v'] ?? 'top') === $val ? 'selected' : '' }}>{{ $lbl }}</option>
+                                                @endforeach
+                                            </select>
+                                        </div>
+                                    </div>
+                                    <div class="sp-grid-3" style="margin-bottom:8px;">
+                                        <div class="sp-field">
+                                            <label for="sp_payment_terms_margin_top">Pay Terms Top</label>
+                                            <input type="number" name="payment_terms_margin_top" id="sp_payment_terms_margin_top" class="spacing-input" min="0" max="60" value="{{ $data['payment_terms_margin_top'] ?? 12 }}">
+                                        </div>
+                                        <div class="sp-field">
+                                            <label for="sp_payment_terms_padding_y">Pay Terms Pad Y</label>
+                                            <input type="number" name="payment_terms_padding_y" id="sp_payment_terms_padding_y" class="spacing-input" min="0" max="60" value="{{ $data['payment_terms_padding_y'] ?? 0 }}">
+                                        </div>
+                                        <div class="sp-field">
+                                            <label for="sp_payment_terms_padding_x">Pay Terms Pad X</label>
+                                            <input type="number" name="payment_terms_padding_x" id="sp_payment_terms_padding_x" class="spacing-input" min="0" max="60" value="{{ $data['payment_terms_padding_x'] ?? 0 }}">
+                                        </div>
+                                    </div>
+                                    <div class="sp-grid-2" style="margin-bottom:10px;">
+                                        <div class="sp-field">
+                                            <label for="sp_payment_terms_align_h">Pay Terms Horizontal</label>
+                                            <select name="payment_terms_align_h" id="sp_payment_terms_align_h" class="spacing-input">
+                                                @foreach(['left' => 'Left', 'center' => 'Center', 'right' => 'Right'] as $val => $lbl)
+                                                    <option value="{{ $val }}" {{ ($data['payment_terms_align_h'] ?? 'left') === $val ? 'selected' : '' }}>{{ $lbl }}</option>
+                                                @endforeach
+                                            </select>
+                                        </div>
+                                        <div class="sp-field">
+                                            <label for="sp_payment_terms_align_v">Pay Terms Vertical</label>
+                                            <select name="payment_terms_align_v" id="sp_payment_terms_align_v" class="spacing-input">
+                                                @foreach(['top' => 'Top', 'middle' => 'Middle', 'bottom' => 'Bottom'] as $val => $lbl)
+                                                    <option value="{{ $val }}" {{ ($data['payment_terms_align_v'] ?? 'top') === $val ? 'selected' : '' }}>{{ $lbl }}</option>
+                                                @endforeach
+                                            </select>
+                                        </div>
+                                    </div>
+                                    <div class="sp-grid-3" style="margin-bottom:8px;">
+                                        <div class="sp-field">
+                                            <label for="sp_bank_details_margin_top">Bank Margin Top</label>
+                                            <input type="number" name="bank_details_margin_top" id="sp_bank_details_margin_top" class="spacing-input" min="0" max="60" value="{{ $data['bank_details_margin_top'] ?? 12 }}">
+                                        </div>
+                                        <div class="sp-field">
+                                            <label for="sp_bank_details_padding_y">Bank Pad Y</label>
+                                            <input type="number" name="bank_details_padding_y" id="sp_bank_details_padding_y" class="spacing-input" min="0" max="60" value="{{ $data['bank_details_padding_y'] ?? 0 }}">
+                                        </div>
+                                        <div class="sp-field">
+                                            <label for="sp_bank_details_padding_x">Bank Pad X</label>
+                                            <input type="number" name="bank_details_padding_x" id="sp_bank_details_padding_x" class="spacing-input" min="0" max="60" value="{{ $data['bank_details_padding_x'] ?? 0 }}">
+                                        </div>
+                                    </div>
+                                    <div class="sp-grid-2">
+                                        <div class="sp-field">
+                                            <label for="sp_bank_details_align_h">Bank Horizontal</label>
+                                            <select name="bank_details_align_h" id="sp_bank_details_align_h" class="spacing-input">
+                                                @foreach(['left' => 'Left', 'center' => 'Center', 'right' => 'Right'] as $val => $lbl)
+                                                    <option value="{{ $val }}" {{ ($data['bank_details_align_h'] ?? 'left') === $val ? 'selected' : '' }}>{{ $lbl }}</option>
+                                                @endforeach
+                                            </select>
+                                        </div>
+                                        <div class="sp-field">
+                                            <label for="sp_bank_details_align_v">Bank Vertical</label>
+                                            <select name="bank_details_align_v" id="sp_bank_details_align_v" class="spacing-input">
+                                                @foreach(['top' => 'Top', 'middle' => 'Middle', 'bottom' => 'Bottom'] as $val => $lbl)
+                                                    <option value="{{ $val }}" {{ ($data['bank_details_align_v'] ?? 'top') === $val ? 'selected' : '' }}>{{ $lbl }}</option>
+                                                @endforeach
+                                            </select>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <div class="sp-group">
+                                    <div class="sp-group-title">
+                                        <span>Signature Size &amp; Alignment</span>
+                                        <span class="sp-unit-badge">px</span>
+                                    </div>
+                                    <div class="sp-grid-2" style="margin-bottom:10px;">
+                                        <div class="sp-field">
+                                            <label for="sp_signature_height">Height (px)</label>
+                                            <input type="number" name="signature_height" id="sp_signature_height" class="spacing-input" min="20" max="200" value="{{ $data['signature_height'] ?? 55 }}">
+                                        </div>
+                                        <div class="sp-field">
+                                            <label for="sp_signature_width">Max Width (px)</label>
+                                            <input type="number" name="signature_width" id="sp_signature_width" class="spacing-input" min="40" max="320" value="{{ $data['signature_width'] ?? 150 }}">
+                                        </div>
+                                    </div>
+                                    <div class="sp-grid-2">
+                                        <div class="sp-field">
+                                            <label for="sp_signature_align">Horizontal Align</label>
+                                            <select name="signature_align" id="sp_signature_align" class="spacing-input">
+                                                <option value="left" {{ ($data['signature_align'] ?? 'center') === 'left' ? 'selected' : '' }}>Left</option>
+                                                <option value="center" {{ ($data['signature_align'] ?? 'center') === 'center' ? 'selected' : '' }}>Center</option>
+                                                <option value="right" {{ ($data['signature_align'] ?? 'center') === 'right' ? 'selected' : '' }}>Right</option>
+                                            </select>
+                                        </div>
+                                        <div class="sp-field">
+                                            <label for="sp_signature_align_v">Vertical Align</label>
+                                            <select name="signature_align_v" id="sp_signature_align_v" class="spacing-input">
+                                                <option value="top" {{ ($data['signature_align_v'] ?? 'bottom') === 'top' ? 'selected' : '' }}>Top</option>
+                                                <option value="middle" {{ ($data['signature_align_v'] ?? 'bottom') === 'middle' ? 'selected' : '' }}>Middle</option>
+                                                <option value="bottom" {{ ($data['signature_align_v'] ?? 'bottom') === 'bottom' ? 'selected' : '' }}>Bottom</option>
+                                            </select>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            {{-- Live Preview --}}
+                            <div class="sp-preview-sticky">
+                                <div class="sp-preview-topbar">
+                                    <span style="font-size:12.5px; font-weight:700; color:#27272a;"><i class="bi bi-eye" style="color:#fe5f04;"></i> Live Quotation Preview</span>
+                                    <span style="font-size:11px; font-weight:600; color:#52525b; background:#f4f4f5; padding:3px 9px; border-radius:999px;" id="spMarginReadout"></span>
+                                </div>
+                                <div id="spacingPreviewPage" class="sp-preview-canvas">
+                                    <div id="spacingPreviewMarginBox" class="sp-preview-paper" style="border:1px dashed #94a3b8;">
+                                        <div id="spacingPreviewSheet" style="border:1px solid #9ca3af; background:#ffffff; color:#000; font-family:Verdana, sans-serif; font-size:10px; line-height:1.35;">
+                                            {{-- Header --}}
+                                            <div id="spPrevHeader" style="display:flex; justify-content:space-between; align-items:center; gap:10px; border-bottom:1px solid #9ca3af;">
+                                                <div id="spPrevHeaderInfo" style="display:flex; align-items:center; gap:8px; min-width:0; flex:1;">
+                                                    <img id="spPrevLogoImg"
+                                                         src="{{ !empty($data['logo']) ? '/' . $data['logo'] : '' }}"
+                                                         alt="Logo"
+                                                         style="display:{{ !empty($data['logo']) ? 'block' : 'none' }}; max-height:36px; max-width:72px; object-fit:contain; flex-shrink:0;">
+                                                    <div>
+                                                        <div style="font-weight:700; font-size:11px;">{{ $data['company_name'] ?: 'Company Name' }}</div>
+                                                        <div style="font-size:9px; color:#334155;">Address Line, City, State</div>
+                                                    </div>
+                                                </div>
+                                                <div style="font-size:16px; flex-shrink:0;">Estimate</div>
+                                            </div>
+                                            {{-- Metadata --}}
+                                            <div id="spPrevMetaWrap" style="display:grid; grid-template-columns:1fr 1fr; border-bottom:1px solid #9ca3af;">
+                                                <div id="spPrevMeta1" style="font-size:9px; display:flex; flex-direction:column;">
+                                                    <div class="sp-prev-meta-row">Estimate No : <strong>QT-001872</strong></div>
+                                                    <div class="sp-prev-meta-row">Estimate Date : <strong>26/12/2026</strong></div>
+                                                </div>
+                                                <div id="spPrevMeta2" style="border-left:1px solid #9ca3af; font-size:9px; display:flex; flex-direction:column;">
+                                                    <div class="sp-prev-meta-row">Place Of Supply : <strong>Tamil Nadu (33)</strong></div>
+                                                    <div class="sp-prev-meta-row">Sales Person : <strong>Admin</strong></div>
+                                                </div>
+                                            </div>
+                                            {{-- Bill To / Ship To --}}
+                                            <div id="spPrevPartiesWrap" style="border-bottom:1px solid #9ca3af;">
+                                                <div id="spPrevPartyHeaderRow" style="display:grid; grid-template-columns:1fr 1fr; border-bottom:1px solid #9ca3af; background:#f2f3f4;">
+                                                    <div id="spPrevPartyHead1" style="font-weight:600; font-size:9.5px;">Bill To</div>
+                                                    <div id="spPrevPartyHead2" style="font-weight:600; font-size:9.5px; border-left:1px solid #9ca3af;">Ship To</div>
+                                                </div>
+                                                <div style="display:grid; grid-template-columns:1fr 1fr;">
+                                                    <div id="spPrevPartyBody1" style="font-size:9px; display:flex; flex-direction:column;">
+                                                        <div><strong>Client Company</strong><br>211, Sample Street, Chennai</div>
+                                                    </div>
+                                                    <div id="spPrevPartyBody2" style="font-size:9px; border-left:1px solid #9ca3af; display:flex; flex-direction:column;">
+                                                        <div><strong>Client Company</strong><br>211, Sample Street, Chennai</div>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                            {{-- Items Table --}}
+                                            <table id="spPrevItemsTable" style="width:100%; border-collapse:collapse; border-bottom:1px solid #9ca3af;">
+                                                <thead>
+                                                    <tr id="spPrevTableHeaderRow" style="background:#f2f3f4;">
+                                                        <th class="sp-prev-cell" style="border-bottom:1px solid #9ca3af; border-right:1px solid #9ca3af; text-align:center; width:8%;">#</th>
+                                                        <th class="sp-prev-cell" style="border-bottom:1px solid #9ca3af; border-right:1px solid #9ca3af; text-align:left;">Item &amp; Description</th>
+                                                        <th class="sp-prev-cell" style="border-bottom:1px solid #9ca3af; border-right:1px solid #9ca3af; text-align:center; width:16%;">HSN</th>
+                                                        <th class="sp-prev-cell" style="border-bottom:1px solid #9ca3af; text-align:right; width:20%;">Amount</th>
+                                                    </tr>
+                                                </thead>
+                                                <tbody>
+                                                    <tr>
+                                                        <td class="sp-prev-cell" style="border-right:1px solid #9ca3af; text-align:center;">1</td>
+                                                        <td class="sp-prev-cell" style="border-right:1px solid #9ca3af;"><strong>Website Development</strong><br><span style="font-size:8.5px; color:#334155;">Dynamic 5-page site</span></td>
+                                                        <td class="sp-prev-cell" style="border-right:1px solid #9ca3af; text-align:center;">9983</td>
+                                                        <td class="sp-prev-cell" style="text-align:right;">22,000.00</td>
+                                                    </tr>
+                                                </tbody>
+                                            </table>
+                                            {{-- Bottom --}}
+                                            <div style="display:grid; grid-template-columns:1.4fr 1fr;">
+                                                <div id="spPrevBottomLeft" style="border-right:1px solid #9ca3af; font-size:9px;">
+                                                    <div>Total In Words</div>
+                                                    <div style="font-weight:700; font-style:italic;">Twenty-Five Thousand Nine Hundred Sixty Only</div>
+                                                    <div id="spPrevNotes">
+                                                        <div>Notes</div>
+                                                        <div>Looking forward for your business.</div>
+                                                    </div>
+                                                    <div id="spPrevPaymentTerms">
+                                                        <div>Payment Terms</div>
+                                                        <div>50% advance, 50% on delivery.</div>
+                                                    </div>
+                                                    <div id="spPrevBankDetails" style="font-size:8.5px; line-height:1.45;">
+                                                        <div>Bank Name - {{ $data['bank_name'] ?: 'ICICI BANK' }}</div>
+                                                        <div>Account No - {{ $data['bank_account'] ?: '461505000312' }}</div>
+                                                        <div>IFSC Code - {{ $data['bank_ifsc'] ?: 'ICIC0004615' }}</div>
+                                                    </div>
+                                                </div>
+                                                <div style="display:flex; flex-direction:column;">
+                                                    <div style="padding:6px 8px; font-size:9px; text-align:right; border-bottom:1px solid #9ca3af;">
+                                                        <div>Sub Total: <strong>22,000.00</strong></div>
+                                                        <div>Total: <strong>₹25,960.00</strong></div>
+                                                    </div>
+                                                    <div id="spPrevSigWrap" style="padding:8px; text-align:center; font-size:8.5px; flex:1; display:flex; flex-direction:column; justify-content:flex-end;">
+                                                        <div>For {{ $data['company_name'] ?: 'Company Name' }}</div>
+                                                        @if(!empty($data['signature']))
+                                                            <div><img id="spPrevSigImg" src="/{{ $data['signature'] }}" alt="Signature" style="display:inline-block; object-fit:contain; margin:4px 0;"></div>
+                                                        @else
+                                                            <div><div id="spPrevSigImg" style="display:inline-block; border:1px dashed #94a3b8; color:#64748b; font-size:8px; padding:6px 10px; margin:4px 0;">Signature</div></div>
+                                                        @endif
+                                                        <div style="font-weight:700;">Authorized Signature</div>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
                 {{-- ─── Save Bar ─────────────────────────────── --}}
                 <div class="save-bar">
                     <span class="save-status" id="saveStatus">All changes will be applied to newly created quotations.</span>
@@ -1066,6 +1705,7 @@ input:checked + .toggle-slider:before { transform:translateX(20px); }
             if (data.success) {
                 const previewEl = document.getElementById(type === 'logo' ? 'logoPreview' : 'sigPreview');
                 if (previewEl) previewEl.remove();
+                if (type === 'logo') updatePreviewLogo('');
             }
         });
     }
@@ -1210,7 +1850,283 @@ input:checked + .toggle-slider:before { transform:translateX(20px); }
     function updatePreviewColor(hex) { refreshPreviewIfOpen(); }
     function updatePreviewColor2(hex) { refreshPreviewIfOpen(); }
     function updatePreviewHeaderTextColor(hex) { refreshPreviewIfOpen(); }
-    function updatePreviewLogo(src)  { refreshPreviewIfOpen(); }
+    function updatePreviewLogo(src)  {
+        const spLogo = document.getElementById('spPrevLogoImg');
+        if (spLogo) {
+            if (src) {
+                spLogo.src = src;
+                spLogo.style.display = 'block';
+            } else {
+                spLogo.removeAttribute('src');
+                spLogo.style.display = 'none';
+            }
+        }
+        refreshPreviewIfOpen();
+    }
+
+    // ─── Live Spacing Preview ────────────────────────────────
+    const SPACING_DEFAULTS = {
+        page_margin_top: 14,
+        page_margin_right: 16,
+        page_margin_bottom: 14,
+        page_margin_left: 16,
+        header_padding_y: 14,
+        header_padding_x: 18,
+        meta_padding_y: 6,
+        meta_padding_x: 14,
+        meta_margin_y: 0,
+        meta_row_padding_y: 3,
+        party_head_padding_y: 0,
+        party_head_padding_x: 0,
+        party_body_padding_y: 0,
+        party_body_padding_x: 0,
+        party_margin_y: 0,
+        table_cell_padding_y: 5,
+        table_cell_padding_x: 8,
+        bottom_padding_y: 12,
+        bottom_padding_x: 14,
+        notes_margin_top: 12,
+        notes_padding_y: 0,
+        notes_padding_x: 0,
+        payment_terms_margin_top: 12,
+        payment_terms_padding_y: 0,
+        payment_terms_padding_x: 0,
+        bank_details_margin_top: 12,
+        bank_details_padding_y: 0,
+        bank_details_padding_x: 0,
+        font_family: 'DejaVu Sans',
+        section_header_bg: '#f2f3f4',
+        border_color: '#9ca3af',
+        border_size: 1,
+        signature_height: 55,
+        signature_width: 150,
+        signature_align: 'center',
+        signature_align_v: 'bottom',
+        header_align_h: 'left',
+        header_align_v: 'middle',
+        meta_align_h: 'left',
+        meta_align_v: 'top',
+        party_align_h: 'left',
+        party_align_v: 'top',
+        table_align_h: 'left',
+        table_align_v: 'top',
+        notes_align_h: 'left',
+        notes_align_v: 'top',
+        payment_terms_align_h: 'left',
+        payment_terms_align_v: 'top',
+        bank_details_align_h: 'left',
+        bank_details_align_v: 'top',
+    };
+
+    function spStrVal(key) {
+        const el = document.getElementById('sp_' + key);
+        return el && el.value ? el.value : SPACING_DEFAULTS[key];
+    }
+
+    function mapFlexAlignH(v) {
+        return v === 'center' ? 'center' : (v === 'right' ? 'flex-end' : 'flex-start');
+    }
+
+    function mapFlexAlignV(v) {
+        return v === 'middle' ? 'center' : (v === 'bottom' ? 'flex-end' : 'flex-start');
+    }
+
+    function spVal(key) {
+        const el = document.getElementById('sp_' + key);
+        const n = el ? parseInt(el.value, 10) : NaN;
+        return isNaN(n) || n < 0 ? SPACING_DEFAULTS[key] : n;
+    }
+
+    function updateSpacingPreview() {
+        const mt = spVal('page_margin_top');
+        const mr = spVal('page_margin_right');
+        const mb = spVal('page_margin_bottom');
+        const ml = spVal('page_margin_left');
+
+        const hy = spVal('header_padding_y');
+        const hx = spVal('header_padding_x');
+        const my = spVal('meta_padding_y');
+        const mx = spVal('meta_padding_x');
+        const phy = spVal('party_head_padding_y');
+        const phx = spVal('party_head_padding_x');
+        const pby = spVal('party_body_padding_y');
+        const pbx = spVal('party_body_padding_x');
+        const pmy = spVal('party_margin_y');
+        const cy = spVal('table_cell_padding_y');
+        const cx = spVal('table_cell_padding_x');
+        const by = spVal('bottom_padding_y');
+        const bx = spVal('bottom_padding_x');
+
+        const marginBox = document.getElementById('spacingPreviewMarginBox');
+        if (marginBox) {
+            // Scale mm slightly (~1.5px per mm) for compact preview
+            marginBox.style.padding = `${mt * 1.5}px ${mr * 1.5}px ${mb * 1.5}px ${ml * 1.5}px`;
+        }
+        const readout = document.getElementById('spMarginReadout');
+        if (readout) {
+            readout.textContent = `Page Margin: ${mt}mm ${mr}mm ${mb}mm ${ml}mm`;
+        }
+
+        const hdr = document.getElementById('spPrevHeader');
+        if (hdr) {
+            hdr.style.padding = `${hy}px ${hx}px`;
+            hdr.style.alignItems = mapFlexAlignV(spStrVal('header_align_v'));
+        }
+        const hdrInfo = document.getElementById('spPrevHeaderInfo');
+        if (hdrInfo) {
+            const hdrAlignH = spStrVal('header_align_h');
+            hdrInfo.style.justifyContent = mapFlexAlignH(hdrAlignH);
+            hdrInfo.style.textAlign = hdrAlignH;
+        }
+
+        const metaWrap = document.getElementById('spPrevMetaWrap');
+        if (metaWrap) {
+            const mmy = spVal('meta_margin_y');
+            metaWrap.style.marginTop = `${mmy}px`;
+            metaWrap.style.marginBottom = `${mmy}px`;
+        }
+        const metaAlignH = spStrVal('meta_align_h');
+        const metaAlignV = mapFlexAlignV(spStrVal('meta_align_v'));
+        ['spPrevMeta1', 'spPrevMeta2'].forEach(id => {
+            const el = document.getElementById(id);
+            if (el) {
+                el.style.padding = `${my}px ${mx}px`;
+                el.style.textAlign = metaAlignH;
+                el.style.justifyContent = metaAlignV;
+            }
+        });
+        const mrpy = spVal('meta_row_padding_y');
+        document.querySelectorAll('.sp-prev-meta-row').forEach(row => {
+            row.style.padding = `${mrpy}px 0`;
+        });
+
+        const partiesWrap = document.getElementById('spPrevPartiesWrap');
+        if (partiesWrap) {
+            partiesWrap.style.marginTop = `${pmy}px`;
+            partiesWrap.style.marginBottom = `${pmy}px`;
+        }
+
+        const partyAlignH = spStrVal('party_align_h');
+        const partyAlignV = mapFlexAlignV(spStrVal('party_align_v'));
+        ['spPrevPartyHead1', 'spPrevPartyHead2'].forEach(id => {
+            const el = document.getElementById(id);
+            if (el) {
+                el.style.padding = `${phy}px ${phx}px`;
+                el.style.textAlign = partyAlignH;
+            }
+        });
+
+        ['spPrevPartyBody1', 'spPrevPartyBody2'].forEach(id => {
+            const el = document.getElementById(id);
+            if (el) {
+                el.style.padding = `${pby}px ${pbx}px`;
+                el.style.textAlign = partyAlignH;
+                el.style.justifyContent = partyAlignV;
+            }
+        });
+
+        const tableAlignH = spStrVal('table_align_h');
+        const tableAlignV = spStrVal('table_align_v');
+        document.querySelectorAll('.sp-prev-cell').forEach(cell => {
+            cell.style.padding = `${cy}px ${cx}px`;
+            cell.style.textAlign = tableAlignH;
+            cell.style.verticalAlign = tableAlignV;
+        });
+
+        const bottomLeft = document.getElementById('spPrevBottomLeft');
+        if (bottomLeft) bottomLeft.style.padding = `${by}px ${bx}px`;
+
+        const notesEl = document.getElementById('spPrevNotes');
+        if (notesEl) {
+            notesEl.style.marginTop = `${spVal('notes_margin_top')}px`;
+            notesEl.style.padding = `${spVal('notes_padding_y')}px ${spVal('notes_padding_x')}px`;
+            notesEl.style.textAlign = spStrVal('notes_align_h');
+            notesEl.style.display = 'flex';
+            notesEl.style.flexDirection = 'column';
+            notesEl.style.justifyContent = mapFlexAlignV(spStrVal('notes_align_v'));
+        }
+
+        const ptEl = document.getElementById('spPrevPaymentTerms');
+        if (ptEl) {
+            ptEl.style.marginTop = `${spVal('payment_terms_margin_top')}px`;
+            ptEl.style.padding = `${spVal('payment_terms_padding_y')}px ${spVal('payment_terms_padding_x')}px`;
+            ptEl.style.textAlign = spStrVal('payment_terms_align_h');
+            ptEl.style.display = 'flex';
+            ptEl.style.flexDirection = 'column';
+            ptEl.style.justifyContent = mapFlexAlignV(spStrVal('payment_terms_align_v'));
+        }
+
+        const bankEl = document.getElementById('spPrevBankDetails');
+        if (bankEl) {
+            bankEl.style.marginTop = `${spVal('bank_details_margin_top')}px`;
+            bankEl.style.padding = `${spVal('bank_details_padding_y')}px ${spVal('bank_details_padding_x')}px`;
+            bankEl.style.textAlign = spStrVal('bank_details_align_h');
+            bankEl.style.display = 'flex';
+            bankEl.style.flexDirection = 'column';
+            bankEl.style.justifyContent = mapFlexAlignV(spStrVal('bank_details_align_v'));
+        }
+
+        const fontEl = document.getElementById('sp_font_family');
+        const fontFamily = fontEl ? fontEl.value : 'DejaVu Sans';
+        const headerBgEl = document.getElementById('sp_section_header_bg');
+        const headerBg = headerBgEl ? headerBgEl.value : '#f2f3f4';
+        const borderColorEl = document.getElementById('sp_border_color');
+        const borderColor = borderColorEl ? borderColorEl.value : '#9ca3af';
+        const borderSize = spVal('border_size');
+
+        const headerBgHex = document.getElementById('sp_section_header_bg_hex');
+        if (headerBgHex) headerBgHex.textContent = headerBg;
+        const borderHex = document.getElementById('sp_border_color_hex');
+        if (borderHex) borderHex.textContent = borderColor;
+
+        const sheet = document.getElementById('spacingPreviewSheet');
+        if (sheet) {
+            sheet.style.fontFamily = `'${fontFamily}', Verdana, sans-serif`;
+            sheet.style.border = `${borderSize}px solid ${borderColor}`;
+            sheet.querySelectorAll('[style*="border"]').forEach(el => {
+                ['borderTop', 'borderRight', 'borderBottom', 'borderLeft'].forEach(prop => {
+                    if (el.style[prop] && el.style[prop] !== 'none') {
+                        el.style[prop] = `${borderSize}px solid ${borderColor}`;
+                    }
+                });
+            });
+        }
+
+        const partyHdrRow = document.getElementById('spPrevPartyHeaderRow');
+        if (partyHdrRow) partyHdrRow.style.background = headerBg;
+        const tblHdrRow = document.getElementById('spPrevTableHeaderRow');
+        if (tblHdrRow) tblHdrRow.style.background = headerBg;
+
+        const sigH = spVal('signature_height');
+        const sigW = spVal('signature_width');
+        const sigAlignEl = document.getElementById('sp_signature_align');
+        const sigAlign = sigAlignEl ? sigAlignEl.value : 'center';
+        const sigWrap = document.getElementById('spPrevSigWrap');
+        if (sigWrap) {
+            sigWrap.style.textAlign = sigAlign;
+            sigWrap.style.justifyContent = mapFlexAlignV(spStrVal('signature_align_v'));
+        }
+        const sigImg = document.getElementById('spPrevSigImg');
+        if (sigImg) {
+            // Scale slightly for compact preview (0.65x)
+            sigImg.style.maxHeight = `${Math.round(sigH * 0.65)}px`;
+            sigImg.style.maxWidth = `${Math.round(sigW * 0.65)}px`;
+        }
+    }
+
+    function resetSpacingDefaults() {
+        Object.keys(SPACING_DEFAULTS).forEach(key => {
+            const el = document.getElementById('sp_' + key);
+            if (el) el.value = SPACING_DEFAULTS[key];
+        });
+        updateSpacingPreview();
+    }
+
+    document.querySelectorAll('.spacing-input').forEach(input => {
+        input.addEventListener('input', updateSpacingPreview);
+        input.addEventListener('change', updateSpacingPreview);
+    });
+    updateSpacingPreview();
 
     // ─── Smooth scroll for nav items ─────────────────────────
     document.querySelectorAll('.settings-nav-item').forEach(link => {

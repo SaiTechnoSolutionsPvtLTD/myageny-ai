@@ -535,7 +535,19 @@ class LeadShowController extends Controller
             QuotationNotificationService::sendPendingApprovalNotification($quotation);
         }
 
-        return back()->with('success', "Quotation <strong>{$quotation->quotation_number}</strong> created.");
+        $zohoPush = app(\App\Services\ZohoBooksService::class)->tryAutoPushQuotation($quotation);
+
+        $msg = "Quotation <strong>{$quotation->quotation_number}</strong> created.";
+        if ($zohoPush['pushed']) {
+            $msg .= ' Synced to Zoho Books.';
+        }
+
+        $redirect = back()->with('success', $msg);
+        if (! empty($zohoPush['error'])) {
+            $redirect->with('warning', 'Zoho Books auto-push failed: ' . $zohoPush['error']);
+        }
+
+        return $redirect;
     }
 
     public function updateQuotationStatus(Request $request, Lead $lead, Quotation $quotation)

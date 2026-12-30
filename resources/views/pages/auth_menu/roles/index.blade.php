@@ -11,11 +11,12 @@
 .auth-btn { display: inline-flex; align-items: center; gap: 8px; padding: 10px 16px; border-radius: 10px; text-decoration: none; border: 1px solid #e1dee3; font-size: 13px; font-weight: 700; }
 .auth-btn-primary { background: linear-gradient(135deg, #fe5f04, #ff7c30); color: #fff; border: none; }
 .auth-card { background: #fff; border: 1px solid #e1dee3; border-radius: 16px; overflow: hidden; }
-.auth-table { width: 100%; border-collapse: collapse; }
+.auth-table-wrap { width: 100%; overflow-x: auto; -webkit-overflow-scrolling: touch; }
+.auth-table { width: 100%; min-width: 820px; border-collapse: collapse; }
 .auth-table th, .auth-table td { padding: 14px 16px; border-bottom: 1px solid #f1eff3; text-align: left; font-size: 13px; }
-.auth-table th { background: #fafafa; font-size: 11px; text-transform: uppercase; letter-spacing: .6px; color: #8a8a8a; }
+.auth-table th { background: #fafafa; font-size: 11px; text-transform: uppercase; letter-spacing: .6px; color: #8a8a8a; white-space: nowrap; }
 .auth-table tr:last-child td { border-bottom: none; }
-.auth-badge { display: inline-flex; padding: 4px 10px; border-radius: 999px; background: #fff7ed; color: #ea580c; font-size: 11px; font-weight: 700; }
+.auth-badge { display: inline-flex; padding: 4px 10px; border-radius: 999px; background: #fff7ed; color: #ea580c; font-size: 11px; font-weight: 700; white-space: nowrap; }
 .auth-muted { color: #8a8a8a; }
 .auth-actions { display: flex; align-items: center; gap: 8px; }
 .auth-icon-btn { display: inline-flex; align-items: center; justify-content: center; width: 34px; height: 34px; border-radius: 10px; border: 1px solid #e1dee3; background: #fff; color: #555; text-decoration: none; }
@@ -85,7 +86,8 @@
                 @endif
             </div>
         @else
-            <table class="auth-table">
+            <div class="auth-table-wrap">
+                <table class="auth-table">
                 <thead>
                     <tr>
                         <th>Role</th>
@@ -131,7 +133,8 @@
                         </tr>
                     @endforeach
                 </tbody>
-            </table>
+                </table>
+            </div>
 
             @if($roles->hasPages())
                 @include('partials.table-pagination', ['paginator' => $roles])

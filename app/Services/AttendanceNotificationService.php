@@ -5,6 +5,7 @@ namespace App\Services;
 use App\Mail\EarlyCheckoutNotificationMail;
 use App\Models\BranchShift;
 use App\Models\DailyAttendance;
+use App\Models\User;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Log;
@@ -47,8 +48,11 @@ class AttendanceNotificationService
         // Mark as notified for the rest of today
         Cache::put($cacheKey, true, now()->endOfDay());
 
-        // 5. Send early checkout alert to HR
+        // 5. Send early checkout alert to HR (Email + Push Notification)
         $hrEmail = config('hrms.hr_notification_email', 'hr@saitechnosolutions.net');
+
+        $this->sendEarlyCheckoutPushToHr($attendance, $branchId, $logoutTimeStr, $standardTimeStr, $hrEmail);
+
         if (empty($hrEmail)) {
             return;
         }
@@ -90,5 +94,49 @@ class AttendanceNotificationService
         }
 
         return $str;
+    }
+
+    private function sendEarlyCheckoutPushToHr(
+        DailyAttendance $attendance,
+        ?int $branchId,
+        string $logoutTimeStr,
+        string $standardTimeStr,
+        ?string $hrEmail
+    ): void {
+        try {
+            $candidates = User::withoutGlobalScopes()
+                ->where('is_active', true)
+                ->when($attendance->company_id, fn ($q) => $q->where('company_id', $attendance->company_id))
+                ->get()
+                ->filter(function (User $u) use ($hrEmail) {
+                    return ($hrEmail && strcasecmp((string) $u->email, (string) $hrEmail) === 0)
+                        || $u->hasHrLikeRole()
+                        || $u->belongsToHrDepartment();
+                });
+
+            $notificationService = app(NotificationService::class);
+            $recipients = $notificationService->filterByBranchVisibility($candidates, $branchId);
+
+            if ($recipients === []) {
+                return;
+            }
+
+            $empName = trim((string) ($attendance->employee_name ?: $attendance->employee?->name ?: $attendance->intern?->name ?: 'An employee'));
+            $logoutFormatted = Carbon::createFromFormat('H:i:s', substr($logoutTimeStr, 0, 8))->format('h:i A');
+            $shiftFormatted = Carbon::createFromFormat('H:i:s', substr($standardTimeStr, 0, 8))->format('h:i A');
+
+            $notificationService->notifyMany($recipients, 'hrms', 'early_checkout', [
+                'title'      => 'Early Checkout Alert',
+                'body'       => "{$empName} checked out early at {$logoutFormatted} (before {$shiftFormatted}).",
+                'url'        => url('/attendance'),
+                'request_id' => $attendance->id,
+                'branch_id'  => $branchId,
+            ]);
+        } catch (\Throwable $e) {
+            Log::warning('Failed to send early checkout push notification to HR.', [
+                'attendance_id' => $attendance->id,
+                'error'         => $e->getMessage(),
+            ]);
+        }
     }
 }

@@ -281,6 +281,28 @@
 .ld-alert-success { background:#f0fdf4; border:1px solid #bbf7d0; color:#166534; }
 .ld-alert-error   { background:#fef2f2; border:1px solid #fecaca; color:#991b1b; }
 
+/* Navtabs */
+.ld-nav-tabs-wrap { padding:14px 28px 0; }
+.ld-nav-tabs { display:flex; align-items:center; gap:6px; border-bottom:2px solid #e1dee3; overflow-x:auto; scrollbar-width:thin; }
+.ld-nav-tab {
+    display:inline-flex; align-items:center; gap:8px; padding:11px 18px; white-space:nowrap;
+    border-radius:10px 10px 0 0; font-size:13px; font-weight:700; color:#64748b;
+    text-decoration:none; background:transparent; border-bottom:3px solid transparent;
+    transition:all .15s ease;
+}
+.ld-nav-tab:hover { color:#fe5f04; background:rgba(254,95,4,.04); }
+.ld-nav-tab.active {
+    color:#fe5f04; font-weight:800; border-bottom-color:#fe5f04; background:#fff;
+    box-shadow:0 -2px 10px rgba(0,0,0,.03);
+}
+.ld-tab-badge {
+    display:inline-flex; align-items:center; justify-content:center;
+    padding:2px 8px; border-radius:999px; font-size:11px; font-weight:800;
+    background:#e2e8f0; color:#475569; transition:all .15s ease;
+}
+.ld-nav-tab.active .ld-tab-badge { background:#fe5f04; color:#fff; }
+@media (max-width:768px) { .ld-nav-tabs-wrap { padding:14px 16px 0; } }
+
 /* Delete Modal */
 .ld-modal-overlay { display:none; position:fixed; inset:0; background:rgba(0,0,0,.45); z-index:999; align-items:center; justify-content:center; backdrop-filter:blur(4px); }
 .ld-modal { background:#fff; border-radius:16px; padding:28px; max-width:380px; width:90%; box-shadow:0 24px 60px rgba(0,0,0,.18); animation:popIn .2s ease; }
@@ -338,6 +360,7 @@
 
             <div class="ld-filter-body">
                 <form method="GET" action="{{ route('leads.untouched') }}" id="filterForm">
+                    <input type="hidden" name="tab" value="{{ $tab }}">
                     <div class="ld-filter-bar">
                         <div class="ld-fw">
                             <label class="ld-field-label" for="f_search">Search</label>
@@ -456,7 +479,7 @@
                                 <i class="bi bi-funnel"></i>
                                 Apply Filter
                             </button>
-                            <a href="{{ route('leads.untouched', ['reset' => 1]) }}" class="ld-reset-btn">
+                            <a href="{{ route('leads.untouched', ['tab' => $tab, 'reset' => 1]) }}" class="ld-reset-btn">
                                 <i class="bi bi-arrow-counterclockwise"></i>
                                 Reset
                             </a>
@@ -467,6 +490,32 @@
                 </form>
             </div>
         </details>
+    </div>
+
+    @php
+        $navTabs = [
+            'no_updates' => ['label' => 'No Updates',   'icon' => 'bi-telephone-x-fill',  'title' => 'No Updates',   'sub' => 'Showing leads that have no call updates recorded yet'],
+            '15_days'    => ['label' => 'Last 15 Days', 'icon' => 'bi-clock-history',     'title' => 'Last 15 Days', 'sub' => 'Showing leads with no call updates in the last 15 days'],
+            '30_days'    => ['label' => 'Last 30 Days', 'icon' => 'bi-clock-history',     'title' => 'Last 30 Days', 'sub' => 'Showing leads with no call updates in the last 30 days'],
+            '45_days'    => ['label' => 'Last 45 Days', 'icon' => 'bi-clock-history',     'title' => 'Last 45 Days', 'sub' => 'Showing leads with no call updates in the last 45 days'],
+            '60_days'    => ['label' => 'Last 60 Days', 'icon' => 'bi-clock-history',     'title' => 'Last 60 Days', 'sub' => 'Showing leads with no call updates in the last 60 days'],
+            'lost'       => ['label' => 'Lost',         'icon' => 'bi-x-circle-fill',     'title' => 'Lost Leads',   'sub' => 'Showing leads marked as lost, not interested, or cancelled'],
+        ];
+        $activeTabMeta = $navTabs[$tab] ?? $navTabs['no_updates'];
+    @endphp
+
+    {{-- Navtabs --}}
+    <div class="ld-nav-tabs-wrap">
+        <div class="ld-nav-tabs">
+            @foreach($navTabs as $tabKey => $tabMeta)
+                <a href="{{ route('leads.untouched', array_merge(request()->query(), ['tab' => $tabKey, 'page' => 1])) }}"
+                   class="ld-nav-tab {{ $tab === $tabKey ? 'active' : '' }}">
+                    <i class="bi {{ $tabMeta['icon'] }}"></i>
+                    <span>{{ $tabMeta['label'] }}</span>
+                    <span class="ld-tab-badge">{{ number_format($tabCounts[$tabKey] ?? 0) }}</span>
+                </a>
+            @endforeach
+        </div>
     </div>
 
     {{-- Body --}}
@@ -486,38 +535,14 @@
         </div>
         @endif
 
-        {{-- Stats Row --}}
-        <div class="ld-stats-row">
-            @php
-                $statItems = [
-                    ['label'=>'Total Untouched Leads', 'value'=> $stats['total'],          'sub'=>'Overall leads without call updates', 'color'=>'#16a34a','bg'=>'#f0fdf4','icon'=>'<circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/>'],
-                    ['label'=>'Linked Products',       'value'=> $stats['total_products'], 'sub'=>'Products in untouched leads',       'color'=>'#2563eb','bg'=>'#eff6ff','icon'=>'<path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/>'],
-                    ['label'=>'Pipeline Value',        'value'=> '₹'.number_format($stats['pipeline'], 2), 'sub'=>'Value across untouched leads', 'color'=>'#7c3aed','bg'=>'#faf5ff','icon'=>'<line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/>'],
-                ];
-            @endphp
-            @foreach($statItems as $s)
-            <div class="ld-stat" style="--stat-color: {{ $s['color'] }}">
-                <div class="ld-stat-top">
-                    <div class="ld-stat-icon" style="background:{{ $s['bg'] }}">
-                        <svg width="18" height="18" fill="none" viewBox="0 0 24 24" stroke="{{ $s['color'] }}" stroke-width="2">{!! $s['icon'] !!}</svg>
-                    </div>
-                    <div class="ld-stat-trend">Summary</div>
-                </div>
-                <div class="ld-stat-label">{{ $s['label'] }}</div>
-                <div class="ld-stat-value">{{ $s['value'] }}</div>
-                <div class="ld-stat-sub">{{ $s['sub'] }}</div>
-            </div>
-            @endforeach
-        </div>
-
         {{-- Table --}}
         <div class="ld-table-card">
             <div class="ld-table-top">
                 <div>
                     <div class="ld-table-title" style="display:flex; align-items:center; gap:8px;">
-                        <span style="color:#16a34a;"><i class="bi bi-telephone-x-fill"></i> Untouched Leads Sheet</span>
+                        <span style="color:#fe5f04;"><i class="bi {{ $activeTabMeta['icon'] }}"></i> {{ $activeTabMeta['title'] }}</span>
                     </div>
-                    <div class="ld-table-sub">Showing overall leads that have no call updates recorded yet</div>
+                    <div class="ld-table-sub">{{ $activeTabMeta['sub'] }}</div>
                 </div>
                 <div class="ld-results">
                     Showing <strong>{{ $leads->firstItem() ?? 0 }}-{{ $leads->lastItem() ?? 0 }}</strong>
